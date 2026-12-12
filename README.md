@@ -1,110 +1,110 @@
 # VT3 Gen2 Hub
 
-Native Desktop-Konfigurator für die **Rapoo VT3 Gen-2 (True 8K Wireless)** Maus und das **Rapoo P5 PLUS / P6 PLUS RGB-Ladedock** — ohne offiziellen Treiber, direkt über HID (A-HUB-Protokoll). Läuft als Windows-Desktop-App (Tauri 2 + Rust) und alternativ komplett im Browser (WebHID).
+Native desktop configurator for the **Rapoo VT3 Gen-2 (True 8K Wireless)** mouse and the **Rapoo P5 PLUS / P6 PLUS RGB charging dock** — without official drivers, directly over HID (A-HUB protocol). Runs as a Windows desktop app (Tauri 2 + Rust) or entirely in the browser (WebHID).
 
-## Lizenz
+## License
 
-GPL-3.0-only — siehe [LICENSE](LICENSE). Jeder darf die App nutzen, modifyieren und weitergeben; wer abgeleitete Versionen veröffentlicht, muss den Quellcode unter derselben Lizenz offenlegen.
+GPL-3.0-only — see [LICENSE](LICENSE). Anyone may use, modify and distribute the app; anyone publishing derivative versions must release the source code under the same license.
 
 Copyright (c) 2026 zizyfuzz
 
-## Unterstützte Hardware
+## Supported Hardware
 
-| Gerät | VID:PID | Unterstützung |
+| Device | VID:PID | Support |
 |---|---|---|
-| Rapoo VT3 Gen 2 Maus (wired) | `24AE:1412` | Vollständig: alle Einstellungen, Profile, Button-Mapping, Live-Status |
-| Rapoo VT3 Gen 2 (2.4G-Empfänger) | `24AE:4612` | Wie oben (Empfänger im USB-Port) |
-| Rapoo **P5 PLUS** Ladedock | `24AE:4827` | RGB-Steuerung: 6 Effekte, Helligkeit, Speed, Farben, Verlauf, An/Aus |
-| Rapoo **P6 PLUS** Ladedock | `24AE:4825` | Wie P5 PLUS |
+| Rapoo VT3 Gen 2 mouse (wired) | `24AE:1412` | Full: all settings, profiles, button mapping, live status |
+| Rapoo VT3 Gen 2 (2.4G receiver) | `24AE:4612` | Same as above (receiver in USB port) |
+| Rapoo **P5 PLUS** charging dock | `24AE:4827` | RGB control: 6 effects, brightness, speed, colors, gradient, on/off |
+| Rapoo **P6 PLUS** charging dock | `24AE:4825` | Same as P5 PLUS |
 
-**Nicht unterstützt:**
+**Not supported:**
 
-- **Normales P5 Ladedock** (ohne PLUS): hat kein USB-Interface für RGB-Steuerung — der RGB-Modus wird nur per Button am Dock gewechselt (4 Modi). Kabel/Passthrough-Port funktionieren weiterhin normal.
-- **RGB an der Maus selbst**: die VT3 Gen 2 hat keine Beleuchtung (verifiziert am offiziellen Treiber-Manifest; einzige Licht-Feature ist die Low-Battery-LED).
-- Weitere Rapoo-Mäuse/Tastaturen: nur die VT3 Gen 2 ist implementiert.
+- **Regular P5 charging dock** (without PLUS): has no USB interface for RGB control — the RGB mode is only switched via the button on the dock (4 modes). Cable/passthrough port still work normally.
+- **RGB on the mouse itself**: the VT3 Gen 2 has no lighting (verified against the official driver manifest; the only light feature is the low-battery LED).
+- Other Rapoo mice/keyboards: only the VT3 Gen 2 is implemented.
 
 ## Features
 
-**Maus (VT3 Gen 2):**
+**Mouse (VT3 Gen 2):**
 
-- Geräteerkennung, Firmware-Info, Live-Status (Akku, 2.4G-Link, RSSI, aktives Profil, DPI — Status-Report ~3 s)
-- Polling Rate (125 Hz – 8K), Key Scan Rate, Sensor-Performance-Presets
-- DPI-Editor (7 Stufen, bis 26000 DPI / PAW3398), LOD, Motion Sync, Debounce, Sleep, Angle Snapping, Ripple Correction, Glass Tracking, RF-Strategie
-- 8 Profile, benennbar (16 Zeichen), host-seitiger Profil-Wechsel (Pointer-Register `0x010C`, Bank `0x01`)
-- Button-Mapping: 15 Slots pro Profil — Einzel-Tasten, Tastenkombinationen, Maus-, Media-, DPI- und Rad-Aktionen
-- **Auto-Profil-Switch**: Vordergrund-Prozess → Profil (mit Steam-Spielerkennung, „nur bei gemappten Programmen“, „nach Spiel-Ende zurück“)
-- EEPROM-Backup/-Restore und Raw-Register-Zugriff (Debug)
+- Device detection, firmware info, live status (battery, 2.4G link, RSSI, active profile, DPI — status report ~3 s)
+- Polling rate (125 Hz – 8K), key scan rate, sensor performance presets
+- DPI editor (7 levels, up to 26000 DPI / PAW3398), LOD, motion sync, debounce, sleep, angle snapping, ripple correction, glass tracking, RF strategy
+- 8 profiles, renameable (16 characters), host-side profile switching (pointer register `0x010C`, bank `0x01`)
+- Button mapping: 15 slots per profile — single keys, key combinations, mouse, media, DPI and wheel actions
+- **Auto-profile switch**: foreground process → profile (with Steam player detection, "only for mapped programs", "switch back after game ends")
+- EEPROM backup/restore and raw register access (debug)
 
-**Ladedock (P5 PLUS / P6 PLUS):**
+**Charging dock (P5 PLUS / P6 PLUS):**
 
-- 6 Lichteffekte: Spektrum-Zyklus, Zauberfarbe, Sternchen, Einfarbig-Atmen, Einfarbig-Konstant, Verlauf (2 Farben über LED 1–16)
-- Helligkeit und Geschwindigkeit, Farbwähler, Licht An/Aus, Firmware-Anzeige
-- Protokoll: Telink_Base (Output-Report `0xBA`, Feature-Report `0x08`) — extrahiert aus dem offiziellen Rapoo-A-HUB-Webtreiber
+- 6 lighting effects: spectrum cycle, magic color, sparkles, solid breathing, solid constant, gradient (2 colors over LED 1–16)
+- Brightness and speed, color picker, light on/off, firmware display
+- Protocol: Telink_Base (output report `0xBA`, feature report `0x08`) — extracted from the official Rapoo A-HUB web driver
 
 **App:**
 
-- Tray-Icon mit Schnellmenü, Autostart-Option, Fenster schließen = in Tray minimieren
-- Desktop-Modus (Tauri) und Browser-Modus (WebHID, Chrome/Edge) mit derselben UI
+- Tray icon with quick menu, autostart option, closing the window = minimize to tray
+- Desktop mode (Tauri) and browser mode (WebHID, Chrome/Edge) with the same UI
 
-## Build aus den Quellen (MSI + EXE)
+## Build from source (MSI + EXE)
 
-### Voraussetzungen
+### Prerequisites
 
 - Windows 10/11 (x64)
-- [Node.js](https://nodejs.org) 18+ (inkl. npm)
-- [Rust](https://rustup.rs) (stable) + MSVC Build Tools (Visual Studio Build Tools mit „C++-Desktop-Entwicklung“)
-- Internetzugang beim ersten Build (Tauri lädt die Bundle-Tools WiX/NSIS automatisch)
+- [Node.js](https://nodejs.org) 18+ (incl. npm)
+- [Rust](https://rustup.rs) (stable) + MSVC Build Tools (Visual Studio Build Tools with "C++ desktop development")
+- Internet access on the first build (Tauri downloads the WiX/NSIS bundle tools automatically)
 
 ### Build
 
 ```bash
-# 1. Abhängigkeiten installieren
+# 1. Install dependencies
 npm install
 
-# 2. Release-Build (Frontend + Rust + Installer)
+# 2. Release build (frontend + Rust + installer)
 npm run tauri build
 ```
 
-`beforeBuildCommand` baut automatisch das Frontend (`npm run build` → `dist/`), das in die EXE/Installer eingebettet wird.
+`beforeBuildCommand` builds the frontend automatically (`npm run build` → `dist/`), which is embedded into the EXE/installer.
 
-### Ergebnis
+### Output
 
-| Artefakt | Pfad |
+| Artifact | Path |
 |---|---|
 | Portable EXE | `src-tauri/target/release/rapoo-vt3-gen2-hub.exe` |
-| MSI-Installer | `src-tauri/target/release/bundle/msi/VT3 Gen2 Hub_0.1.0_x64_en-US.msi` |
-| NSIS-Setup | `src-tauri/target/release/bundle/nsis/VT3 Gen2 Hub_0.1.0_x64-setup.exe` |
+| MSI installer | `src-tauri/target/release/bundle/msi/VT3 Gen2 Hub_0.1.0_x64_en-US.msi` |
+| NSIS setup | `src-tauri/target/release/bundle/nsis/VT3 Gen2 Hub_0.1.0_x64-setup.exe` |
 
-Tipps:
+Tips:
 
-- Laufende App-Instanzen vor dem Build beenden (sonst EXE-Lock → `os error 32`).
-- Die Release-EXE läuft standalone — das Frontend ist eingebettet, kein Dev-Server nötig.
+- Close running app instances before building (otherwise EXE lock → `os error 32`).
+- The release EXE runs standalone — the frontend is embedded, no dev server needed.
 
 ## Development
 
 ```bash
 npm install
-npm run tauri dev        # Desktop-App mit Hot-Reload
+npm run tauri dev        # Desktop app with hot reload
 ```
 
-Browser-Modus (ohne Rust-Toolchain, WebHID in Chrome/Edge):
+Browser mode (without Rust toolchain, WebHID in Chrome/Edge):
 
 ```bash
 npm run dev              # http://localhost:1420
 ```
 
-Dort erkennt die App den Browser-Modus automatisch und nutzt die WebHID-API (Device-Berechtigung beim Klick auf „Verbinden“). Der Button „Demo“ zeigt die UI ohne Hardware.
+There the app automatically detects browser mode and uses the WebHID API (device permission when clicking "Connect"). The "Demo" button shows the UI without hardware.
 
-## Protokoll (Kurzfassung)
+## Protocol (summary)
 
-**Maus (A-HUB / `VT_nrf54L`):** Output-Report `0x06` (33 B), Feature-Report `0x08`; EEPROM-Commands `0xA4` (Read) / `0xA5` (Write), Connection-Byte `0xA5` (2.4G) / `0xFF` (wired); Profil-Basis `0x0600 + Profil * 0x0400`; Profil-Pointer `0x010C` (Bank `0x01`).
+**Mouse (A-HUB / `VT_nrf54L`):** output report `0x06` (33 B), feature report `0x08`; EEPROM commands `0xA4` (read) / `0xA5` (write), connection byte `0xA5` (2.4G) / `0xFF` (wired); profile base `0x0600 + profile * 0x0400`; profile pointer `0x010C` (bank `0x01`).
 
-**Dock (Telink_Base):** Output-Report `0xBA` mit `[opcode, args…]`, Antwort als Feature-Report `0x08` (ACK-Polling). Wichtige Op-Codes: `0xC0`/`0xC1` Effekt setzen/lesen, `0xC2`/`0xC3` aktueller Effekt, `0xC4`/`0xC5` Gradient (LED 0–15), `0xD0` Licht An/Aus, `0xA1` Firmware.
+**Dock (Telink_Base):** output report `0xBA` with `[opcode, args…]`, response as feature report `0x08` (ACK polling). Important opcodes: `0xC0`/`0xC1` set/read effect, `0xC2`/`0xC3` current effect, `0xC4`/`0xC5` gradient (LED 0–15), `0xD0` light on/off, `0xA1` firmware.
 
-Referenz: [Thirt927/rapoo-vt3s-autoswitch — docs/PROTOCOL.md](https://github.com/Thirt927/rapoo-vt3s-autoswitch/blob/main/docs/PROTOCOL.md)
+Reference: [Thirt927/rapoo-vt3s-autoswitch — docs/PROTOCOL.md](https://github.com/Thirt927/rapoo-vt3s-autoswitch/blob/main/docs/PROTOCOL.md)
 
 ## Status
 
-⚠️ **Alpha** — Write-Support ist experimentell. Vor jedem Schreiben ein Backup erstellen.
+⚠️ **Alpha** — write support is experimental. Create a backup before every write.
 
-Die Dock-RGB-Steuerung folgt dem offiziellen Treiber-Protokoll, wurde aber noch nicht an echter P5-PLUS/P6-PLUS-Hardware verifiziert (das normale P5 hat keine USB-Schnittstelle). Falls etwas nicht reagiert: Protokoll-Bytes in `src-tauri/src/dock.rs` vergleichen.
+The dock RGB control follows the official driver protocol but has not yet been verified on real P5 PLUS/P6 PLUS hardware (the regular P5 has no USB interface). If something doesn't respond: compare the protocol bytes in `src-tauri/src/dock.rs`.
