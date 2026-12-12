@@ -2,6 +2,7 @@
 name = "rapoo-vt3-gen2-hub"
 version = "0.1.0"
 description = "Native configurator for Rapoo VT3 Gen-2"
+license = "GPL-3.0-only"
 edition = "2021"
 
 [build-dependencies]

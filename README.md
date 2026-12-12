@@ -2,6 +2,10 @@
 
 Native Desktop-Konfigurator für die **Rapoo VT3 Gen-2 (True 8K Wireless)** Maus und das **Rapoo P5 PLUS / P6 PLUS RGB-Ladedock** — ohne offiziellen Treiber, direkt über HID (A-HUB-Protokoll). Läuft als Windows-Desktop-App (Tauri 2 + Rust) und alternativ komplett im Browser (WebHID).
 
+## Lizenz
+
+GPL-3.0-only — siehe [LICENSE](LICENSE). Jeder darf die App nutzen, modifyieren und weitergeben; wer abgeleitete Versionen veröffentlicht, muss den Quellcode unter derselben Lizenz offenlegen.
+
 ## Unterstützte Hardware
 
 | Gerät | VID:PID | Unterstützung |
