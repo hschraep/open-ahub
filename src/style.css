@@ -70,10 +70,19 @@ body {
 .nav-item.active::before { content: ''; position: absolute; left: 0; width: 3px; height: 24px; background: var(--cyan); border-radius: 0 3px 3px 0; margin-left: -14px; }
 
 .sidebar-footer { padding: 16px 8px 0; border-top: 1px solid var(--border); }
+.autostart-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 10px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.autostart-row[hidden] { display: none; }
+.autostart-row label { font-size: 11px; color: var(--text-dim); cursor: pointer; }
 .connection-mini { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
 .connection-mini .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); }
 .connection-mini.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .sidebar-footer small { font-size: 10px; color: var(--text-muted); }
+
+/* CPU-Sparmodus: alle (Endlos-)Animationen anhalten, solange das Fenster
+   unsichtbar ist (visibilitychange in main.js schaltet die Klasse). */
+body.animations-paused *, body.animations-paused *::before, body.animations-paused *::after {
+  animation-play-state: paused !important;
+}
 
 /* Main */
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -97,7 +106,7 @@ body {
   font-size: 12px; color: var(--text-dim);
 }
 .device-chip .chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
-.device-chip.connected .chip-dot { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse-dot 2s infinite; }
+.device-chip.connected .chip-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .device-chip.connected { color: var(--text); }
 
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
@@ -135,7 +144,7 @@ body {
 .hero-glow { position: absolute; top: -120px; right: -80px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(0, 212, 255, 0.12), transparent 65%); pointer-events: none; }
 .hero-content { position: relative; z-index: 1; }
 .hero-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 20px; font-size: 10px; font-weight: 700; color: var(--green); letter-spacing: 1px; margin-bottom: 16px; }
-.hero-badge .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse-dot 1.5s infinite; }
+.hero-badge .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
 .hero-card h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.8px; }
 .hero-card h2 span { color: var(--cyan); }
 .hero-card p { color: var(--text-dim); font-size: 13px; margin-top: 6px; }
@@ -336,6 +345,40 @@ body {
 .as-steam { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
 .as-steam[hidden] { display: none; }
 .as-steam select { flex: 1; min-width: 130px; background: #0b0f17; border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; font-family: 'JetBrains Mono', monospace; }
+
+/* Dashboard: Profil-Auswahl & Akku-Live */
+.mini-bar { display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: #0b0f17; border: 1px solid var(--border-light); overflow: hidden; }
+.mini-fill { display: block; height: 100%; width: 0%; border-radius: 2px; background: var(--green); transition: width 0.4s ease, background 0.3s ease; }
+.mini-fill.warn { background: var(--orange); }
+.mini-fill.crit { background: var(--red); }
+
+.dash-profile-name { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--text); }
+.dash-profile-name small { display: block; font-size: 11px; font-weight: 400; color: var(--text-dim); margin-top: 2px; }
+.dash-profile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.dash-profile-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 6px; border-radius: 8px; cursor: pointer;
+  background: #0b0f17; border: 1px solid var(--border-light); color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; transition: all 0.15s ease;
+}
+.dash-profile-btn:hover { border-color: var(--cyan); color: var(--text); }
+.dash-profile-btn.active { border-color: var(--cyan); background: var(--cyan-dim); color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan-dim); }
+.dash-profile-btn strong { font-size: 14px; }
+.dash-profile-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
+
+.battery-gauge { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+.battery-icon {
+  position: relative; width: 40px; height: 84px; border-radius: 8px;
+  border: 2px solid var(--border-light); background: #070a10; padding: 4px;
+  display: flex; align-items: flex-end;
+}
+.battery-icon::before { content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); width: 14px; height: 5px; border-radius: 2px 2px 0 0; background: var(--border-light); }
+.battery-icon span { display: block; width: 100%; height: 0%; border-radius: 4px; background: var(--green); transition: height 0.5s ease, background 0.3s ease; }
+.battery-icon span.warn { background: var(--orange); }
+.battery-icon span.crit { background: var(--red); }
+.battery-readout { display: flex; flex-direction: column; gap: 3px; }
+.battery-readout strong { font-size: 30px; font-family: 'JetBrains Mono', monospace; color: var(--text); line-height: 1; }
+.battery-readout small { font-size: 11px; color: var(--text-dim); }
 
 /* Responsive */
 @media (max-width: 1000px) {

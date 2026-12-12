@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -19,6 +19,10 @@ pub struct Shared {
     /// Auto-switch configuration (read by the auto-switch thread).
     pub auto_config: Arc<Mutex<AutoSwitchConfig>>,
     pub running: Arc<AtomicBool>,
+    /// Wird bei jedem spawn_live erhöht. Threads mit alter Generation
+    /// beenden sich dadurch sauber, auch wenn running sofort wieder auf
+    /// true gesetzt wird (Verbinden -> Trennen -> Verbinden).
+    pub generation: Arc<AtomicU64>,
 }
 
 // ---------------------------------------------------------------------------
@@ -175,13 +179,14 @@ fn base_exe_name(full_path: &str) -> String {
 // ---------------------------------------------------------------------------
 
 pub fn spawn_live(app: AppHandle, shared: Shared) {
+    let gen = shared.generation.fetch_add(1, Ordering::SeqCst) + 1;
     shared.running.store(true, Ordering::SeqCst);
     let s1 = shared.clone();
     let a1 = app.clone();
-    std::thread::spawn(move || status_loop(a1, s1));
+    std::thread::spawn(move || status_loop(a1, s1, gen));
     let s2 = shared.clone();
     let a2 = app.clone();
-    std::thread::spawn(move || autoswitch_loop(a2, s2));
+    std::thread::spawn(move || autoswitch_loop(a2, s2, gen));
 }
 
 pub fn stop_live(shared: &Shared) {
@@ -189,12 +194,12 @@ pub fn stop_live(shared: &Shared) {
 }
 
 /// Reads the ~3 s status heartbeat and emits "device-status" on change.
-fn status_loop(app: AppHandle, shared: Shared) {
+fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
     let mut last: Option<StatusInfo> = None;
     let mut misses = 0u32;
     let mut lost_sent = false;
 
-    while shared.running.load(Ordering::SeqCst) {
+    while shared.running.load(Ordering::SeqCst) && shared.generation.load(Ordering::SeqCst) == gen {
         let st = {
             let guard = shared.device.lock().unwrap();
             guard.as_ref().and_then(|dev| dev.read_status())
@@ -216,16 +221,34 @@ fn status_loop(app: AppHandle, shared: Shared) {
             }
             None => {
                 misses += 1;
-                // Device may simply be asleep (no report) — report loss only
-                // after ~10 s of silence.
-                if misses >= 12 && !lost_sent {
-                    lost_sent = true;
-                    *shared.last_status.lock().unwrap() = None;
-                    let _ = app.emit("device-lost", ());
+                // Nach ~13 s ohne Reports: Schlafmodus (Gerät in Windows
+                // noch enumeriert — Verbindung halten!) von echter Trennung
+                // (Receiver entfernt / Maus aus) unterscheiden.
+                if misses >= 12 {
+                    let enumerated = crate::hid::device_enumerated();
+                    if !lost_sent && !enumerated {
+                        lost_sent = true;
+                        *shared.last_status.lock().unwrap() = None;
+                        let _ = app.emit("device-lost", ());
+                    }
+                    // Auto-Heilung: Gerät enumeriert, aber Reports kommen
+                    // seit geraumer Zeit nicht (z. B. alter Handle tot nach
+                    // Re-Plug) → neu öffnen. Nach device-lost zügig
+                    // (~alle 5 s), im Schlaf gedrosselt (~alle 60 s).
+                    let every = if lost_sent { 5 } else { 60 };
+                    if enumerated && misses % every == 0 {
+                        if let Ok(dev) = RapooDevice::open() {
+                            *shared.device.lock().unwrap() = Some(dev);
+                            misses = 0;
+                        }
+                    }
                 }
-                if misses == 1 {
-                    std::thread::sleep(Duration::from_millis(200));
-                }
+                // IMMER pausieren: Liefert read_status sofort einen Fehler
+                // (Gerät schläft, Receiver entfernt, Handle ungültig), würde
+                // die Schleife ohne Pause einen Kern zu 100 % auslasten.
+                // Nach "device-lost" wird langsamer abgetaktet (1 s).
+                let pause_ms = if lost_sent { 1000 } else { 250 };
+                std::thread::sleep(Duration::from_millis(pause_ms));
             }
         }
     }
@@ -234,7 +257,7 @@ fn status_loop(app: AppHandle, shared: Shared) {
 /// Polls the foreground process every 2 s and switches the active profile
 /// when a mapping (or the default profile) demands it. A target must be
 /// stable for two consecutive polls before switching (avoids alt-tab storms).
-fn autoswitch_loop(app: AppHandle, shared: Shared) {
+fn autoswitch_loop(app: AppHandle, shared: Shared, gen: u64) {
     let mut pending: Option<u8> = None;
     let mut pending_count = 0u32;
     // Fehlversuchs-Zählung: emit "autoswitch-failed" nach 3 hintereinander
@@ -245,9 +268,9 @@ fn autoswitch_loop(app: AppHandle, shared: Shared) {
     // Zuletzt per Auto-Switch aktiviertes Profil (für restore_on_exit).
     let mut last_auto: Option<u8> = None;
 
-    while shared.running.load(Ordering::SeqCst) {
+    while shared.running.load(Ordering::SeqCst) && shared.generation.load(Ordering::SeqCst) == gen {
         std::thread::sleep(Duration::from_secs(2));
-        if !shared.running.load(Ordering::SeqCst) {
+        if !shared.running.load(Ordering::SeqCst) || shared.generation.load(Ordering::SeqCst) != gen {
             break;
         }
 

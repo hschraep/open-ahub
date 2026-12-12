@@ -1,1 +1,1 @@
-{}
+{"default":{"identifier":"default","description":"Frontend-UI: Events (device-status, active-profile, device-lost, autoswitch-failed, autostart-changed) + Window-Basics erlauben.","local":true,"windows":["*"],"permissions":["core:default","core:event:default"]}}

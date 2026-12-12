@@ -499,6 +499,18 @@ impl RapooDevice {
     }
 }
 
+/// Ist die Maus (VID/PID) aktuell in Windows enumeriert?
+/// Unterscheidet Schlafmodus (Gerät noch da — Verbindung halten) von
+/// echter Trennung (Receiver entfernt / Maus aus).
+pub fn device_enumerated() -> bool {
+    hidapi::HidApi::new()
+        .map(|api| {
+            api.device_list()
+                .any(|d| d.vendor_id() == VID && d.product_id() == PID)
+        })
+        .unwrap_or(false)
+}
+
 pub fn profile_base(index: u8) -> u32 {
     PROFILE_BASE + index as u32 * PROFILE_STEP
 }

@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Frontend-UI: Events (device-status, active-profile, device-lost, autoswitch-failed, autostart-changed) + Window-Basics erlauben.",
+  "windows": ["*"],
+  "permissions": [
+    "core:default",
+    "core:event:default"
+  ]
+}

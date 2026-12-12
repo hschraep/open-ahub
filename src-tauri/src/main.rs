@@ -8,9 +8,9 @@ mod steam;
 use hid::{DeviceInfoDto, KeyAction, KeyDto, RapooDevice};
 use live::{spawn_live, stop_live, validate_config, AutoSwitchConfig, Shared, load_config, save_config};
 use settings::{apply_setting, read_settings, SettingValue, Settings};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 pub struct AppState {
     shared: Shared,
@@ -629,6 +629,92 @@ mod tests {
             }
         }
     }
+
+    /// Rein lesende Sonde: Live-Statusreports (roh + geparst), KEINE Writes.
+    /// Läuft parallel zur laufenden App (HID-Shared-Open auf Windows).
+    #[test]
+    fn probe_status_readonly() {
+        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        println!("Status-Handle vorhanden: {}", dev.status.is_some());
+        for i in 0..8 {
+            match dev.read_status_raw_timeout(3500) {
+                Some(raw) => {
+                    println!(
+                        "report {}: len={} id={:02x} batterie(b[7]={}) bytes={:02x?}",
+                        i,
+                        raw.len(),
+                        raw[0],
+                        raw.get(8).copied().unwrap_or(0xFF),
+                        raw
+                    );
+                }
+                None => println!("report {}: (keiner innerhalb 3.5s)", i),
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Autostart (beim Windows-Start) — wird vom Tray-Menü und der UI gesetzt
+// ---------------------------------------------------------------------------
+
+/// Baut das Tray-Menü mit aktuellem Autostart-Checkbox-Zustand.
+fn build_tray_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{CheckMenuItem, Menu, MenuItem};
+    use tauri_plugin_autostart::ManagerExt;
+
+    let show_item = MenuItem::with_id(app, "show", "Fenster öffnen", true, None::<&str>)?;
+    let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
+    let autostart_item = CheckMenuItem::with_id(
+        app,
+        "autostart",
+        "Bei Windows-Start starten",
+        true,
+        autostart_on,
+        None::<&str>,
+    )?;
+    let quit_item = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
+    Menu::with_items(app, &[&show_item, &autostart_item, &quit_item])
+}
+
+/// Tray-Menü nach einer Autostart-Änderung neu aufbauen, damit die
+/// Checkbox den aktuellen Zustand zeigt (egal ob aus UI oder Tray ausgelöst).
+fn refresh_tray_menu(app: &AppHandle) {
+    if let (Ok(menu), Some(tray)) = (
+        build_tray_menu(app),
+        app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>(),
+    ) {
+        let _ = tray.set_menu(Some(menu));
+    }
+}
+
+#[tauri::command]
+fn autostart_get(app: AppHandle) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn autostart_set(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let m = app.autolaunch();
+    if enabled {
+        m.enable().map_err(|e| format!("Autostart aktivieren fehlgeschlagen: {e}"))?;
+    } else {
+        m.disable().map_err(|e| format!("Autostart deaktivieren fehlgeschlagen: {e}"))?;
+    }
+    refresh_tray_menu(&app);
+    let _ = app.emit("autostart-changed", enabled);
+    Ok(enabled)
+}
+
+/// Fenster zeigen und fokussieren (Tray-Klick, Tray-Menü, Single-Instance).
+fn show_main_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+    }
 }
 
 fn main() {
@@ -637,11 +723,87 @@ fn main() {
         last_status: Arc::new(Mutex::new(None)),
         auto_config: Arc::new(Mutex::new(load_config())),
         running: Arc::new(AtomicBool::new(false)),
+        generation: Arc::new(AtomicU64::new(0)),
     };
 
     tauri::Builder::default()
+        // Zweiter Start-Versuch (z. B. Verknüpfung-Doppelklick bei laufender
+        // App): altes Fenster zeigen statt einer zweiten Instanz mit
+        // konkurrierenden HID-Threads.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .manage(AppState {
             shared,
+        })
+        .setup(|app| {
+            use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+            let menu = build_tray_menu(app.handle())?;
+
+            let mut tray = TrayIconBuilder::new()
+                .tooltip("VT3 Gen2 Hub")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .show_menu_on_right_click(true)
+                .on_menu_event(|app, event| match event.id().0.as_str() {
+                    "show" => show_main_window(app),
+                    "quit" => app.exit(0),
+                    "autostart" => {
+                        use tauri_plugin_autostart::ManagerExt;
+                        let current = app.autolaunch().is_enabled().unwrap_or(false);
+                        let result = if current {
+                            app.autolaunch().disable()
+                        } else {
+                            app.autolaunch().enable()
+                        };
+                        match result {
+                            Ok(_) => {
+                                refresh_tray_menu(app);
+                                let _ = app.emit("autostart-changed", !current);
+                            }
+                            Err(e) => eprintln!("Autostart umschalten fehlgeschlagen: {e}"),
+                        }
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main_window(tray.app_handle());
+                    }
+                });
+
+            // Tray-Icon: eigene Maus-Grafik (icons/tray.png), nicht das
+            // generische Fenster-Icon.
+            if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))
+            {
+                tray = tray.icon(icon);
+            }
+            let tray = tray.build(app)?;
+            app.manage(tray);
+
+            // Fenster-Schließen blendet nur aus: Auto-Switch und
+            // Statusüberwachung laufen im Tray weiter. Beenden gibt es
+            // über das Tray-Menü.
+            if let Some(win) = app.get_webview_window("main") {
+                let win2 = win.clone();
+                win.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = win2.hide();
+                    }
+                });
+            }
+            Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             connect_device,
@@ -662,6 +824,8 @@ fn main() {
             autoswitch_set_config,
             disconnect_device,
             steam_scan,
+            autostart_get,
+            autostart_set,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

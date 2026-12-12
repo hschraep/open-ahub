@@ -5,7 +5,9 @@ import {
   onDeviceStatus,
   onActiveProfile,
   onDeviceLost,
+  onDeviceFound,
   onAutoSwitchFailed,
+  onAutostartChanged,
 } from "./bridge.js";
 
 // ---------- State ----------
@@ -70,17 +72,29 @@ async function connect() {
   try {
     deviceInfo = await invoke("connect_device");
     connected = true;
-    updateConnectionUI();
     toast("Gerät verbunden", "success");
-    await loadSettings();
-    await loadButtonMapping();
-    await loadProfileNames();
-    await loadAutoSwitch();
+    await afterConnect();
   } catch (e) {
     toast(`Verbindung fehlgeschlagen: ${e}`, "error");
   } finally {
     loading(false);
   }
+}
+
+// Gemeinsamer Anschluss-Ablauf (manueller Connect + Auto-Connect beim Start).
+async function afterConnect() {
+  updateConnectionUI();
+  // Tatsächlich aktives Profil vom Gerät lesen statt Profil 1 anzunehmen.
+  try {
+    currentProfile = await invoke("get_current_profile");
+  } catch (_) {
+    /* bleibe bei aktuellem Stand */
+  }
+  renderProfileLive();
+  await loadSettings();
+  await loadButtonMapping();
+  await loadProfileNames();
+  await loadAutoSwitch();
 }
 
 function updateConnectionUI() {
@@ -103,12 +117,114 @@ $("#connectBtn").addEventListener("click", async () => {
     connected = false;
     deviceInfo = null;
     settings = null;
+    lastStatus = null;
     updateConnectionUI();
+    renderProfileLive();
+    renderBatteryLive(null);
     toast("Gerät getrennt", "info");
   } else {
     await connect();
   }
 });
+
+// ---------- Live-Chips (Topbar) & Dashboard-Anzeigen ----------
+// Demo-Modus: deviceInfo ist gesetzt, obwohl kein echtes Gerät verbunden ist.
+const isLive = () => connected || !!deviceInfo;
+
+function renderProfileLive() {
+  const chip = $("#profileChip");
+  if (!chip) return;
+  chip.classList.toggle("connected", isLive());
+  const name = profileNames[currentProfile];
+  $("#profileChipText").textContent = isLive()
+    ? `Profil ${currentProfile + 1}${name ? ` · ${name}` : ""}`
+    : "Profil —";
+  renderDashProfiles();
+}
+
+function battClass(pct) {
+  return pct < 20 ? "crit" : pct <= 50 ? "warn" : "";
+}
+
+function renderBatteryLive(st) {
+  const chip = $("#batteryChip");
+  if (!chip) return;
+  chip.classList.toggle("connected", isLive() && !!st);
+  const pctEl = $("#batteryChipText");
+  const fill = $("#batteryFill");
+  const iconFill = $("#batteryIconFill");
+  const pct = $("#batteryPct");
+  const link = $("#batteryLink");
+  const rssi = $("#batteryRssi");
+  const hb = $("#batteryHeartbeat");
+  if (!st) {
+    pctEl.textContent = "Akku —";
+    fill.style.width = "0%";
+    fill.className = "mini-fill";
+    if (iconFill) { iconFill.style.height = "0%"; iconFill.className = ""; }
+    if (pct) pct.textContent = "—";
+    if (link) link.textContent = connected ? "Warte auf Status-Report…" : "Nicht verbunden";
+    if (rssi) rssi.textContent = "RSSI —";
+    if (hb) hb.textContent = connected ? "warte…" : "—";
+    return;
+  }
+  const p = Math.max(0, Math.min(100, st.battery_percent));
+  const cls = battClass(p);
+  pctEl.textContent = `Akku ${p} %`;
+  fill.style.width = `${p}%`;
+  fill.className = `mini-fill ${cls}`;
+  if (iconFill) { iconFill.style.height = `${p}%`; iconFill.className = cls; }
+  if (pct) pct.textContent = `${p} %`;
+  if (link) {
+    link.textContent =
+      st.connection === 2
+        ? "USB (kabelgebunden)"
+        : st.rf_connected
+          ? "2.4G verbunden"
+          : "2.4G getrennt";
+  }
+  if (rssi) rssi.textContent = st.connection === 0 ? `RSSI ${st.rf_rssi}` : "RSSI — (USB)";
+  if (hb) hb.textContent = `Letzter Report ${new Date().toLocaleTimeString()}`;
+}
+
+// Dashboard: 8 Profil-Buttons mit Schnellauswahl.
+function renderDashProfiles() {
+  const grid = $("#dashProfileGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  for (let i = 0; i < 8; i++) {
+    const btn = document.createElement("button");
+    btn.className = "dash-profile-btn" + (i === currentProfile && isLive() ? " active" : "");
+    btn.disabled = !connected; // Demo: keine Hardware-Schreibvorgänge
+    btn.innerHTML = `<strong>${i + 1}</strong><span>${escHtml(profileNames[i] || "")}</span>`;
+    btn.title = connected ? `Wechsle zu Profil ${i + 1}` : "Kein Gerät verbunden";
+    btn.addEventListener("click", () => switchProfile(i));
+    grid.appendChild(btn);
+  }
+  const nameEl = $("#dashProfileName");
+  const badge = $("#dashProfileBadge");
+  if (nameEl) {
+    nameEl.innerHTML = isLive()
+      ? `${escHtml(profileLabel(currentProfile))}<small>Aktiv am Gerät · Settings & Tasten gelten für dieses Profil</small>`
+      : "Kein Gerät verbunden";
+  }
+  if (badge) badge.textContent = isLive() ? `P${currentProfile + 1} / 8` : "—";
+}
+
+// Profilwechsel (geteilt zwischen Dashboard-Grid und Profile-Ansicht).
+async function switchProfile(i) {
+  if (!connected || i === currentProfile) return;
+  try {
+    await invoke("set_current_profile", { profile: i });
+    currentProfile = i;
+    renderProfileLive();
+    await loadSettings(true);
+    await loadButtonMapping();
+    toast(`Profil ${i + 1} aktiviert`, "info");
+  } catch (err) {
+    toast(`Profil-Switch fehlgeschlagen: ${err}`, "error");
+  }
+}
 
 // ---------- Settings ----------
 async function loadSettings(silent = false) {
@@ -741,18 +857,9 @@ function renderProfiles() {
       </div>
       <span class="tag">${i === currentProfile ? "AKTIV" : "VERFÜGBAR"}</span>
       <button class="mini-btn profile-rename" data-rename="${i}" title="Profil umbenennen">✎</button>`;
-    el.addEventListener("click", async (e) => {
+    el.addEventListener("click", (e) => {
       if (e.target.closest(".profile-name-edit, .profile-rename")) return;
-      if (i === currentProfile) return;
-      try {
-        await invoke("set_current_profile", { profile: i });
-        currentProfile = i;
-        await loadSettings();
-        await loadButtonMapping();
-        toast(`Profil ${i + 1} aktiviert`, "info");
-      } catch (err) {
-        toast(`Profil-Switch fehlgeschlagen: ${err}`, "error");
-      }
+      switchProfile(i);
     });
     el.querySelector(`[data-rename="${i}"]`).addEventListener("click", (e) => {
       e.stopPropagation();
@@ -777,6 +884,7 @@ function renderProfiles() {
     grid.appendChild(el);
   }
   $("#activeProfileValue").textContent = profileLabel(currentProfile);
+  renderProfileLive();
   const asDef = $("#asDefault");
   if (asDef) asDef.innerHTML = profOptions(autoCfg?.default_profile ?? 0);
   renderAsList();
@@ -1060,7 +1168,10 @@ function handleStatus(st) {
   const prev = lastStatus;
   lastStatus = st;
 
-  // Akku & Verbindung sofort aktualisieren.
+  // Akku, Verbindung & Profil-Chips sofort aktualisieren.
+  renderBatteryLive(st);
+
+  // System-Status-Panel (Dashboard) mitwerten.
   const batt = $("#infoBattery");
   if (batt) batt.textContent = `${st.battery_percent} %`;
   const rf = $("#infoRfLink");
@@ -1072,19 +1183,28 @@ function handleStatus(st) {
           ? "USB (kabelgebunden)"
           : `0x${st.connection.toString(16)}`;
   }
+
+  // Profilwechsel am Gerät (Maus-Taste, Auto-Switch oder externe App):
+  // auch ohne vorherigen Vergleichsstand übernehmen und nachladen.
+  if (
+    connected &&
+    st.active_profile >= 0 &&
+    st.active_profile <= 7 &&
+    st.active_profile !== currentProfile
+  ) {
+    currentProfile = st.active_profile;
+    renderProfileLive();
+    loadSettings(true);
+    loadButtonMapping();
+    return;
+  }
+
   if (!settings) return;
 
-  const profileChanged =
-    prev !== null && prev.active_profile !== st.active_profile &&
-    st.active_profile >= 0 && st.active_profile <= 7;
   const dpiChanged =
     prev !== null && (prev.dpi_stage !== st.dpi_stage || prev.dpi_x !== st.dpi_x);
 
-  if (profileChanged) {
-    currentProfile = st.active_profile;
-    loadSettings(true);
-    loadButtonMapping();
-  } else if (dpiChanged) {
+  if (dpiChanged) {
     // DPI-Wechsel (Taste am Gerät) → sofortige Anzeige, ohne Eingaben zu stören.
     loadSettings(true);
   }
@@ -1094,6 +1214,7 @@ onDeviceStatus(handleStatus);
 onActiveProfile((p) => {
   if (!connected || !p || p.profile == null) return;
   currentProfile = p.profile;
+  renderProfileLive();
   loadSettings(true);
   loadButtonMapping();
   toast(`Auto-Switch → ${profileLabel(p.profile)}`, "info");
@@ -1103,7 +1224,17 @@ onDeviceLost(() => {
   connected = false;
   lastStatus = null;
   updateConnectionUI();
-  toast("Gerät antwortet nicht mehr (Schlafmodus oder getrennt?) – bitte Maustaste bewegen/erneut verbinden", "error");
+  toast("Gerät getrennt – Receiver entfernt oder Maus ausgeschaltet? Die App stellt die Verbindung automatisch wieder her.", "error");
+});
+// Backend hat den Handle nach einer Trennung neu geöffnet (Re-Plug oder
+// Maus aufgewacht): UI wieder verbinden und Zustände nachladen.
+onDeviceFound(() => {
+  if (connected) return;
+  connected = true;
+  lastStatus = null;
+  updateConnectionUI();
+  toast("Gerät wieder verbunden", "success");
+  afterConnect();
 });
 onAutoSwitchFailed((p) => {
   if (!connected || !p) return;
@@ -1138,24 +1269,59 @@ $("#demoBtn").addEventListener("click", () => {
   $("#connectionMini").classList.add("connected");
   $("#connectionMini .label").textContent = "Demo-Modus";
   renderSettings();
+  renderProfileLive();
+  renderBatteryLive({
+    connection: 0, rf_connected: true, rf_rssi: 42,
+    battery_percent: 87, active_profile: currentProfile,
+  });
   toast("Demo-Daten geladen – keine Hardware-Zugriffe möglich", "info");
 });
 
 // ---------- Init ----------
 $("#modeLabel").textContent = isTauri ? "Desktop · A-HUB" : "Browser · WebHID";
 updateConnectionUI();
+renderProfileLive();
+renderBatteryLive(null);
 window.addEventListener("resize", () => { if (currentView === "dpi") drawDpiChart(); });
+
+// ---------- Autostart (nur Desktop-Modus) ----------
+if (isTauri) {
+  const row = $("#autostartRow");
+  const toggle = $("#autostartToggle");
+  row.hidden = false;
+  invoke("autostart_get")
+    .then((on) => { toggle.dataset.on = String(!!on); })
+    .catch(() => {});
+  toggle.addEventListener("click", async () => {
+    const next = toggle.dataset.on !== "true";
+    try {
+      const on = await invoke("autostart_set", { enabled: next });
+      toggle.dataset.on = String(!!on);
+      toast(
+        on ? "Autostart aktiviert – App startet mit Windows" : "Autostart deaktiviert",
+        "info"
+      );
+    } catch (e) {
+      toast(`Autostart fehlgeschlagen: ${e}`, "error");
+    }
+  });
+  // Tray-Menü-Änderungen in der UI spiegeln.
+  onAutostartChanged((on) => { toggle.dataset.on = String(!!on); });
+}
+
+// ---------- CPU: Endlos-Animationen pausieren, solange das Fenster
+// unsichtbar ist (minimiert/verdeckt) — spart Renderer- und
+// Compositor-Last in WebView2. ----------
+document.addEventListener("visibilitychange", () => {
+  document.body.classList.toggle("animations-paused", document.hidden);
+});
 
 // Auto-connect on startup (silent failure)
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     deviceInfo = await invoke("connect_device");
     connected = true;
-    updateConnectionUI();
-    await loadSettings();
-    await loadButtonMapping();
-    await loadProfileNames();
-    await loadAutoSwitch();
+    await afterConnect();
   } catch (_) {
     // Kein Gerät – manueller Connect bleibt möglich
   }

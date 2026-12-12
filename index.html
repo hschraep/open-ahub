@@ -58,6 +58,10 @@
         </nav>
 
         <div class="sidebar-footer">
+          <div class="autostart-row" id="autostartRow" hidden>
+            <label for="autostartToggle">Autostart</label>
+            <button class="toggle" id="autostartToggle" data-on="false" title="App beim Windows-Start starten" aria-label="Autostart umschalten"><span></span></button>
+          </div>
           <div class="connection-mini" id="connectionMini">
             <span class="dot"></span>
             <span class="label">Nicht verbunden</span>
@@ -74,6 +78,15 @@
             <p id="viewSubtitle">Geräteübersicht & Schnellzugriff</p>
           </div>
           <div class="topbar-right">
+            <div class="device-chip" id="profileChip" title="Aktives Profil am Gerät (Live aus Status-Report)">
+              <span class="chip-dot"></span>
+              <span id="profileChipText">Profil —</span>
+            </div>
+            <div class="device-chip" id="batteryChip" title="Akku – Live aus Status-Report (~3 s)">
+              <span class="chip-dot"></span>
+              <span id="batteryChipText">Akku —</span>
+              <span class="mini-bar"><span class="mini-fill" id="batteryFill"></span></span>
+            </div>
             <div class="device-chip" id="deviceChip">
               <span class="chip-dot"></span>
               <span id="deviceChipText">Kein Gerät</span>
@@ -126,6 +139,32 @@
               <div class="stat-card">
                 <div class="stat-icon orange"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83"/></svg></div>
                 <div class="stat-body"><small>LOD</small><strong id="statLod">—</strong><span id="statLodSub">mm</span></div>
+              </div>
+            </div>
+
+            <div class="panel-grid">
+              <div class="panel">
+                <div class="panel-header"><h3>Aktives Profil</h3><span class="panel-badge" id="dashProfileBadge">—</span></div>
+                <div class="panel-body">
+                  <div class="dash-profile-name" id="dashProfileName">—</div>
+                  <div class="dash-profile-grid" id="dashProfileGrid"></div>
+                  <p class="hint">Klick wechselt das Profil direkt am Gerät. Der Wechsel wird per Status-Report bestätigt und alle Ansichten aktualisieren sich automatisch – auch bei Wechsel an der Maus oder per Auto-Switch.</p>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-header"><h3>Akku & Verbindung</h3><span class="panel-badge">LIVE</span></div>
+                <div class="panel-body">
+                  <div class="battery-gauge">
+                    <div class="battery-icon" id="batteryIcon"><span id="batteryIconFill"></span></div>
+                    <div class="battery-readout">
+                      <strong id="batteryPct">—</strong>
+                      <small id="batteryLink">Verbindung —</small>
+                      <small id="batteryRssi">RSSI —</small>
+                    </div>
+                  </div>
+                  <div class="info-row"><span>Status-Report</span><strong id="batteryHeartbeat">warte…</strong></div>
+                  <p class="hint">Akku-Stand kommt live aus dem ~3 s-Statusreport der Maus. Farbcode: grün &gt;50 %, orange 20–50 %, rot &lt;20 %.</p>
+                </div>
               </div>
             </div>
 
