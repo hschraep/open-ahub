@@ -12,7 +12,7 @@ export async function invoke(cmd, args = {}) {
   return isTauri ? tauriInvoke(cmd, args) : webInvoke(cmd, args);
 }
 
-// Live-Event-Bridge: liefert jeweils eine unsubscribe-Funktion zurück.
+// Live event bridge: each call returns an unsubscribe function.
 
 export function onDeviceStatus(cb) {
   if (isTauri) {
@@ -45,8 +45,8 @@ export function onDeviceLost(cb) {
   return registerLostListener(cb);
 }
 
-// Backend hat den Gerät-Handle nach device-lost neu geöffnet (Re-Plug /
-// Aufwachen): Reports kommen wieder. Im WebHID-Modus gibt es das Event nicht.
+// Backend reopened the device handle after device-lost (re-plug /
+// wake-up): reports are coming again. The WebHID mode has no such event.
 export function onDeviceFound(cb) {
   if (isTauri) {
     let unlisten = null;

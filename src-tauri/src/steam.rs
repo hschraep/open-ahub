@@ -1,11 +1,12 @@
-//! Steam-Spielerkennung (v1: nur Steam).
+//! Steam game detection (v1: Steam only).
 //!
-//! Steam-Root: Registry (`InstallPath`) → Fallback gängige Pfade (auf manchen
-//! Machines ist der Registry-Key leer!). Bibliotheken: Steam-Root +
-//! `steamapps/libraryfolders.vdf` (Pfade sind dort `\\`-escapt). Spiele:
-//! `steamapps/appmanifest_<appid>.acf` (name/appid/installdir). Pro Spiel werden
-//! *.exe gesammelt (Tiefe ≤ 6, Junk-Ordner gefiltert), nach Größe absteigend —
-//! die größte .exe ist fast immer die Game-Executable (z. B. TslGame.exe).
+//! Steam root: Registry (`InstallPath`) → fallback to common paths (on some
+//! machines the registry key is empty!). Libraries: Steam root +
+//! `steamapps/libraryfolders.vdf` (paths there are `\\`-escaped). Games:
+//! `steamapps/appmanifest_<appid>.acf` (name/appid/installdir). Per game,
+//! *.exe files are collected (depth ≤ 6, junk folders filtered), sorted by
+//! size descending — the largest .exe is almost always the game executable
+//! (e.g. TslGame.exe).
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -26,11 +27,11 @@ pub struct SteamGame {
     pub exes: Vec<SteamExe>,
 }
 
-/// Max. Sucho-Tiefe für .exe (PUBG: TslGame/Binaries/Win64 = Tiefe 3).
+/// Max. search depth for .exe (PUBG: TslGame/Binaries/Win64 = depth 3).
 const MAX_DEPTH: u8 = 6;
-/// Max. .exe-Dateien pro Spiel (nach Größe absteigend sortiert).
+/// Max. .exe files per game (sorted by size descending).
 const MAX_EXES: usize = 25;
-/// Ordner beim Scan überspringen (Substring-Match, Kleinschreibung).
+/// Skip these folders when scanning (substring match, lowercase).
 const JUNK_DIRS: [&str; 6] = [
     "redist",
     "directx",
@@ -39,7 +40,7 @@ const JUNK_DIRS: [&str; 6] = [
     "crashreport",
     "logs",
 ];
-/// .exe-Namen überspringen (Substring-Match, Kleinschreibung).
+/// Skip these .exe names (substring match, lowercase).
 const JUNK_EXES: [&str; 7] = [
     "crashhandler",
     "crashreport",
@@ -79,7 +80,7 @@ fn push_root(p: PathBuf, roots: &mut Vec<PathBuf>) {
     }
 }
 
-/// Alle Steam-Installationen (Registry + gängige Pfade), dedupliziert.
+/// All Steam installations (registry + common paths), deduplicated.
 pub fn steam_roots() -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = Vec::new();
     #[cfg(windows)]
@@ -92,7 +93,7 @@ pub fn steam_roots() -> Vec<PathBuf> {
             push_root(p, &mut roots);
         }
     }
-    // Fallback: auf dieser Maschine ist der Registry-Key leer — daher Pfade.
+    // Fallback: on this machine the registry key is empty — hence the paths.
     for p in [
         r"C:\Program Files (x86)\Steam",
         r"C:\Program Files\Steam",
@@ -106,14 +107,14 @@ pub fn steam_roots() -> Vec<PathBuf> {
     roots
 }
 
-/// Bibliotheks-Roots: Steam-Root selbst + Einträge aus `libraryfolders.vdf`
-/// (z. B. `D:\Spiele\SteamBibo` — dort liegt auf dieser Maschine PUBG).
+/// Library roots: the Steam root itself + entries from `libraryfolders.vdf`
+/// (e.g. `D:\Spiele\SteamBibo` — that's where PUBG lives on this machine).
 pub fn library_roots(steam: &Path) -> Vec<PathBuf> {
     let mut libs = vec![steam.to_path_buf()];
     let vdf = steam.join("steamapps").join("libraryfolders.vdf");
     if let Ok(text) = std::fs::read_to_string(&vdf) {
         for line in text.lines() {
-            // Beispielzeile:  "path"		"C:\\Spiele\\SteamBibo"
+            // Example line:  "path"\t\t"C:\\Spiele\\SteamBibo"
             if !line.contains("\"path\"") {
                 continue;
             }
@@ -135,7 +136,7 @@ fn acf_field(text: &str, key: &str) -> Option<String> {
     for line in text.lines() {
         let t = line.trim_start();
         if let Some(rest) = t.strip_prefix(prefix.as_str()) {
-            // rest: `\t\t"value"` → erster quoted-Segment nach dem Key.
+            // rest: `\t\t"value"` → first quoted segment after the key.
             if let Some(v) = rest.split('"').nth(1) {
                 return Some(v.to_string());
             }
@@ -154,8 +155,8 @@ fn is_junk_exe(name: &str) -> bool {
     JUNK_EXES.iter().any(|j| n.contains(j))
 }
 
-/// *.exe in einem Spielverzeichnis sammeln (rekursiv, tiefenbegrenzt),
-/// nach Größe absteigend sortiert.
+/// Collect *.exe in a game directory (recursive, depth-limited),
+/// sorted by size descending.
 fn scan_exes(root: &Path) -> Vec<SteamExe> {
     let mut out: Vec<SteamExe> = Vec::new();
     let mut stack = vec![(root.to_path_buf(), 0u8)];
@@ -206,11 +207,11 @@ fn scan_exes(root: &Path) -> Vec<SteamExe> {
     out
 }
 
-/// Alle installierten Steam-Spiele (alle Bibliotheken) inkl. .exe-Kandidaten.
+/// All installed Steam games (all libraries) incl. .exe candidates.
 pub fn scan_steam() -> Result<Vec<SteamGame>, String> {
     let roots = steam_roots();
     if roots.is_empty() {
-        return Err("Keine Steam-Installation gefunden (Registry und Standardpfade leer)".into());
+        return Err("No Steam installation found (registry and standard paths empty)".into());
     }
     let mut games: Vec<SteamGame> = Vec::new();
     let mut seen_appids = std::collections::HashSet::new();
@@ -238,7 +239,7 @@ pub fn scan_steam() -> Result<Vec<SteamGame>, String> {
                 if installdir.is_empty() {
                     continue;
                 }
-                // Runtime-/Redist-Pakete sind keine Spiele.
+                // Runtime/redist packages are not games.
                 let nl = name.to_lowercase();
                 if nl.contains("redistributable") || nl.contains("steamworks shared") {
                     continue;
@@ -248,7 +249,7 @@ pub fn scan_steam() -> Result<Vec<SteamGame>, String> {
                 }
                 let install = lib.join("steamapps").join("common").join(&installdir);
                 if !install.is_dir() {
-                    continue; // Manifest da, aber in dieser Library nicht installiert
+                    continue; // Manifest present, but not installed in this library
                 }
                 let exes = scan_exes(&install);
                 games.push(SteamGame {

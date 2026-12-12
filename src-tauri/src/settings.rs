@@ -144,18 +144,18 @@ pub fn apply_setting(
     match value {
         SettingValue::PollingHz(hz) => {
             let code = hz_to_polling_code(*hz)
-                .ok_or_else(|| format!("Ungültige Polling-Rate: {} Hz", hz))?;
+                .ok_or_else(|| format!("Invalid polling rate: {} Hz", hz))?;
             dev.write_eeprom(b + OFF_POLLING, &[code])?;
         }
         SettingValue::ScanIndex(idx) => {
             if !(*idx >= 3 && *idx <= 6) {
-                return Err("Key-Scan-Index muss 3..6 sein".into());
+                return Err("Key-scan index must be 3..6".into());
             }
             dev.write_eeprom(b + OFF_SCAN_RATE, &[*idx])?;
         }
         SettingValue::LodIndex(idx) => {
             if !(*idx >= 1 && *idx <= 11) {
-                return Err("LOD-Index muss 1..11 sein".into());
+                return Err("LOD index must be 1..11".into());
             }
             dev.write_eeprom(b + OFF_LOD, &[*idx])?;
         }
@@ -164,11 +164,11 @@ pub fn apply_setting(
         }
         SettingValue::DpiStages(stages) => {
             if stages.len() != 7 {
-                return Err("Genau 7 DPI-Stufen erforderlich".into());
+                return Err("Exactly 7 DPI stages required".into());
             }
             for (i, &dpi) in stages.iter().enumerate() {
                 if dpi > 26000 {
-                    return Err(format!("DPI-Stufe {} über 26000 (PAW3398)", i + 1));
+                    return Err(format!("DPI stage {} above 26000 (PAW3398)", i + 1));
                 }
             }
             let mut x = Vec::with_capacity(14);
@@ -184,7 +184,7 @@ pub fn apply_setting(
         }
         SettingValue::ActiveStage(stage) => {
             if *stage > 6 {
-                return Err("Aktive Stufe muss 0..6 sein".into());
+                return Err("Active stage must be 0..6".into());
             }
             dev.write_eeprom(b + OFF_DPI_ACTIVE, &[*stage, 0, 0, 0])?;
         }
@@ -208,7 +208,7 @@ pub fn apply_setting(
         }
         SettingValue::SensorAngle(angle) => {
             if !(-30..=30).contains(angle) {
-                return Err("Winkel muss -30..30 sein".into());
+                return Err("Angle must be -30..30".into());
             }
             dev.write_eeprom(b + OFF_ANGLE, &[*angle as u8])?;
         }
@@ -229,7 +229,7 @@ pub fn apply_setting(
         }
         SettingValue::RfStrategy(v) => {
             if *v > 1 {
-                return Err("RF-Strategie nur 0 oder 1".into());
+                return Err("RF strategy only 0 or 1".into());
             }
             dev.write_eeprom(b + OFF_RF_STRATEGY, &[*v])?;
         }
@@ -238,7 +238,7 @@ pub fn apply_setting(
         }
         SettingValue::RfProtocol(v) => {
             if *v != 0 && *v != 2 {
-                return Err("RF-Protokoll nur 0 (Turbo) oder 2 (Initial)".into());
+                return Err("RF protocol only 0 (Turbo) or 2 (Initial)".into());
             }
             dev.write_eeprom(OFF_RF_PROTOCOL, &[*v])?;
         }
@@ -246,11 +246,11 @@ pub fn apply_setting(
             let idx = SENSOR_MODES
                 .iter()
                 .position(|m| m.eq_ignore_ascii_case(name))
-                .ok_or_else(|| format!("Unbekannter Sensor-Modus: {}", name))?;
+                .ok_or_else(|| format!("Unknown sensor mode: {}", name))?;
             let allowed = allowed_sensor_modes(current.polling_code);
             if !allowed.contains(&idx) {
                 return Err(format!(
-                    "Modus '{}' bei {} Hz nicht erlaubt",
+                    "Mode '{}' not allowed at {} Hz",
                     name, current.polling_hz
                 ));
             }

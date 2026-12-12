@@ -1,4 +1,4 @@
-// WebHID fallback – November 2026:Chrome/Edge. Spiegelt die Tauri-Commands.
+// WebHID fallback – November 2026: Chrome/Edge. Mirrors the Tauri commands.
 const VID = 0x24ae;
 const PID = 0x1412;
 const REPORT_OUT = 0x06;
@@ -46,7 +46,7 @@ async function ensureOpen() {
       filters: [{ vendorId: VID, productId: PID }],
     });
   }
-  if (!devices.length) throw new Error("Kein VT3 Gen-2 gefunden");
+  if (!devices.length) throw new Error("No VT3 Gen-2 found");
   device = devices[0];
   await device.open();
 
@@ -55,7 +55,7 @@ async function ensureOpen() {
     if (c.usage === 0x0e && c.outputReports?.some((r) => r.reportId === REPORT_OUT)) outCollection = c;
     if (c.usage === 0x0f && c.featureReports?.some((r) => r.reportId === REPORT_FEAT)) featCollection = c;
   }
-  if (!outCollection || !featCollection) throw new Error("HID-Collections nicht gefunden");
+  if (!outCollection || !featCollection) throw new Error("HID collections not found");
 
   if (device !== attachedDevice) {
     attachedDevice = device;
@@ -137,7 +137,7 @@ async function writeEeprom(addr, data) {
   await sendCommand(CMD_WRITE, addr, data);
   const verify = await readEeprom(addr, data.length);
   if (verify.join(",") !== Array.from(data).join(",")) {
-    throw new Error(`Verify fehlgeschlagen bei 0x${addr.toString(16)}`);
+    throw new Error(`Verify failed at 0x${addr.toString(16)}`);
   }
 }
 
@@ -153,12 +153,12 @@ function allowedModes(code) {
 
 // ---------------------------------------------------------------------------
 // Key mapping (official keyAttr format, 4 bytes)
-// Typ-System (offizieller AHUB-Webdriver VTNrf54LKeys, geräteseitig verifiziert):
-//   0 = Einzelne Tastaturtaste [00 00 <HID-Usage> 00] (F5 = 0x3E)
-//   2 = Tastenkombination      [02 <code1> <Mod-Bits> <code2>] (Bit i = Mod 0xE0+i)
-//   3 = Maustaste(n)           4 = Medientaste (16-Bit BE)   5 = Makro
-//   7 = deaktivieren           8 = DPI                      11/12/255 = Rad
-//   FF FF FF FF = leer
+// Type system (official AHUB webdriver VTNrf54LKeys, verified on-device):
+//   0 = single keyboard key   [00 00 <HID-Usage> 00] (F5 = 0x3E)
+//   2 = key combination       [02 <code1> <Mod bits> <code2>] (bit i = mod 0xE0+i)
+//   3 = mouse button(s)       4 = media key (16-bit BE)        5 = macro
+//   7 = disable               8 = DPI                          11/12/255 = wheel
+//   FF FF FF FF = empty
 // ---------------------------------------------------------------------------
 function decodeKey(index, raw) {
   const dto = {
@@ -188,8 +188,8 @@ function decodeKey(index, raw) {
 }
 
 function encodeKey(action) {
-  // Web-Modus: Actions können verschachtelt ({kind, data:{…}}, wie serde im
-  // Desktop-Backend) oder flach ({kind, mask, …}) ankommen — beides stützen.
+  // Web mode: actions may arrive nested ({kind, data:{…}}, like serde in the
+  // desktop backend) or flat ({kind, mask, …}) — support both.
   const a = action.data ?? action;
   switch (action.kind) {
     case "mouse": return [3, a.double ? 1 : 0, a.mask & 0x1f, 0];
@@ -200,7 +200,7 @@ function encodeKey(action) {
     case "disable": return [7, 0, 0, 0];
     case "clear": return [0xff, 0xff, 0xff, 0xff];
     case "raw": return [...(a.data ?? a)];
-    default: throw new Error(`Unbekannte Aktion: ${action.kind}`);
+    default: throw new Error(`Unknown action: ${action.kind}`);
   }
 }
 
@@ -215,7 +215,7 @@ async function readButtons(profile) {
 }
 
 async function writeButton(profile, slot, action) {
-  if (slot < 0 || slot >= KEY_SLOTS.length) throw new Error("Slot muss 0-14 sein");
+  if (slot < 0 || slot >= KEY_SLOTS.length) throw new Error("Slot must be 0-14");
   const addr = base(profile) + KEY_SLOTS[slot];
   const data = encodeKey(action);
   await writeEeprom(addr, data);
@@ -238,9 +238,9 @@ async function getProfileNames() {
 }
 
 async function setProfileName(index, name) {
-  if (index < 0 || index > 7) throw new Error("Index muss 0-7 sein");
+  if (index < 0 || index > 7) throw new Error("Index must be 0-7");
   const bytes = new TextEncoder().encode(name);
-  if (bytes.length > 16) throw new Error("Name zu lang (max. 16 Bytes)");
+  if (bytes.length > 16) throw new Error("Name too long (max. 16 bytes)");
   const buf = new Uint8Array(16);
   buf.set(bytes);
   await writeEeprom(base(index) + NAME_OFFSET, buf);
@@ -252,9 +252,9 @@ async function getCurrentProfile() {
 }
 
 async function setCurrentProfile(p) {
-  if (p < 0 || p > 7) throw new Error("Index muss 0-7 sein");
-  // Pointer-Register 0x010C (Bank 0x01, Addr 0x0C): 1-Byte-Write schaltet die
-  // aktive Profil-Gruppe sofort. Verifikation über den Live-Status-Report.
+  if (p < 0 || p > 7) throw new Error("Index must be 0-7");
+  // Pointer register 0x010C (bank 0x01, addr 0x0C): a 1-byte write switches
+  // the active profile group immediately. Verify via the live status report.
   await sendCommand(CMD_WRITE, CURRENT_PROFILE_ADDR, [p]);
   return await new Promise((resolve, reject) => {
     const t0 = Date.now();
@@ -264,13 +264,13 @@ async function setCurrentProfile(p) {
         resolve(p);
       } else if (Date.now() - t0 > 5000) {
         cleanup();
-        reject(new Error("Profil-Wechsel nicht bestätigt (Maus evtl. im Sleep)"));
+        reject(new Error("Profile switch not confirmed (mouse may be asleep)"));
       }
     });
     const iv = setInterval(() => {
       if (Date.now() - t0 > 5000) {
         cleanup();
-        reject(new Error("Profil-Wechsel nicht bestätigt (Maus evtl. im Sleep)"));
+        reject(new Error("Profile switch not confirmed (mouse may be asleep)"));
       }
     }, 250);
     function cleanup() {
@@ -321,7 +321,7 @@ async function applySetting(profile, val) {
   switch (val.key) {
     case "PollingHz": {
       const c = HZ_CODES[val.value];
-      if (!c) throw new Error("Ungültige Polling-Rate");
+      if (!c) throw new Error("Invalid polling rate");
       await writeEeprom(b + OFF.POLLING, [c]); break;
     }
     case "ScanIndex":
@@ -333,7 +333,7 @@ async function applySetting(profile, val) {
     case "MotionSync": await writeEeprom(b + OFF.MOTION, [val.value ? 1 : 0]); break;
     case "DpiStages": {
       const stages = val.value;
-      if (stages.length !== 7 || stages.some((d) => d > 26000)) throw new Error("Ungültige DPI-Stufen");
+      if (stages.length !== 7 || stages.some((d) => d > 26000)) throw new Error("Invalid DPI stages");
       const x = [], y = [];
       stages.forEach((d) => { x.push(d & 0xff, (d >> 8) & 0xff); y.push(d & 0xff, (d >> 8) & 0xff); });
       await writeEeprom(b + OFF.DPI_X, x);
@@ -360,13 +360,13 @@ async function applySetting(profile, val) {
     case "RfProtocol": await writeEeprom(OFF.RF_PROTOCOL, [val.value]); break;
     case "SensorMode": {
       const idx = MODES.findIndex((m) => m.toLowerCase() === String(val.value).toLowerCase());
-      if (idx < 0 || !allowedModes(cur.polling_code).includes(idx)) throw new Error("Modus nicht erlaubt");
+      if (idx < 0 || !allowedModes(cur.polling_code).includes(idx)) throw new Error("Mode not allowed");
       const modes = await readEeprom(b + OFF.SENSOR_MODE, 7);
       const slot = ({ 125: 0, 250: 1, 500: 2, 1000: 3, 2000: 4, 4000: 5, 8000: 6 })[cur.polling_hz] ?? 3;
       modes[slot] = idx;
       await writeEeprom(b + OFF.SENSOR_MODE, modes); break;
     }
-    default: throw new Error(`Unbekannter Key: ${val.key}`);
+    default: throw new Error(`Unknown key: ${val.key}`);
   }
 }
 
@@ -379,16 +379,16 @@ async function backup() {
 }
 
 async function restore(data) {
-  if (data.length !== 0x0800) throw new Error("Falsche Backup-Größe");
+  if (data.length !== 0x0800) throw new Error("Wrong backup size");
   for (let i = 0; i < data.length; i += 16) {
     await writeEeprom(0x0600 + i, data.slice(i, i + 16));
   }
 }
 
 // ---------------------------------------------------------------------------
-// RGB-Ladedock (P5 PLUS / P6 PLUS) — Telink_Base-Protokoll, Spiegel zu
-// src-tauri/src/dock.rs. Output-Report 0xBA [opcode, args...]; Antwort =
-// Feature-Report 0x08 (WebHID ohne Report-ID → [ACK, payload...], ACK 2 = Busy).
+// RGB charging dock (P5 PLUS / P6 PLUS) — Telink_Base protocol, mirror of
+// src-tauri/src/dock.rs. Output report 0xBA [opcode, args...]; response =
+// feature report 0x08 (WebHID without report ID → [ACK, payload...], ACK 2 = Busy).
 // ---------------------------------------------------------------------------
 const DOCK_PIDS = [0x4827, 0x4825];
 const DOCK_REPORT_OUT = 0xba;
@@ -407,7 +407,7 @@ async function ensureDockOpen() {
       filters: DOCK_PIDS.map((pid) => ({ vendorId: VID, productId: pid })),
     });
   }
-  if (!devices.length) throw new Error("Kein Rapoo RGB-Ladedock gefunden (P5 PLUS/P6 PLUS)");
+  if (!devices.length) throw new Error("No Rapoo RGB charging dock found (P5 PLUS/P6 PLUS)");
   dockDevice = devices[0];
   await dockDevice.open();
 }
@@ -433,19 +433,19 @@ async function dockStatus() {
     ? `${fw[4]}.${fw[3]}.${fw[2]}.${fw[1]}`
     : fw.map((b) => b.toString(16).padStart(2, "0")).join(" ");
   const cur = await dockCommand(0xc3);
-  if (cur.length < 3) throw new Error("Dock-Antwort 0xC3 zu kurz");
+  if (cur.length < 3) throw new Error("Dock response 0xC3 too short");
   const mode = cur[1];
   const light_on = cur[3] === 1;
   let brightness = 0, speed = 0, r = 0, g = 0, b = 0, r2 = 0, g2 = 0, b2 = 0;
   if (mode === 6) {
     const g0 = await dockCommand(0xc5, [6, 0]);
     const g15 = await dockCommand(0xc5, [6, 15]);
-    if (g0.length < 5 || g15.length < 3) throw new Error("Dock-Antwort 0xC5 zu kurz");
+    if (g0.length < 5 || g15.length < 3) throw new Error("Dock response 0xC5 too short");
     brightness = g0[4]; r = g0[1]; g = g0[2]; b = g0[3];
     r2 = g15[1]; g2 = g15[2]; b2 = g15[3];
   } else {
     const p = await dockCommand(0xc1, [mode]);
-    if (p.length < 6) throw new Error("Dock-Antwort 0xC1 zu kurz");
+    if (p.length < 6) throw new Error("Dock response 0xC1 too short");
     brightness = p[2]; speed = p[3]; r = p[4]; g = p[5]; b = p[6];
   }
   const pid = dockDevice.productId;
@@ -458,7 +458,7 @@ async function dockStatus() {
 }
 
 function dockValidateMode(mode) {
-  if (mode < 1 || mode > 6) throw new Error(`Ungültiger Effekt-Modus ${mode} (erlaubt 1-6)`);
+  if (mode < 1 || mode > 6) throw new Error(`Invalid effect mode ${mode} (allowed 1-6)`);
 }
 
 export async function invoke(cmd, args = {}) {
@@ -477,7 +477,7 @@ export async function invoke(cmd, args = {}) {
       device = null; outCollection = null; featCollection = null;
       return null;
     case "get_device_info":
-      if (!device) throw new Error("Kein Gerät verbunden");
+      if (!device) throw new Error("No device connected");
       return { vid: "0x24AE", pid: "0x1412", firmware: "0x0105", serial: device.serialNumber ?? "", manufacturer: "Rapoo", product: device.productName ?? "", connected: true };
     case "read_all_settings": return readSettings(args.profile);
     case "set_setting": await applySetting(args.profile, args.value); return readSettings(args.profile);
@@ -491,8 +491,8 @@ export async function invoke(cmd, args = {}) {
     case "set_profile_name": return setProfileName(args.index, args.name);
     case "get_current_profile": return getCurrentProfile();
     case "set_current_profile": return setCurrentProfile(args.profile);
-    case "autoswitch_get_config": throw new Error("Auto-Switch ist nur im Desktop-Modus verfügbar");
-    case "autoswitch_set_config": throw new Error("Auto-Switch ist nur im Desktop-Modus verfügbar");
+    case "autoswitch_get_config": throw new Error("Auto-switch is only available in desktop mode");
+    case "autoswitch_set_config": throw new Error("Auto-switch is only available in desktop mode");
     case "dock_status": return dockStatus();
     case "dock_apply_effect": {
       dockValidateMode(args.mode);

@@ -40,7 +40,7 @@ pub const OFF_RF_PROTOCOL: u32 = 96;
 
 // Button/key map: 15 slots per profile, 4 bytes each (official AHUB_WEB table).
 pub const KEY_SLOTS: [u32; 15] = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56];
-// Offizielle Slot-Bezeichnungen (Referenz, in der UI werden deutsche Labels genutzt).
+// Official slot names (reference; the UI uses German labels).
 #[allow(dead_code)]
 pub const KEY_SLOT_NAMES: [&str; 15] = [
     "MOUSE_LEFT", "MOUSE_MID", "MOUSE_RIGHT", "MOUSE_CPIADD", "MOUSE_CPIREDUCE",
@@ -51,27 +51,27 @@ pub const KEY_SLOT_NAMES: [&str; 15] = [
 // Profile names: 16 bytes at profile base + 1004 (CONFIG_NAME), 0-terminated.
 pub const NAME_OFFSET: u32 = 1004;
 // Active profile pointer: bank 0x01, address 0x0C -> 32-bit address 0x010C
-// (frame layout: addr32 = bank << 8 | addr; vgl. Thirt927/rapoo-vt3s-autoswitch).
-// Ein 1-Byte-Write [idx] schaltet die aktive Profil-Gruppe sofort um.
-// Adresse 12 (0x000C) ist Bank 0x00 (COMM-Bank): Writes dort werden ge-ACKt,
-// aber ignoriert (Stand 09.12.2026 live verifiziert).
+// (frame layout: addr32 = bank << 8 | addr; cf. Thirt927/rapoo-vt3s-autoswitch).
+// A 1-byte write [idx] switches the active profile group immediately.
+// Address 12 (0x000C) is bank 0x00 (COMM bank): writes there are ACKed
+// but ignored (verified live on 09.12.2026).
 pub const CURRENT_PROFILE_ADDR: u32 = 0x010C;
 // Status reports (ID 7) arrive on the system collection (usage page 0xFF00, usage 0x02).
 pub const STATUS_USAGE: u16 = 0x0002;
 
 // ---- Key/Button mapping (official AHUB_WEB keyAttr format, 4 bytes LE) ----
-// Typ-System (verifiziert am Gerät 09.12.2026, Quelle: offizieller
-// AHUB-Webdriver VTNrf54LKeys):
-//   0 = Einzelne Tastaturtaste  [00 00 <HID-Usage> 00]  (F5 = 0x3E)
-//   1 = leer
-//   2 = Tastenkombination       [02 <code1> <Mod-Bits> <code2>] (Bit i = Mod 0xE0+i)
-//   3 = Maustaste(n)            [03 <Doppelklick> <Bitmaske L/R/M/Zurück/Forward> 00]
-//   4 = Medientaste             [04 00 <Code hi> <Code lo>] (16-Bit, big-endian)
-//   5 = Makro                   [05 00 <Index> 00]
-//   7 = Taste deaktivieren     [07 00 00 00]
-//   8 = DPI                     [08 00 <Stufe> 00]
-//   9/10 = Sniping/DIY, 11/12/255 = Rad, 13 = 3-Code-Kombi
-//   FF FF FF FF = leer/clear
+// Type system (verified on device 09.12.2026, source: official
+// AHUB web driver VTNrf54LKeys):
+//   0 = single keyboard key   [00 00 <HID-Usage> 00]  (F5 = 0x3E)
+//   1 = empty
+//   2 = key combination       [02 <code1> <mod-bits> <code2>] (bit i = mod 0xE0+i)
+//   3 = mouse button(s)       [03 <double-click> <bitmask L/R/M/Back/Fwd> 00]
+//   4 = media key             [04 00 <code hi> <code lo>] (16-bit, big-endian)
+//   5 = macro                 [05 00 <index> 00]
+//   7 = disable key           [07 00 00 00]
+//   8 = DPI                   [08 00 <stage> 00]
+//   9/10 = sniping/DIY, 11/12/255 = wheel, 13 = 3-code combo
+//   FF FF FF FF = empty/clear
 #[derive(Debug, Clone, Serialize)]
 pub struct KeyDto {
     pub index: u8,
@@ -81,15 +81,15 @@ pub struct KeyDto {
     pub mouse_mask: Option<u8>,
     pub double: Option<bool>,
     pub dpi_code: Option<u8>,
-    /// Typ 0: einzelne Tastaturtaste (HID-Usage, z. B. F5 = 0x3E)
+    /// Type 0: single keyboard key (HID usage, e.g. F5 = 0x3E)
     pub kb_code: Option<u8>,
-    /// Typ 2: Kombination — erste Taste (HID-Usage)
+    /// Type 2: combination — first key (HID usage)
     pub kb_code1: Option<u8>,
-    /// Typ 2: Kombination — zweite Taste (meist 0)
+    /// Type 2: combination — second key (usually 0)
     pub kb_code2: Option<u8>,
-    /// Typ 2: Modifikator-Bitfeld (Bit i = Modifikator-HID 0xE0+i, Bit 0 = Strg L)
+    /// Type 2: modifier bitfield (bit i = modifier HID 0xE0+i, bit 0 = left Ctrl)
     pub kb_modifiers: Option<u8>,
-    /// Typ 4: Medientaste (16-Bit-Code)
+    /// Type 4: media key (16-bit code)
     pub media_code: Option<u16>,
 }
 
@@ -100,13 +100,13 @@ pub enum KeyAction {
     Mouse { mask: u8, double: Option<bool> },
     /// type 8: DPI (5 = up, 6 = down)
     Dpi { code: u8 },
-    /// type 0: einzelne Tastaturtaste (HID-Usage, z. B. F5 = 0x3E)
+    /// type 0: single keyboard key (HID usage, e.g. F5 = 0x3E)
     Keyboard { code: u8 },
-    /// type 2: Modifikator + Taste (modifiers: Bit i = HID-Usage 0xE0+i, Bit 0 = Strg L)
+    /// type 2: modifier + key (modifiers: bit i = HID usage 0xE0+i, bit 0 = left Ctrl)
     Combined { code: u8, modifiers: u8, code2: Option<u8> },
-    /// type 4: Medientaste (16-Bit-Code, big-endian im Wire-Format)
+    /// type 4: media key (16-bit code, big-endian in wire format)
     Media { code: u16 },
-    /// type 7: Taste deaktivieren
+    /// type 7: disable key
     Disable,
     /// FF FF FF FF
     Clear,
@@ -170,7 +170,7 @@ pub fn encode_key(action: &KeyAction) -> [u8; 4] {
         KeyAction::Dpi { code } => [8, 0, *code, 0],
         KeyAction::Keyboard { code } => [0, 0, *code, 0],
         KeyAction::Combined { code, modifiers, code2 } => [2, *code, *modifiers, code2.unwrap_or(0)],
-        // Medientasten: 16-Bit-Code big-endian ab Byte 2 (offizieller Treiber).
+        // Media keys: 16-bit code big-endian from byte 2 (official driver).
         KeyAction::Media { code } => [4, 0, (code >> 8) as u8, (code & 0xFF) as u8],
         KeyAction::Disable => [7, 0, 0, 0],
         KeyAction::Clear => [0xFF, 0xFF, 0xFF, 0xFF],
@@ -227,20 +227,20 @@ impl RapooDevice {
             .collect();
 
         if devices.is_empty() {
-            return Err("Kein Rapoo VT3 Gen-2 gefunden (24AE:1412).".into());
+            return Err("No Rapoo VT3 Gen-2 found (24AE:1412).".into());
         }
 
         let out_info = devices
             .iter()
             .find(|d| d.usage_page() == 0xFF00 && d.usage() == USAGE_OUT)
             .or_else(|| devices.iter().find(|d| d.usage_page() == 0xFF00))
-            .ok_or("Kein Output-Collection gefunden")?;
+            .ok_or("No output collection found")?;
 
         let feat_info = devices
             .iter()
             .find(|d| d.usage_page() == 0xFF00 && d.usage() == USAGE_FEAT)
             .or_else(|| devices.iter().find(|d| d.usage_page() == 0xFF00))
-            .ok_or("Kein Feature-Collection gefunden")?;
+            .ok_or("No feature collection found")?;
 
         let out = out_info
             .open_device(&api)
@@ -273,7 +273,7 @@ impl RapooDevice {
             vid: format!("0x{:04X}", self.info.vendor_id()),
             pid: format!("0x{:04X}", self.info.product_id()),
             firmware: format!("0x{:04X}", self.info.release_number()),
-            serial: self.info.serial_number().unwrap_or("unbekannt").to_string(),
+            serial: self.info.serial_number().unwrap_or("unknown").to_string(),
             manufacturer: self
                 .info
                 .manufacturer_string()
@@ -337,7 +337,7 @@ impl RapooDevice {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
 
-        Err("Gerät antwortete nicht (ACK timeout)".into())
+        Err("Device did not respond (ACK timeout)".into())
     }
 
     pub fn read_eeprom(&self, addr: u32, len: usize) -> Result<Vec<u8>, String> {
@@ -349,7 +349,7 @@ impl RapooDevice {
         let verify = self.read_eeprom(addr, data.len())?;
         if verify != data {
             return Err(format!(
-                "Verify fehlgeschlagen bei 0x{:04X}: {:?} != {:?}",
+                "Verify failed at 0x{:04X}: {:?} != {:?}",
                 addr, verify, data
             ));
         }
@@ -369,7 +369,7 @@ impl RapooDevice {
     pub fn restore(&self, dump: &[u8]) -> Result<(), String> {
         let expected = (0x0E00u32 - 0x0600) as usize;
         if dump.len() != expected {
-            return Err(format!("Backup-Größe falsch: {} (erwartet {})", dump.len(), expected));
+            return Err(format!("Wrong backup size: {} (expected {})", dump.len(), expected));
         }
         for (i, chunk) in dump.chunks(16).enumerate() {
             let addr = 0x0600u32 + (i * 16) as u32;
@@ -384,7 +384,7 @@ impl RapooDevice {
         for (i, &off) in KEY_SLOTS.iter().enumerate() {
             let raw = self.read_eeprom(base + off, 4)?;
             if raw.len() < 4 {
-                return Err("Tasten-Eintrag zu kurz".into());
+                return Err("Key entry too short".into());
             }
             out.push(decode_key(i as u8, [raw[0], raw[1], raw[2], raw[3]]));
         }
@@ -393,14 +393,14 @@ impl RapooDevice {
 
     pub fn write_key(&self, profile: u8, slot: u8, action: &KeyAction) -> Result<KeyDto, String> {
         if slot as usize >= KEY_SLOTS.len() {
-            return Err("Slot außerhalb des Bereichs (0-14)".into());
+            return Err("Slot out of range (0-14)".into());
         }
         let addr = profile_base(profile) + KEY_SLOTS[slot as usize];
         let data = encode_key(action);
         self.write_eeprom(addr, &data)?;
         let raw = self.read_eeprom(addr, 4)?;
         if raw.len() < 4 {
-            return Err("Verifizierungs-Lese zu kurz".into());
+            return Err("Verification read too short".into());
         }
         Ok(decode_key(slot, [raw[0], raw[1], raw[2], raw[3]]))
     }
@@ -416,11 +416,11 @@ impl RapooDevice {
 
     pub fn set_profile_name(&self, index: u8, name: &str) -> Result<String, String> {
         if index > 7 {
-            return Err("Profil-Index muss 0-7 sein".into());
+            return Err("Profile index must be 0-7".into());
         }
         let mut bytes: Vec<u8> = name.as_bytes().to_vec();
         if bytes.len() > 16 {
-            return Err("Name zu lang (max. 16 Bytes)".into());
+            return Err("Name too long (max. 16 bytes)".into());
         }
         bytes.resize(16, 0);
         let addr = profile_base(index) + NAME_OFFSET;
@@ -432,22 +432,23 @@ impl RapooDevice {
     pub fn get_current_profile(&self) -> Result<u8, String> {
         let raw = self.read_eeprom(CURRENT_PROFILE_ADDR, 1)?;
         if raw.is_empty() {
-            return Err("Aktives-Profil-Register konnte nicht gelesen werden".into());
+            return Err("Could not read the active-profile register".into());
         }
         Ok(raw[0])
     }
 
     pub fn set_current_profile(&self, index: u8) -> Result<u8, String> {
         if index > 7 {
-            return Err("Profil-Index muss 0-7 sein".into());
+            return Err("Profile index must be 0-7".into());
         }
-        // Pointer-Register 0x010C (Bank 0x01, Addr 0x0C): 1-Byte-Write schaltet
-        // die aktive Profil-Gruppe sofort um (live verifiziert 09.12.2026 an
-        // Firmware 0x0105: Write 1 -> Status prof=1, DPI/Polling wechseln mit).
-        // Frühere Writes auf "Adresse 12" (0x000C = Bank 0x00/COMM) wurden
-        // ge-ACKt, aber ignoriert — daher der alte Fehl-Effekt.
+        // Pointer register 0x010C (bank 0x01, addr 0x0C): a 1-byte write
+        // switches the active profile group immediately (verified live on
+        // 09.12.2026 on firmware 0x0105: write 1 -> status prof=1, DPI/polling
+        // change along with it).
+        // Earlier writes to "address 12" (0x000C = bank 0x00/COMM) were
+        // ACKed but ignored — hence the old faulty behavior.
         self.send_command(CMD_WRITE, CURRENT_PROFILE_ADDR, &[index])
-            .map_err(|e| format!("Profil-Schreiben fehlgeschlagen: {}", e))?;
+            .map_err(|e| format!("Profile write failed: {}", e))?;
         for _ in 0..15 {
             if let Some(s) = self.read_status() {
                 if s.active_profile == index {
@@ -455,13 +456,13 @@ impl RapooDevice {
                 }
             }
         }
-        Err("Profil-Wechsel nicht bestätigt (Gerät evtl. im Schlafmodus oder \
-             getrennt – Maustaste bewegen und erneut versuchen).".into())
+        Err("Profile switch not confirmed (device may be in sleep mode or \
+             disconnected – move a mouse button and try again).".into())
     }
 
-    /// Write ohne Read-Back-Verifikation (für Experimente / Register, die
-    /// nicht zuverlässig zurücklesen – z. B. das aktive-Profil-Register).
-    #[allow(dead_code)] // nur in Probes/Tests genutzt
+    /// Write without read-back verification (for experiments / registers that
+    /// cannot be read back reliably – e.g. the active-profile register).
+    #[allow(dead_code)] // only used in probes/tests
     pub fn write_no_verify(&self, addr: u32, data: &[u8]) -> Result<(), String> {
         self.send_command(CMD_WRITE, addr, data).map(|_| ())
     }
@@ -486,8 +487,8 @@ impl RapooDevice {
             })
     }
 
-    /// Wie read_status, aber mit längerer Wartezeit – gibt die rohen
-    /// Bytes (inkl. 0x07-Header) zurück, z. B. für Probes.
+    /// Like read_status, but with a longer wait – returns the raw
+    /// bytes (including the 0x07 header), e.g. for probes.
     pub fn read_status_raw_timeout(&self, timeout_ms: i32) -> Option<Vec<u8>> {
         let status = self.status.as_ref()?;
         let mut buf = [0u8; 32];
@@ -499,9 +500,9 @@ impl RapooDevice {
     }
 }
 
-/// Ist die Maus (VID/PID) aktuell in Windows enumeriert?
-/// Unterscheidet Schlafmodus (Gerät noch da — Verbindung halten) von
-/// echter Trennung (Receiver entfernt / Maus aus).
+/// Is the mouse (VID/PID) currently enumerated in Windows?
+/// Distinguishes sleep mode (device still present — connection kept) from
+/// a real disconnect (receiver removed / mouse off).
 pub fn device_enumerated() -> bool {
     hidapi::HidApi::new()
         .map(|api| {
@@ -595,7 +596,7 @@ mod tests {
 
     #[test]
     fn key_action_serde_shapes() {
-        // UI-Form: {kind:"keyboard", data:{code:…}} (internally tagged, lowercase).
+        // UI form: {kind:"keyboard", data:{code:…}} (internally tagged, lowercase).
         let nested: KeyAction =
             serde_json::from_str(r#"{"kind":"keyboard","data":{"code":62}}"#).expect("nested");
         assert!(matches!(nested, KeyAction::Keyboard { code: 0x3E }));
@@ -613,7 +614,7 @@ mod tests {
         let r: KeyAction =
             serde_json::from_str(r#"{"kind":"raw","data":[7,0,8,0]}"#).expect("raw");
         assert!(matches!(r, KeyAction::Raw([7, 0, 8, 0])));
-        // Alt-Form (flach, wie alte UI) muss klar fehlschlagen — nicht stillschweigend.
+        // Alt form (flat, like the old UI) must fail clearly — not silently.
         let flat = serde_json::from_str::<KeyAction>(r#"{"kind":"keyboard","code":62}"#);
         assert!(flat.is_err());
     }

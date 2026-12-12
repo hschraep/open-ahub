@@ -37,20 +37,20 @@ function toast(msg, type = "info") {
   setTimeout(() => el.remove(), 3900);
 }
 
-function loading(show, text = "Lade…") {
+function loading(show, text = "Loading…") {
   $("#loadingText").textContent = text;
   $("#loading").classList.toggle("show", show);
 }
 
 // ---------- Navigation ----------
 const titles = {
-  dashboard: ["Dashboard", "Geräteübersicht & Schnellzugriff"],
-  performance: ["Performance", "Polling, Sensor & Wireless-Tuning"],
-  dpi: ["DPI Stufen", "7-stufige DPI-Konfiguration"],
-  buttons: ["Tasten", "Button-Mapping & Belegung"],
-  rgb: ["RGB Licht", "Ladedock P5 PLUS / P6 PLUS"],
-  profiles: ["Profile", "Profilverwaltung & Auto-Switch"],
-  advanced: ["Advanced", "EEPROM, Backup & Debug"],
+  dashboard: ["Dashboard", "Device overview & quick access"],
+  performance: ["Performance", "Polling, sensor & wireless tuning"],
+  dpi: ["DPI Stages", "7-stage DPI configuration"],
+  buttons: ["Buttons", "Button mapping & assignment"],
+  rgb: ["RGB Light", "Charging dock P5 PLUS / P6 PLUS"],
+  profiles: ["Profiles", "Profile management & auto-switch"],
+  advanced: ["Advanced", "EEPROM, backup & debug"],
 };
 
 $$(".nav-item").forEach((btn) => {
@@ -69,27 +69,27 @@ $$(".nav-item").forEach((btn) => {
 
 // ---------- Connection ----------
 async function connect() {
-  loading(true, "Verbinde mit Gerät…");
+  loading(true, "Connecting to device…");
   try {
     deviceInfo = await invoke("connect_device");
     connected = true;
-    toast("Gerät verbunden", "success");
+    toast("Device connected", "success");
     await afterConnect();
   } catch (e) {
-    toast(`Verbindung fehlgeschlagen: ${e}`, "error");
+    toast(`Connection failed: ${e}`, "error");
   } finally {
     loading(false);
   }
 }
 
-// Gemeinsamer Anschluss-Ablauf (manueller Connect + Auto-Connect beim Start).
+// Shared connect flow (manual connect + auto-connect on startup).
 async function afterConnect() {
   updateConnectionUI();
-  // Tatsächlich aktives Profil vom Gerät lesen statt Profil 1 anzunehmen.
+  // Read the actually active profile from the device instead of assuming profile 1.
   try {
     currentProfile = await invoke("get_current_profile");
   } catch (_) {
-    /* bleibe bei aktuellem Stand */
+    /* keep current value */
   }
   renderProfileLive();
   await loadSettings();
@@ -100,14 +100,14 @@ async function afterConnect() {
 
 function updateConnectionUI() {
   $("#connectionMini").classList.toggle("connected", connected);
-  $("#connectionMini .label").textContent = connected ? "Verbunden" : "Nicht verbunden";
+  $("#connectionMini .label").textContent = connected ? "Connected" : "Not connected";
   $("#deviceChip").classList.toggle("connected", connected);
   $("#deviceChipText").textContent = connected
     ? `${deviceInfo.manufacturer} ${deviceInfo.product}`
-    : "Kein Gerät";
+    : "No device";
   $("#connectBtn").innerHTML = connected
-    ? `<svg viewBox="0 0 24 24" width="16" height="16"><path d="M18 6L6 18M6 6l12 12"/></svg> Trennen`
-    : `<svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2v20M2 12h20"/></svg> Verbinden`;
+    ? `<svg viewBox="0 0 24 24" width="16" height="16"><path d="M18 6L6 18M6 6l12 12"/></svg> Disconnect`
+    : `<svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2v20M2 12h20"/></svg> Connect`;
   $("#heroFw").textContent = deviceInfo?.firmware ?? "—";
   $("#heroSerial").textContent = deviceInfo?.serial ?? "—";
 }
@@ -122,14 +122,14 @@ $("#connectBtn").addEventListener("click", async () => {
     updateConnectionUI();
     renderProfileLive();
     renderBatteryLive(null);
-    toast("Gerät getrennt", "info");
+    toast("Device disconnected", "info");
   } else {
     await connect();
   }
 });
 
-// ---------- Live-Chips (Topbar) & Dashboard-Anzeigen ----------
-// Demo-Modus: deviceInfo ist gesetzt, obwohl kein echtes Gerät verbunden ist.
+// ---------- Live chips (topbar) & dashboard displays ----------
+// Demo mode: deviceInfo is set even though no real device is connected.
 const isLive = () => connected || !!deviceInfo;
 
 function renderProfileLive() {
@@ -138,8 +138,8 @@ function renderProfileLive() {
   chip.classList.toggle("connected", isLive());
   const name = profileNames[currentProfile];
   $("#profileChipText").textContent = isLive()
-    ? `Profil ${currentProfile + 1}${name ? ` · ${name}` : ""}`
-    : "Profil —";
+    ? `Profile ${currentProfile + 1}${name ? ` · ${name}` : ""}`
+    : "Profile —";
   renderDashProfiles();
 }
 
@@ -159,19 +159,19 @@ function renderBatteryLive(st) {
   const rssi = $("#batteryRssi");
   const hb = $("#batteryHeartbeat");
   if (!st) {
-    pctEl.textContent = "Akku —";
+    pctEl.textContent = "Battery —";
     fill.style.width = "0%";
     fill.className = "mini-fill";
     if (iconFill) { iconFill.style.height = "0%"; iconFill.className = ""; }
     if (pct) pct.textContent = "—";
-    if (link) link.textContent = connected ? "Warte auf Status-Report…" : "Nicht verbunden";
+    if (link) link.textContent = connected ? "Waiting for status report…" : "Not connected";
     if (rssi) rssi.textContent = "RSSI —";
-    if (hb) hb.textContent = connected ? "warte…" : "—";
+    if (hb) hb.textContent = connected ? "waiting…" : "—";
     return;
   }
   const p = Math.max(0, Math.min(100, st.battery_percent));
   const cls = battClass(p);
-  pctEl.textContent = `Akku ${p} %`;
+  pctEl.textContent = `Battery ${p} %`;
   fill.style.width = `${p}%`;
   fill.className = `mini-fill ${cls}`;
   if (iconFill) { iconFill.style.height = `${p}%`; iconFill.className = cls; }
@@ -179,16 +179,16 @@ function renderBatteryLive(st) {
   if (link) {
     link.textContent =
       st.connection === 2
-        ? "USB (kabelgebunden)"
+        ? "USB (wired)"
         : st.rf_connected
-          ? "2.4G verbunden"
-          : "2.4G getrennt";
+          ? "2.4G connected"
+          : "2.4G disconnected";
   }
   if (rssi) rssi.textContent = st.connection === 0 ? `RSSI ${st.rf_rssi}` : "RSSI — (USB)";
-  if (hb) hb.textContent = `Letzter Report ${new Date().toLocaleTimeString()}`;
+  if (hb) hb.textContent = `Last report ${new Date().toLocaleTimeString()}`;
 }
 
-// Dashboard: 8 Profil-Buttons mit Schnellauswahl.
+// Dashboard: 8 profile buttons with quick selection.
 function renderDashProfiles() {
   const grid = $("#dashProfileGrid");
   if (!grid) return;
@@ -196,9 +196,9 @@ function renderDashProfiles() {
   for (let i = 0; i < 8; i++) {
     const btn = document.createElement("button");
     btn.className = "dash-profile-btn" + (i === currentProfile && isLive() ? " active" : "");
-    btn.disabled = !connected; // Demo: keine Hardware-Schreibvorgänge
+    btn.disabled = !connected; // Demo: no hardware writes
     btn.innerHTML = `<strong>${i + 1}</strong><span>${escHtml(profileNames[i] || "")}</span>`;
-    btn.title = connected ? `Wechsle zu Profil ${i + 1}` : "Kein Gerät verbunden";
+    btn.title = connected ? `Switch to profile ${i + 1}` : "No device connected";
     btn.addEventListener("click", () => switchProfile(i));
     grid.appendChild(btn);
   }
@@ -206,13 +206,13 @@ function renderDashProfiles() {
   const badge = $("#dashProfileBadge");
   if (nameEl) {
     nameEl.innerHTML = isLive()
-      ? `${escHtml(profileLabel(currentProfile))}<small>Aktiv am Gerät · Settings & Tasten gelten für dieses Profil</small>`
-      : "Kein Gerät verbunden";
+      ? `${escHtml(profileLabel(currentProfile))}<small>Active on device · settings & buttons apply to this profile</small>`
+      : "No device connected";
   }
   if (badge) badge.textContent = isLive() ? `P${currentProfile + 1} / 8` : "—";
 }
 
-// Profilwechsel (geteilt zwischen Dashboard-Grid und Profile-Ansicht).
+// Profile switch (shared between dashboard grid and profiles view).
 async function switchProfile(i) {
   if (!connected || i === currentProfile) return;
   try {
@@ -221,9 +221,9 @@ async function switchProfile(i) {
     renderProfileLive();
     await loadSettings(true);
     await loadButtonMapping();
-    toast(`Profil ${i + 1} aktiviert`, "info");
+    toast(`Profile ${i + 1} activated`, "info");
   } catch (err) {
-    toast(`Profil-Switch fehlgeschlagen: ${err}`, "error");
+    toast(`Profile switch failed: ${err}`, "error");
   }
 }
 
@@ -232,13 +232,13 @@ async function loadSettings(silent = false) {
   if (!connected) return;
   if (settingsLoading) return;
   settingsLoading = true;
-  if (!silent) loading(true, "Lese Einstellungen…");
+  if (!silent) loading(true, "Reading settings…");
   try {
     settings = await invoke("read_all_settings", { profile: currentProfile });
     renderSettings();
-    if (!silent) toast("Einstellungen geladen", "success");
+    if (!silent) toast("Settings loaded", "success");
   } catch (e) {
-    if (!silent) toast(`Lesen fehlgeschlagen: ${e}`, "error");
+    if (!silent) toast(`Read failed: ${e}`, "error");
   } finally {
     settingsLoading = false;
     if (!silent) loading(false);
@@ -246,13 +246,13 @@ async function loadSettings(silent = false) {
 }
 
 async function setSetting(key, value, label = null) {
-  if (!connected) { toast("Kein Gerät verbunden", "error"); return; }
+  if (!connected) { toast("No device connected", "error"); return; }
   try {
     settings = await invoke("set_setting", { profile: currentProfile, value: { key, value } });
     renderSettings();
-    if (label) toast(`${label} übernommen`, "success");
+    if (label) toast(`${label} applied`, "success");
   } catch (e) {
-    toast(`Schreiben fehlgeschlagen: ${e}`, "error");
+    toast(`Write failed: ${e}`, "error");
   }
 }
 
@@ -270,10 +270,10 @@ function renderSettings() {
   $("#statPolling").textContent = s.polling_hz;
   $("#statPollingSub").textContent = "Hz · 2.4G";
   $("#statDpi").textContent = s.dpi_x[s.active_stage] ?? 0;
-  $("#statDpiSub").textContent = `Stufe ${s.active_stage + 1}`;
+  $("#statDpiSub").textContent = `Stage ${s.active_stage + 1}`;
   $("#statStages").textContent = s.dpi_count;
   $("#statLod").textContent = s.lod_mm.toFixed(1);
-  $("#statLodSub").textContent = "mm · LV-Skala";
+  $("#statLodSub").textContent = "mm · LV scale";
 
   $("#infoScan").textContent = `${s.scan_hz} Hz`;
   $("#infoSensorMode").textContent = s.sensor_mode ?? "—";
@@ -318,14 +318,14 @@ function renderSettings() {
 }
 
 // ---------- Polling / Scan / Presets ----------
-$$('#quickPolling button, #perfPolling button').forEach((b) => {
+$$("#quickPolling button, #perfPolling button").forEach((b) => {
   b.addEventListener("click", () => {
     const hz = Number(b.dataset.hz);
     setSetting("PollingHz", hz, `Polling ${hz} Hz`);
   });
 });
 
-$$('#perfScan button').forEach((b) => {
+$$("#perfScan button").forEach((b) => {
   b.addEventListener("click", () => {
     const idx = Number(b.dataset.idx);
     setSetting("ScanIndex", idx, `Key-Scan ${b.textContent}`);
@@ -348,8 +348,8 @@ function renderPresets() {
     wrap.appendChild(btn);
   });
   $("#pollingHint").textContent = settings.polling_hz === 8000
-    ? "8K aktiv – empfohlen: USB 3.0 Port und Dual-8K-Empfänger."
-    : "8K benötigt den Dual-8K-Empfänger im USB 3.0 Port.";
+    ? "8K active – recommended: USB 3.0 port and Dual-8K receiver."
+    : "8K requires the Dual-8K receiver in a USB 3.0 port.";
 }
 
 // ---------- Toggles ----------
@@ -388,7 +388,7 @@ Object.entries(sliderMap).forEach(([id, [key, kind]]) => {
       debPress: `Debounce Press ${v} ms`,
       debRelease: `Debounce Release ${v} ms`,
       sleep: `Sleep ${v} min`,
-      angle: `Winkel ${v}°`,
+      angle: `Angle ${v}°`,
     }[kind];
     setSetting(key, v, label);
   });
@@ -411,7 +411,7 @@ $("#quickStage").addEventListener("click", (e) => {
   const dir = Number(e.target.closest("button")?.dataset.dir ?? 0);
   if (!dir || !settings) return;
   const next = Math.max(0, Math.min(6, settings.active_stage + dir));
-  setSetting("ActiveStage", next, `DPI Stufe ${next + 1}`);
+  setSetting("ActiveStage", next, `DPI stage ${next + 1}`);
 });
 
 // ---------- DPI ----------
@@ -424,10 +424,10 @@ function renderDpiStages() {
   dpiDraft.forEach((dpi, i) => {
     const el = document.createElement("div");
     el.className = "dpi-stage" + (i === settings.active_stage ? " active" : "");
-    el.innerHTML = `<small>STUFE ${i + 1}</small><input type="number" value="${dpi}" min="50" max="26000" step="50" data-i="${i}" /><button data-set="${i}">Aktiv</button>`;
+    el.innerHTML = `<small>STAGE ${i + 1}</small><input type="number" value="${dpi}" min="50" max="26000" step="50" data-i="${i}" /><button data-set="${i}">Active</button>`;
     wrap.appendChild(el);
   });
-  $("#dpiCountBadge").textContent = `${dpiDraft.filter((d) => d > 0).length} STUFEN`;
+  $("#dpiCountBadge").textContent = `${dpiDraft.filter((d) => d > 0).length} STAGES`;
 
   wrap.querySelectorAll("input").forEach((inp) => {
     inp.addEventListener("change", () => {
@@ -440,7 +440,7 @@ function renderDpiStages() {
     });
   });
   wrap.querySelectorAll("button[data-set]").forEach((btn) => {
-    btn.addEventListener("click", () => setSetting("ActiveStage", Number(btn.dataset.set), `Stufe ${Number(btn.dataset.set) + 1} aktiv`));
+    btn.addEventListener("click", () => setSetting("ActiveStage", Number(btn.dataset.set), `Stage ${Number(btn.dataset.set) + 1} active`));
   });
 }
 
@@ -508,68 +508,68 @@ function drawDpiChart() {
 $("#dpiReset").addEventListener("click", () => {
   dpiDraft = [400, 800, 1200, 1600, 3200, 6400, 26000];
   renderDpiStagesFromDraft();
-  toast("Standard-DPI wiederhergestellt (noch nicht geschrieben)", "info");
+  toast("Default DPI restored (not written yet)", "info");
 });
 
 function renderDpiStagesFromDraft() {
   const wrap = $("#dpiStages");
   wrap.querySelectorAll("input").forEach((inp, i) => { inp.value = dpiDraft[i]; });
-  $("#dpiCountBadge").textContent = `${dpiDraft.filter((d) => d > 0).length} STUFEN`;
+  $("#dpiCountBadge").textContent = `${dpiDraft.filter((d) => d > 0).length} STAGES`;
   drawDpiChart();
 }
 
-$("#dpiApply").addEventListener("click", () => setSetting("DpiStages", dpiDraft, "DPI-Stufen geschrieben"));
+$("#dpiApply").addEventListener("click", () => setSetting("DpiStages", dpiDraft, "DPI stages written"));
 
-// ---------- Button mapping (programmierbar) ----------
+// ---------- Button mapping (programmable) ----------
 const BTN_DEFS = [
-  { slot: 0, label: "Linke Taste" },
-  { slot: 1, label: "Mittlere Taste" },
-  { slot: 2, label: "Rechte Taste" },
+  { slot: 0, label: "Left button" },
+  { slot: 1, label: "Middle button" },
+  { slot: 2, label: "Right button" },
   { slot: 3, label: "DPI +" },
   { slot: 4, label: "DPI −" },
-  { slot: 5, label: "Front-Taste (Forward)" },
-  { slot: 6, label: "Zurück-Taste (Back)" },
-  { slot: 7, label: "Zusatz-Taste 1" },
-  { slot: 8, label: "Zusatz-Taste 2" },
-  { slot: 9, label: "Rad Hoch" },
-  { slot: 10, label: "Rad Runter" },
-  { slot: 11, label: "Rad Rechts" },
-  { slot: 12, label: "Rad Links" },
-  { slot: 13, label: "Unterseite" },
-  { slot: 14, label: "BLE-Taste" },
+  { slot: 5, label: "Front button (Forward)" },
+  { slot: 6, label: "Back button (Back)" },
+  { slot: 7, label: "Extra button 1" },
+  { slot: 8, label: "Extra button 2" },
+  { slot: 9, label: "Wheel up" },
+  { slot: 10, label: "Wheel down" },
+  { slot: 11, label: "Wheel right" },
+  { slot: 12, label: "Wheel left" },
+  { slot: 13, label: "Bottom" },
+  { slot: 14, label: "BLE button" },
 ];
 const MOUSE_BITS = [
-  { mask: 1, label: "Linke Taste" },
-  { mask: 2, label: "Rechte Taste" },
-  { mask: 4, label: "Mittlere Taste" },
+  { mask: 1, label: "Left button" },
+  { mask: 2, label: "Right button" },
+  { mask: 4, label: "Middle button" },
   { mask: 8, label: "Back" },
   { mask: 16, label: "Forward" },
 ];
 
-// Tastaturtasten (Typ 0) — HID-Usage-Codes wie im offiziellen AHUB-Katalog
-// (F5 = 0x3E usw.). Beschriftungen nach US-Layout; das OS mappt die physische
-// Taste gemäß aktivem Tastaturlayout. Modifikatoren für Kombinationen (Typ 2):
-// Bit i = HID-Usage 0xE0+i (Strg L, Umschalt L, Alt L, Win L, Strg R, …).
+// Keyboard keys (type 0) — HID usage codes as in the official AHUB catalog
+// (F5 = 0x3E etc.). Labels follow the US layout; the OS maps the physical
+// key according to the active keyboard layout. Modifiers for combinations (type 2):
+// bit i = HID usage 0xE0+i (Ctrl L, Shift L, Alt L, Win L, Ctrl R, …).
 const KB_GROUPS = [
   {
-    label: "F-Tasten",
+    label: "Function keys",
     keys: [
       ["F1", 0x3a], ["F2", 0x3b], ["F3", 0x3c], ["F4", 0x3d], ["F5", 0x3e], ["F6", 0x3f],
       ["F7", 0x40], ["F8", 0x41], ["F9", 0x42], ["F10", 0x43], ["F11", 0x44], ["F12", 0x45],
     ],
   },
   {
-    label: "Navigation & Bearbeitung",
+    label: "Navigation & editing",
     keys: [
-      ["Esc", 0x29], ["Tab", 0x2b], ["Eingabe", 0x28], ["Leertaste", 0x2c], ["Rücktaste", 0x2a],
-      ["Einfg", 0x49], ["Entf", 0x4c], ["Pos 1", 0x4a], ["Ende", 0x4d],
-      ["Bild hoch", 0x4b], ["Bild runter", 0x4e], ["Druck", 0x46], ["Scroll Lock", 0x47],
-      ["Pause", 0x48], ["Feststelltaste", 0x39], ["Zahlenblock", 0x53], ["Menü", 0x65],
+      ["Esc", 0x29], ["Tab", 0x2b], ["Enter", 0x28], ["Space", 0x2c], ["Backspace", 0x2a],
+      ["Insert", 0x49], ["Delete", 0x4c], ["Home", 0x4a], ["End", 0x4d],
+      ["Page up", 0x4b], ["Page down", 0x4e], ["Print", 0x46], ["Scroll Lock", 0x47],
+      ["Pause", 0x48], ["Caps Lock", 0x39], ["Num Lock", 0x53], ["Menu", 0x65],
     ],
   },
-  { label: "Pfeiltasten", keys: [["↑", 0x52], ["↓", 0x51], ["←", 0x50], ["→", 0x4f]] },
+  { label: "Arrow keys", keys: [["↑", 0x52], ["↓", 0x51], ["←", 0x50], ["→", 0x4f]] },
   {
-    label: "Buchstaben",
+    label: "Letters",
     keys: [
       ["A", 0x04], ["B", 0x05], ["C", 0x06], ["D", 0x07], ["E", 0x08], ["F", 0x09],
       ["G", 0x0a], ["H", 0x0b], ["I", 0x0c], ["J", 0x0d], ["K", 0x0e], ["L", 0x0f],
@@ -579,35 +579,35 @@ const KB_GROUPS = [
     ],
   },
   {
-    label: "Ziffern",
+    label: "Digits",
     keys: [
       ["1", 0x1e], ["2", 0x1f], ["3", 0x20], ["4", 0x21], ["5", 0x22],
       ["6", 0x23], ["7", 0x24], ["8", 0x25], ["9", 0x26], ["0", 0x27],
     ],
   },
   {
-    label: "Symbole (ohne Umschalt)",
+    label: "Symbols (without shift)",
     keys: [
-      ["° / ^", 0x35], ["ß / −", 0x2d], ["+ / =", 0x2e], ["[", 0x2f], ["]", 0x30],
-      ["\\", 0x31], ["ö / ;", 0x33], ["ä / '", 0x34], [",", 0x36], [".", 0x37], ["− / ?", 0x38],
+      ["` / ~", 0x35], ["- / _", 0x2d], ["+ / =", 0x2e], ["[", 0x2f], ["]", 0x30],
+      ["\\", 0x31], ["; / :", 0x33], ["' / \"", 0x34], [",", 0x36], [".", 0x37], ["/ / ?", 0x38],
     ],
   },
   {
-    label: "Ziffernblock",
+    label: "Numpad",
     keys: [
-      ["Num-Eingabe", 0x58], ["/", 0x54], ["*", 0x55], ["−", 0x56], ["+", 0x57],
+      ["Num Enter", 0x58], ["/", 0x54], ["*", 0x55], ["-", 0x56], ["+", 0x57],
       ["7", 0x5f], ["8", 0x60], ["9", 0x61], ["4", 0x5c], ["5", 0x5d], ["6", 0x5e],
       ["1", 0x59], ["2", 0x5a], ["3", 0x5b], ["0", 0x62], [".", 0x63],
     ],
   },
 ];
-// Alle Tastaturtasten als flache Liste (für das Kombinations-Dropdown).
+// All keyboard keys as a flat list (for the combination dropdown).
 const KB_FLAT = KB_GROUPS.flatMap((g) => g.keys.map(([name, code]) => ({ name, code })));
-const MOD_LABELS = ["Strg", "Umschalt", "Alt", "Win"];
+const MOD_LABELS = ["Ctrl", "Shift", "Alt", "Win"];
 
 function kbName(code) {
   const hit = KB_FLAT.find((k) => k.code === code);
-  return hit ? hit.name : `Taste 0x${code.toString(16).padStart(2, "0")}`;
+  return hit ? hit.name : `Key 0x${code.toString(16).padStart(2, "0")}`;
 }
 
 function modNames(bits) {
@@ -626,13 +626,13 @@ async function loadButtonMapping() {
   if (!connected) return;
   const wrap = $("#buttonList");
   if (!wrap) return;
-  wrap.innerHTML = '<p class="hint">Lese Tasten-Map…</p>';
+  wrap.innerHTML = '<p class="hint">Reading button map…</p>';
   try {
     keyData = await invoke("read_buttons", { profile: currentProfile });
-    $("#btnProfileBadge").textContent = `PROFIL ${currentProfile + 1}`;
+    $("#btnProfileBadge").textContent = `PROFILE ${currentProfile + 1}`;
     renderButtonEditor();
   } catch (e) {
-    wrap.innerHTML = `<p class="hint">Laden fehlgeschlagen: ${e}</p>`;
+    wrap.innerHTML = `<p class="hint">Load failed: ${e}</p>`;
   }
 }
 
@@ -647,41 +647,41 @@ function hex4(raw) {
 }
 
 function keyOptions(k) {
-  // Aktions-Form für das Backend: {kind, data:{…}} (serde internally tagged).
+  // Action form for the backend: {kind, data:{…}} (serde internally tagged).
   const esc = (kind, data) =>
     JSON.stringify(data === undefined ? { kind } : { kind, data }).replace(/'/g, "&#39;");
   const opt = (v, label, sel) => `<option value='${v}'${sel ? " selected" : ""}>${label}</option>`;
   const parts = [];
   let anySel = false;
 
-  // Maus-Kombination, die keine einzelne Option ist → eigene Option.
+  // Mouse combination that is not a single option → its own option.
   if (k.kind === "mouse" && !MOUSE_BITS.some((b) => b.mask === k.mouse_mask)) {
     parts.push(opt(esc("mouse", { mask: k.mouse_mask, double: !!k.double }),
-      `Maus-Kombination (${maskNames(k.mouse_mask)})${k.double ? " · Doppelklick" : ""}`, true));
+      `Mouse combo (${maskNames(k.mouse_mask)})${k.double ? " · double click" : ""}`, true));
     anySel = true;
   }
   MOUSE_BITS.forEach(({ mask, label }) => {
     const sel = k.kind === "mouse" && k.mouse_mask === mask;
     if (sel) anySel = true;
     parts.push(opt(esc("mouse", { mask, double: !!k.double }),
-      `Maus: ${label}${k.double === true ? " · Doppelklick" : ""}`, sel));
+      `Mouse: ${label}${k.double === true ? " · double click" : ""}`, sel));
   });
   {
     const sel = k.kind === "dpi" && k.dpi_code === 5;
     if (sel) anySel = true;
-    parts.push(opt(esc("dpi", { code: 5 }), "DPI + (Stufe hoch)", sel));
+    parts.push(opt(esc("dpi", { code: 5 }), "DPI + (stage up)", sel));
   }
   {
     const sel = k.kind === "dpi" && k.dpi_code === 6;
     if (sel) anySel = true;
-    parts.push(opt(esc("dpi", { code: 6 }), "DPI − (Stufe runter)", sel));
+    parts.push(opt(esc("dpi", { code: 6 }), "DPI − (stage down)", sel));
   }
   if (k.kind === "dpi" && k.dpi_code != null && ![5, 6].includes(k.dpi_code)) {
     parts.push(opt(esc("dpi", { code: k.dpi_code }), `DPI (Raw ${k.dpi_code})`, true));
     anySel = true;
   }
 
-  // Tastaturtasten (inkl. F1–F12) — Typ 0, gruppiert.
+  // Keyboard keys (incl. F1–F12) — type 0, grouped.
   parts.push(
     KB_GROUPS.map((g) => {
       const opts = g.keys
@@ -691,23 +691,23 @@ function keyOptions(k) {
           return opt(esc("keyboard", { code }), name, sel);
         })
         .join("");
-      return `<optgroup label="Tastatur: ${g.label}">${opts}</optgroup>`;
+      return `<optgroup label="Keyboard: ${g.label}">${opts}</optgroup>`;
     }).join("")
   );
 
-  // Vorhandene Kombination / Medientaste / Unbekanntes → erhalten, lesbar beschriftet.
+  // Existing combination / media key / unknown → keep, labeled readably.
   if (!["mouse", "dpi", "keyboard", "clear", "disable"].includes(k.kind)) {
-    let keep = `Behalten (Raw ${hex4(k.raw)})`;
-    if (k.kind === "combined") keep = `Behalten: ${combinedLabel(k)}`;
-    else if (k.kind === "media") keep = `Behalten: Medientaste 0x${((k.media_code ?? 0) >>> 0).toString(16)}`;
+    let keep = `Keep (Raw ${hex4(k.raw)})`;
+    if (k.kind === "combined") keep = `Keep: ${combinedLabel(k)}`;
+    else if (k.kind === "media") keep = `Keep: media key 0x${((k.media_code ?? 0) >>> 0).toString(16)}`;
     parts.push(opt(esc("raw", k.raw), keep, true));
     anySel = true;
   }
-  parts.push(opt(esc("disable"), "Deaktivieren (Taste ohne Funktion)", k.kind === "disable"));
-  parts.push(opt(esc("clear"), "Leeren (keine Funktion)", k.kind === "clear"));
+  parts.push(opt(esc("disable"), "Disable (button without function)", k.kind === "disable"));
+  parts.push(opt(esc("clear"), "Clear (no function)", k.kind === "clear"));
 
   if (!anySel && parts.length) {
-    // Standardauswahl: erster Eintrag (Linke Taste).
+    // Default selection: first entry (left button).
     parts[0] = parts[0].replace("<option ", "<option selected ");
   }
   return parts.join("");
@@ -729,29 +729,29 @@ function renderButtonEditor() {
     row.innerHTML = `
       <span class="key-label">${label} <em>S${slot}</em></span>
       <select class="key-select" data-slot="${slot}">${k ? keyOptions(k) : ""}</select>
-      <button class="mini-btn key-combo" data-slot="${slot}" title="Kombination aus mehreren Maustasten oder Tasten">⚙ Kombi</button>
-      <button class="mini-btn key-apply" data-slot="${slot}">Schreiben</button>
+      <button class="mini-btn key-combo" data-slot="${slot}" title="Combination of several mouse buttons or keys">⚙ Combo</button>
+      <button class="mini-btn key-apply" data-slot="${slot}">Write</button>
       <span class="key-raw">${hex}</span>
       <div class="key-combo-panel" data-panel="${slot}">
-        <div class="key-combo-title">Maustasten-Kombination</div>
+        <div class="key-combo-title">Mouse button combination</div>
         <div class="key-combo-grid">
           ${MOUSE_BITS.map(({ mask, label }) =>
             `<label class="ck"><input type="checkbox" data-mask="${mask}" ${k && k.kind === "mouse" && (k.mouse_mask & mask) ? "checked" : ""}>${label}</label>`
           ).join("")}
-          <label class="ck"><input type="checkbox" data-dbl="1" ${k && k.double ? "checked" : ""}>Doppelklick</label>
+          <label class="ck"><input type="checkbox" data-dbl="1" ${k && k.double ? "checked" : ""}>Double click</label>
         </div>
-        <button class="mini-btn key-combo-apply" data-slot="${slot}">Kombi schreiben</button>
-        <div class="key-combo-title" style="margin-top:12px">Tastenkombination (z. B. Strg + F5)</div>
+        <button class="mini-btn key-combo-apply" data-slot="${slot}">Write combo</button>
+        <div class="key-combo-title" style="margin-top:12px">Key combination (e.g. Ctrl + F5)</div>
         <div class="key-combo-grid">
           ${MOD_LABELS.map((m, i) =>
             `<label class="ck"><input type="checkbox" data-mod="${i}" ${k && k.kind === "combined" && (k.kb_modifiers & (1 << i)) ? "checked" : ""}>${m}</label>`
           ).join("")}
           <select class="key-select key-kbd-select">
-            <option value="">— Taste —</option>
+            <option value="">— Key —</option>
             ${kbSelect}
           </select>
         </div>
-        <button class="mini-btn key-kbd-apply" data-slot="${slot}">Tasten-Kombi schreiben</button>
+        <button class="mini-btn key-kbd-apply" data-slot="${slot}">Write key combo</button>
       </div>`;
     wrap.appendChild(row);
   });
@@ -778,7 +778,7 @@ function renderButtonEditor() {
       let mask = 0, dbl = false;
       panel.querySelectorAll("input[data-mask]").forEach((c) => { if (c.checked) mask |= Number(c.dataset.mask); });
       dbl = panel.querySelector("input[data-dbl]")?.checked ?? false;
-      if (!mask) { toast("Mindestens eine Maustaste auswählen", "error"); return; }
+      if (!mask) { toast("Select at least one mouse button", "error"); return; }
       await applyKey(slot, { kind: "mouse", data: { mask, double: dbl } });
     })
   );
@@ -789,28 +789,28 @@ function renderButtonEditor() {
       let mods = 0;
       panel.querySelectorAll("input[data-mod]").forEach((c) => { if (c.checked) mods |= 1 << Number(c.dataset.mod); });
       const code = Number(panel.querySelector(".key-kbd-select").value);
-      if (!mods) { toast("Mindestens ein Modifikator wählen (Strg/Umschalt/Alt/Win)", "error"); return; }
-      if (!code) { toast("Bitte eine Taste auswählen", "error"); return; }
+      if (!mods) { toast("Select at least one modifier (Ctrl/Shift/Alt/Win)", "error"); return; }
+      if (!code) { toast("Please select a key", "error"); return; }
       await applyKey(slot, { kind: "combined", data: { code, modifiers: mods, code2: null } });
     })
   );
 }
 
 async function applyKey(slot, action) {
-  if (!connected) { toast("Kein Gerät verbunden", "error"); return; }
+  if (!connected) { toast("No device connected", "error"); return; }
   try {
     const updated = await invoke("write_button", { profile: currentProfile, slot, action });
     keyData[slot] = updated;
     renderButtonEditor();
-    toast(`Taste S${slot} geschrieben`, "success");
+    toast(`Button S${slot} written`, "success");
   } catch (e) {
-    toast(`Schreiben fehlgeschlagen: ${e}`, "error");
+    toast(`Write failed: ${e}`, "error");
   }
 }
 
 // ---------- Profiles ----------
 function profileLabel(i) {
-  return profileNames[i] ? `P${i + 1} · ${profileNames[i]}` : `Profil ${i + 1}`;
+  return profileNames[i] ? `P${i + 1} · ${profileNames[i]}` : `Profile ${i + 1}`;
 }
 
 function profOptions(selected) {
@@ -825,7 +825,7 @@ async function loadProfileNames() {
     profileNames = await invoke("get_profile_names");
   } catch (e) {
     profileNames = [];
-    toast(`Profil-Namen nicht lesbar: ${e}`, "error");
+    toast(`Profile names unreadable: ${e}`, "error");
   }
   renderProfiles();
 }
@@ -836,9 +836,9 @@ async function saveProfileName(i, name) {
     const saved = await invoke("set_profile_name", { index: i, name });
     profileNames[i] = saved;
     renderProfiles();
-    toast(`Profil ${i + 1} heißt jetzt „${saved || "(leer)"}“`, "success");
+    toast(`Profile ${i + 1} is now named "${saved || "(empty)"}"`, "success");
   } catch (e) {
-    toast(`Name speichern fehlgeschlagen: ${e}`, "error");
+    toast(`Failed to save name: ${e}`, "error");
   }
 }
 
@@ -851,13 +851,13 @@ function renderProfiles() {
     el.className = "profile-card" + (i === currentProfile ? " active" : "");
     el.innerHTML = `
       <div class="num">${String(i + 1).padStart(2, "0")}<span> / 08</span></div>
-      <div class="desc" data-desc="${i}">${profileNames[i] || `Profil ${i + 1}`}</div>
+      <div class="desc" data-desc="${i}">${profileNames[i] || `Profile ${i + 1}`}</div>
       <div class="profile-name-edit" data-edit="${i}">
         <input type="text" maxlength="12" placeholder="Name (max. 12)" value="${(profileNames[i] || "").replace(/"/g, "&quot;")}" data-ipt="${i}">
         <button class="mini-btn" data-save="${i}">OK</button>
       </div>
-      <span class="tag">${i === currentProfile ? "AKTIV" : "VERFÜGBAR"}</span>
-      <button class="mini-btn profile-rename" data-rename="${i}" title="Profil umbenennen">✎</button>`;
+      <span class="tag">${i === currentProfile ? "ACTIVE" : "AVAILABLE"}</span>
+      <button class="mini-btn profile-rename" data-rename="${i}" title="Rename profile">✎</button>`;
     el.addEventListener("click", (e) => {
       if (e.target.closest(".profile-name-edit, .profile-rename")) return;
       switchProfile(i);
@@ -872,7 +872,7 @@ function renderProfiles() {
       e.stopPropagation();
       const ipt = el.querySelector(`[data-ipt="${i}"]`);
       const name = ipt.value.trim();
-      if (name.length > 12) { toast("Max. 12 Zeichen", "error"); return; }
+      if (name.length > 12) { toast("Max. 12 characters", "error"); return; }
       await saveProfileName(i, name);
     });
     el.querySelector(`[data-ipt="${i}"]`).addEventListener("keydown", (e) => {
@@ -891,7 +891,7 @@ function renderProfiles() {
   renderAsList();
 }
 
-// ---------- Auto-Switch (Vordergrund-Prozess → Profil) ----------
+// ---------- Auto-switch (foreground process → profile) ----------
 async function loadAutoSwitch() {
   try {
     autoCfg = await invoke("autoswitch_get_config");
@@ -905,30 +905,30 @@ function renderAutoSwitch() {
   const panel = $("#autoSwitchPanel");
   if (!panel) return;
   if (!autoCfg) {
-    panel.innerHTML = `<p class="hint">Auto-Switch ist nur im Desktop-Modus (Tauri) verfügbar.</p>`;
+    panel.innerHTML = `<p class="hint">Auto-switch is only available in desktop mode (Tauri).</p>`;
     return;
   }
   panel.innerHTML = `
     <div class="as-row">
-      <span>Auto-Profil-Switch</span>
+      <span>Auto profile switch</span>
       <button id="asToggle" class="toggle ${autoCfg.enabled ? "on" : ""}" data-on="${autoCfg.enabled}"></button>
     </div>
     <div class="as-row">
-      <span>Nur bei gemappten Programmen wechseln</span>
+      <span>Only switch on mapped programs</span>
       <button id="asOnlyMatch" class="toggle" data-on="${!!autoCfg.only_on_match}"><span></span></button>
     </div>
     <div class="as-row">
-      <span>Nach Spiel-Ende auf Standard zurück</span>
+      <span>Return to default after game ends</span>
       <button id="asRestore" class="toggle" data-on="${!!autoCfg.restore_on_exit}"><span></span></button>
     </div>
     <div class="as-row">
-      <span>Desktop-Profil (Standard)</span>
+      <span>Desktop profile (default)</span>
       <select id="asDefault">${profOptions(autoCfg.default_profile)}</select>
     </div>
     <div class="as-head">
-      <span>Prozess → Profil</span>
+      <span>Process → profile</span>
       <span>
-        <button id="asSteamBtn" class="mini-btn">Steam-Spiele…</button>
+        <button id="asSteamBtn" class="mini-btn">Steam games…</button>
         <button id="asAdd" class="mini-btn">+ Mapping</button>
       </span>
     </div>
@@ -936,21 +936,21 @@ function renderAutoSwitch() {
       <select id="asSteamGame"></select>
       <select id="asSteamExe"></select>
       <select id="asSteamProfile">${profOptions(0)}</select>
-      <button id="asSteamAdd" class="mini-btn">Übernehmen</button>
+      <button id="asSteamAdd" class="mini-btn">Apply</button>
     </div>
     <div id="asList"></div>
-    <p class="hint">Prozessname ohne oder mit „.exe“, Groß-/Kleinschreibung egal (z. B. „pubg“ oder „chrome.exe“).
+    <p class="hint">Process name with or without ".exe", case-insensitive (e.g. "pubg" or "chrome.exe").
     ${autoCfg.only_on_match
-      ? "Es wird nur bei gemappten Programmen gewechselt – sonst bleibt das aktuelle Profil aktiv."
-      : "Ohne Mapping gilt das Standard-Profil."}
-    Erkennung: alle 2 s, Switch erst nach 2 stabilen Ticks.</p>
-    <p class="hint">Steam-Spiel zuordnen: „Steam-Spiele…“ → Spiel + .exe wählen (größte = Empfehlung) → Profil wählen → „Übernehmen“.
+      ? "Switches only on mapped programs — otherwise the current profile stays active."
+      : "Without a mapping the default profile applies."}
+    Detection: every 2 s, switch only after 2 stable ticks.</p>
+    <p class="hint">Assign a Steam game: "Steam games…" → pick game + .exe (largest = recommended) → pick profile → "Apply".
     ${autoCfg.restore_on_exit
-      ? "Verlässt du das Spiel (z. B. zurück zum Desktop), wechselt Auto-Switch auf das Desktop-Profil."
-      : "„Nach Spiel-Ende auf Standard zurück“ ist aus – nach Spielende bleibt das Spiel-Profil aktiv."}</p>
-    <p class="hint">Der Wechsel erfolgt über das Pointer-Register (Bank 0x01, Addr 0x0C) direkt in die
-    Maus – DPI, Polling &amp; Co. folgen dem Profil und sind im Live-Status sofort sichtbar.
-    Schlägt ein Switch dreimal fehl (z. B. Maus im Schlafmodus), meldet Auto-Switch den Fehler.</p>`;
+      ? "When you leave the game (e.g. back to desktop), auto-switch moves to the desktop profile."
+      : "\"Return to default after game ends\" is off — the game profile stays active after the game ends."}</p>
+    <p class="hint">The switch is written via the pointer register (bank 0x01, addr 0x0C) directly into the
+    mouse — DPI, polling &amp; co. follow the profile and are visible in the live status immediately.
+    If a switch fails three times (e.g. mouse in sleep mode), auto-switch reports the error.</p>`;
   renderAsList();
   $("#asToggle").addEventListener("click", () => {
     autoCfg.enabled = !autoCfg.enabled;
@@ -977,7 +977,7 @@ function renderAutoSwitch() {
   $("#asSteamAdd").addEventListener("click", addSteamMapping);
 }
 
-// ---------- Steam-Spieler-Auswahl (nur Desktop-Modus) ----------
+// ---------- Steam game picker (desktop mode only) ----------
 let steamGames = [];
 
 async function toggleSteamBox() {
@@ -993,18 +993,18 @@ async function toggleSteamBox() {
     renderSteamGames();
     return;
   }
-  gs.innerHTML = `<option value="">Scane Steam-Bibliotheken…</option>`;
+  gs.innerHTML = `<option value="">Scanning Steam libraries…</option>`;
   es.innerHTML = "";
   try {
     steamGames = await invoke("steam_scan");
     if (!steamGames.length) {
-      gs.innerHTML = `<option value="">Keine installierten Steam-Spiele gefunden</option>`;
+      gs.innerHTML = `<option value="">No installed Steam games found</option>`;
       return;
     }
     renderSteamGames();
   } catch (e) {
-    gs.innerHTML = `<option value="">Steam-Scan fehlgeschlagen</option>`;
-    toast(`Steam-Scan: ${e}`, "error");
+    gs.innerHTML = `<option value="">Steam scan failed</option>`;
+    toast(`Steam scan: ${e}`, "error");
   }
 }
 
@@ -1024,14 +1024,14 @@ function fillSteamExes() {
     return;
   }
   if (!g.exes.length) {
-    es.innerHTML = `<option value="">Keine .exe gefunden</option>`;
+    es.innerHTML = `<option value="">No .exe found</option>`;
     return;
   }
-  // Größte .exe zuerst — das ist fast immer die Game-Executable.
+  // Largest .exe first — that is almost always the game executable.
   es.innerHTML = g.exes
     .map(
       (e, i) =>
-        `<option value="${i}">${escHtml(e.name)} · ${e.size_mb} MB${i === 0 ? " (empfohlen)" : ""}</option>`
+        `<option value="${i}">${escHtml(e.name)} · ${e.size_mb} MB${i === 0 ? " (recommended)" : ""}</option>`
     )
     .join("");
 }
@@ -1040,10 +1040,10 @@ function addSteamMapping() {
   const g = steamGames[Number($("#asSteamGame").value)];
   const e = g && g.exes[Number($("#asSteamExe").value)];
   if (!e) {
-    toast("Bitte Spiel und .exe wählen", "error");
+    toast("Please select a game and .exe", "error");
     return;
   }
-  const proc = e.name; // z. B. "TslGame.exe" — Matching ignoriert Groß/Klein und .exe
+  const proc = e.name; // e.g. "TslGame.exe" — matching ignores case and .exe
   const profile = Number($("#asSteamProfile").value);
   const existing = autoCfg.mappings.find((m) => (m.process || "").toLowerCase() === proc.toLowerCase());
   if (existing) {
@@ -1070,9 +1070,9 @@ function renderAsList() {
     const row = document.createElement("div");
     row.className = "as-mapping";
     row.innerHTML = `
-      <input class="as-proc" value="${(m.process || "").replace(/"/g, "&quot;")}" placeholder="z. B. pubg oder chrome.exe" maxlength="40" data-ipt="${i}">
+      <input class="as-proc" value="${(m.process || "").replace(/"/g, "&quot;")}" placeholder="e.g. pubg or chrome.exe" maxlength="40" data-ipt="${i}">
       <select class="as-prof">${profOptions(m.profile)}</select>
-      <button class="mini-btn as-del" title="Entfernen" data-del="${i}">✕</button>`;
+      <button class="mini-btn as-del" title="Remove" data-del="${i}">✕</button>`;
     row.querySelector(".as-proc").addEventListener("change", (e) => {
       autoCfg.mappings[i].process = e.target.value.trim();
       saveAutoCfg();
@@ -1089,8 +1089,8 @@ function renderAsList() {
   });
   if (!autoCfg.mappings.length) {
     list.innerHTML = autoCfg.only_on_match
-      ? `<p class="hint">Noch keine Mappings – mit „Nur bei gemappten Programmen“ wechselt das Profil sonst nicht automatisch.</p>`
-      : `<p class="hint">Noch keine Mappings – ohne Mapping gilt immer das Standard-Profil.</p>`;
+      ? `<p class="hint">No mappings yet — with "Only switch on mapped programs" the profile otherwise won't switch automatically.</p>`
+      : `<p class="hint">No mappings yet — without a mapping the default profile always applies.</p>`;
   }
 }
 
@@ -1099,23 +1099,23 @@ async function saveAutoCfg() {
   try {
     autoCfg = await invoke("autoswitch_set_config", { config: autoCfg });
     renderAutoSwitch();
-    toast(`Auto-Switch ${autoCfg.enabled ? "aktiviert" : "gespeichert (deaktiviert)"}`, "success");
+    toast(`Auto-switch ${autoCfg.enabled ? "enabled" : "saved (disabled)"}`, "success");
   } catch (e) {
-    toast(`Auto-Switch: ${e}`, "error");
+    toast(`Auto-switch: ${e}`, "error");
   }
 }
 
 // ---------- Advanced ----------
 $("#backupBtn").addEventListener("click", async () => {
-  if (!connected) { toast("Kein Gerät verbunden", "error"); return; }
-  loading(true, "Lese EEPROM…");
+  if (!connected) { toast("No device connected", "error"); return; }
+  loading(true, "Reading EEPROM…");
   try {
     backupData = await invoke("backup_eeprom");
     $("#downloadBtn").disabled = false;
     $("#restoreBtn").disabled = false;
-    $("#backupInfo").textContent = `✓ Backup erstellt: ${backupData.length} Bytes (0x0600 – 0x0E00)`;
-    toast("EEPROM-Backup erstellt", "success");
-  } catch (e) { toast(`Backup fehlgeschlagen: ${e}`, "error"); }
+    $("#backupInfo").textContent = `✓ Backup created: ${backupData.length} bytes (0x0600 – 0x0E00)`;
+    toast("EEPROM backup created", "success");
+  } catch (e) { toast(`Backup failed: ${e}`, "error"); }
   finally { loading(false); }
 });
 
@@ -1132,20 +1132,20 @@ $("#restoreBtn").addEventListener("click", () => $("#restoreFile").click());
 $("#restoreFile").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  if (!confirm(`EEPROM wirklich aus „${file.name}" wiederherstellen? Alle Profile werden überschrieben.`)) {
+  if (!confirm(`Really restore EEPROM from "${file.name}"? All profiles will be overwritten.`)) {
     e.target.value = "";
     return;
   }
-  loading(true, "Stelle EEPROM wieder her…");
+  loading(true, "Restoring EEPROM…");
   try {
     const buf = await file.arrayBuffer();
     const data = Array.from(new Uint8Array(buf));
     await invoke("restore_eeprom", { data });
-    $("#backupInfo").textContent = `✓ Restore abgeschlossen: ${data.length} Bytes geschrieben`;
-    toast("EEPROM wiederhergestellt", "success");
+    $("#backupInfo").textContent = `✓ Restore complete: ${data.length} bytes written`;
+    toast("EEPROM restored", "success");
     await loadSettings();
   } catch (err) {
-    toast(`Restore fehlgeschlagen: ${err}`, "error");
+    toast(`Restore failed: ${err}`, "error");
   } finally {
     loading(false);
     e.target.value = "";
@@ -1153,15 +1153,15 @@ $("#restoreFile").addEventListener("change", async (e) => {
 });
 
 $("#rawReadBtn").addEventListener("click", async () => {
-  if (!connected) { toast("Kein Gerät verbunden", "error"); return; }
+  if (!connected) { toast("No device connected", "error"); return; }
   try {
     const addr = parseInt($("#rawAddr").value, 16);
     const len = Math.min(Number($("#rawLen").value), 24);
-    if (isNaN(addr)) throw new Error("Ungültige Adresse");
+    if (isNaN(addr)) throw new Error("Invalid address");
     const data = await invoke("read_raw", { address: addr, length: len });
     const hex = data.map((b, i) => (i % 8 === 0 ? `\n0x${(addr + i).toString(16).padStart(4, "0").toUpperCase()}: ` : "") + b.toString(16).padStart(2, "0")).join(" ");
     $("#rawOutput").textContent = hex;
-  } catch (err) { $("#rawOutput").textContent = `FEHLER: ${err}`; }
+  } catch (err) { $("#rawOutput").textContent = `ERROR: ${err}`; }
 });
 
 // ---------- Live Status (Report 7, ~3 s) ----------
@@ -1169,24 +1169,24 @@ function handleStatus(st) {
   const prev = lastStatus;
   lastStatus = st;
 
-  // Akku, Verbindung & Profil-Chips sofort aktualisieren.
+  // Update battery, connection & profile chips immediately.
   renderBatteryLive(st);
 
-  // System-Status-Panel (Dashboard) mitwerten.
+  // Also update the system status panel (dashboard).
   const batt = $("#infoBattery");
   if (batt) batt.textContent = `${st.battery_percent} %`;
   const rf = $("#infoRfLink");
   if (rf) {
     rf.textContent =
       st.connection === 0
-        ? st.rf_connected ? "2.4G verbunden" : "2.4G getrennt"
+        ? st.rf_connected ? "2.4G connected" : "2.4G disconnected"
         : st.connection === 2
-          ? "USB (kabelgebunden)"
+          ? "USB (wired)"
           : `0x${st.connection.toString(16)}`;
   }
 
-  // Profilwechsel am Gerät (Maus-Taste, Auto-Switch oder externe App):
-  // auch ohne vorherigen Vergleichsstand übernehmen und nachladen.
+  // Profile switch on the device (mouse button, auto-switch or external app):
+  // adopt and reload even without a previous comparison state.
   if (
     connected &&
     st.active_profile >= 0 &&
@@ -1206,7 +1206,7 @@ function handleStatus(st) {
     prev !== null && (prev.dpi_stage !== st.dpi_stage || prev.dpi_x !== st.dpi_x);
 
   if (dpiChanged) {
-    // DPI-Wechsel (Taste am Gerät) → sofortige Anzeige, ohne Eingaben zu stören.
+    // DPI change (button on the device) → immediate display without disturbing input.
     loadSettings(true);
   }
 }
@@ -1218,45 +1218,45 @@ onActiveProfile((p) => {
   renderProfileLive();
   loadSettings(true);
   loadButtonMapping();
-  toast(`Auto-Switch → ${profileLabel(p.profile)}`, "info");
+  toast(`Auto-switch → ${profileLabel(p.profile)}`, "info");
 });
 onDeviceLost(() => {
   if (!connected) return;
   connected = false;
   lastStatus = null;
   updateConnectionUI();
-  toast("Gerät getrennt – Receiver entfernt oder Maus ausgeschaltet? Die App stellt die Verbindung automatisch wieder her.", "error");
+  toast("Device disconnected — receiver removed or mouse turned off? The app will reconnect automatically.", "error");
 });
-// Backend hat den Handle nach einer Trennung neu geöffnet (Re-Plug oder
-// Maus aufgewacht): UI wieder verbinden und Zustände nachladen.
+// Backend reopened the handle after a disconnect (re-plug or mouse woke up):
+// reconnect the UI and reload states.
 onDeviceFound(() => {
   if (connected) return;
   connected = true;
   lastStatus = null;
   updateConnectionUI();
-  toast("Gerät wieder verbunden", "success");
+  toast("Device reconnected", "success");
   afterConnect();
 });
 onAutoSwitchFailed((p) => {
   if (!connected || !p) return;
   toast(
-    `Auto-Switch: Profil ${p.profile != null ? p.profile + 1 : "?"} – ${p.reason || "Schreibfehler"}. ` +
-      "Maus evtl. im Schlafmodus – Taste bewegen und erneut versuchen.",
+    `Auto-switch: profile ${p.profile != null ? p.profile + 1 : "?"} — ${p.reason || "write error"}. ` +
+      "Mouse may be in sleep mode — move it and try again.",
     "error"
   );
 });
 
-// ---------- RGB-Ladedock (P5 PLUS / P6 PLUS) ----------
-// Die VT3-Maus selbst hat kein RGB und das normale P5 keine USB-Steuerung —
-// diese Seite ist ausschließlich für das P5 PLUS / P6 PLUS Ladedock da
-// (Telink_Base-Protokoll; Commands dock_* in main.rs bzw. hid-web.js).
+// ---------- RGB charging dock (P5 PLUS / P6 PLUS) ----------
+// The VT3 mouse itself has no RGB and the regular P5 has no USB control —
+// this page is exclusively for the P5 PLUS / P6 PLUS charging dock
+// (Telink_Base protocol; dock_* commands in main.rs and hid-web.js).
 const DOCK_EFFECTS = [
-  { id: 1, name: "Spektrum-Zyklus", desc: "Regenbogen durchläuft die LEDs", fields: ["brightness", "speed"] },
-  { id: 2, name: "Zauberfarbe", desc: "Wechselt automatisch die Farbe", fields: ["brightness"] },
-  { id: 3, name: "Sternchen", desc: "Funkelnde Lichtpunkte", fields: ["brightness", "speed", "color"] },
-  { id: 4, name: "Einfarbig-Atmen", desc: "Gewählte Farbe atmet", fields: ["brightness", "speed", "color"] },
-  { id: 5, name: "Einfarbig-Konstant", desc: "Feste Farbe, ohne Animation", fields: ["brightness", "color"] },
-  { id: 6, name: "Verlauf", desc: "Zwei Farben über LED 1–16", fields: ["brightness", "gradient"] },
+  { id: 1, name: "Spectrum cycle", desc: "Rainbow cycles through the LEDs", fields: ["brightness", "speed"] },
+  { id: 2, name: "Magic color", desc: "Automatically cycles through colors", fields: ["brightness"] },
+  { id: 3, name: "Sparkles", desc: "Twinkling light points", fields: ["brightness", "speed", "color"] },
+  { id: 4, name: "Solid breathe", desc: "Selected color breathes", fields: ["brightness", "speed", "color"] },
+  { id: 5, name: "Solid constant", desc: "Fixed color, no animation", fields: ["brightness", "color"] },
+  { id: 6, name: "Gradient", desc: "Two colors across LEDs 1–16", fields: ["brightness", "gradient"] },
 ];
 
 let dockStatus = null;
@@ -1271,8 +1271,8 @@ function rgbToHex(r, g, b) {
   return "#" + [r, g, b].map((v) => Number(v).toString(16).padStart(2, "0")).join("");
 }
 
-// Web-Modus: Dock nur ansprechen, wenn der Zugriff schon freigegeben wurde —
-// kein requestDevice-Prompt beim reinen View-Wechsel.
+// Web mode: only talk to the dock if access was already granted —
+// no requestDevice prompt on a plain view switch.
 async function webDockGranted() {
   try {
     const ds = await navigator.hid.getDevices();
@@ -1282,7 +1282,7 @@ async function webDockGranted() {
   }
 }
 
-// ask=true: Fehler als Toast zeigen (manuelles „Dock suchen").
+// ask=true: show errors as a toast (manual "Find dock").
 async function refreshDock(ask = false) {
   if (!isTauri && !(ask || (await webDockGranted()))) {
     renderDockNotFound();
@@ -1294,12 +1294,12 @@ async function refreshDock(ask = false) {
   } catch (e) {
     dockStatus = null;
     renderDockNotFound();
-    if (ask) toast(`Dock nicht gefunden: ${e.message || e}`, "error");
+    if (ask) toast(`Dock not found: ${e.message || e}`, "error");
   }
 }
 
 function renderDockNotFound() {
-  $("#dockBadge").textContent = "NICHT GEFUNDEN";
+  $("#dockBadge").textContent = "NOT FOUND";
   $("#dockEmpty").hidden = false;
   $("#dockControls").hidden = true;
 }
@@ -1313,7 +1313,7 @@ function renderDock() {
   $("#dockModel").textContent = `${s.model} · ${s.pid}`;
   $("#dockFw").textContent = s.firmware;
   setToggle("#dockPowerToggle", s.light_on);
-  // Gerätezustand in die UI-Werte übernehmen.
+  // Take device state into the UI values.
   dockUi.mode = s.mode >= 1 && s.mode <= 6 ? s.mode : 1;
   dockUi.brightness = s.brightness >= 1 && s.brightness <= 100 ? s.brightness : 80;
   dockUi.speed = s.speed >= 1 && s.speed <= 100 ? s.speed : 50;
@@ -1388,7 +1388,7 @@ async function applyDock() {
     }
     await refreshDock(false);
   } catch (e) {
-    toast(`Dock-Steuerung fehlgeschlagen: ${e.message || e}`, "error");
+    toast(`Dock control failed: ${e.message || e}`, "error");
   } finally {
     dockBusy = false;
   }
@@ -1405,7 +1405,7 @@ $("#dockPowerToggle").addEventListener("click", async () => {
     await invoke("dock_set_power", { on: next });
     await refreshDock(false);
   } catch (e) {
-    toast(`Licht schalten fehlgeschlagen: ${e.message || e}`, "error");
+    toast(`Failed to toggle light: ${e.message || e}`, "error");
     setToggle("#dockPowerToggle", !next);
   } finally {
     dockBusy = false;
@@ -1461,16 +1461,16 @@ $("#demoBtn").addEventListener("click", () => {
   };
   updateConnectionUI();
   $("#deviceChip").classList.add("connected");
-  $("#deviceChipText").textContent = "Demo-Modus (kein Gerät)";
+  $("#deviceChipText").textContent = "Demo mode (no device)";
   $("#connectionMini").classList.add("connected");
-  $("#connectionMini .label").textContent = "Demo-Modus";
+  $("#connectionMini .label").textContent = "Demo mode";
   renderSettings();
   renderProfileLive();
   renderBatteryLive({
     connection: 0, rf_connected: true, rf_rssi: 42,
     battery_percent: 87, active_profile: currentProfile,
   });
-  toast("Demo-Daten geladen – keine Hardware-Zugriffe möglich", "info");
+  toast("Demo data loaded — no hardware access possible", "info");
 });
 
 // ---------- Init ----------
@@ -1480,7 +1480,7 @@ renderProfileLive();
 renderBatteryLive(null);
 window.addEventListener("resize", () => { if (currentView === "dpi") drawDpiChart(); });
 
-// ---------- Autostart (nur Desktop-Modus) ----------
+// ---------- Autostart (desktop mode only) ----------
 if (isTauri) {
   const row = $("#autostartRow");
   const toggle = $("#autostartToggle");
@@ -1494,20 +1494,20 @@ if (isTauri) {
       const on = await invoke("autostart_set", { enabled: next });
       toggle.dataset.on = String(!!on);
       toast(
-        on ? "Autostart aktiviert – App startet mit Windows" : "Autostart deaktiviert",
+        on ? "Autostart enabled — app starts with Windows" : "Autostart disabled",
         "info"
       );
     } catch (e) {
-      toast(`Autostart fehlgeschlagen: ${e}`, "error");
+      toast(`Autostart failed: ${e}`, "error");
     }
   });
-  // Tray-Menü-Änderungen in der UI spiegeln.
+  // Mirror tray menu changes in the UI.
   onAutostartChanged((on) => { toggle.dataset.on = String(!!on); });
 }
 
-// ---------- CPU: Endlos-Animationen pausieren, solange das Fenster
-// unsichtbar ist (minimiert/verdeckt) — spart Renderer- und
-// Compositor-Last in WebView2. ----------
+// ---------- CPU: pause endless animations while the window is
+// invisible (minimized/hidden) — saves renderer and compositor
+// load in WebView2. ----------
 document.addEventListener("visibilitychange", () => {
   document.body.classList.toggle("animations-paused", document.hidden);
 });
@@ -1519,6 +1519,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     connected = true;
     await afterConnect();
   } catch (_) {
-    // Kein Gerät – manueller Connect bleibt möglich
+    // No device — manual connect remains possible
   }
 });

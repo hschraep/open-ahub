@@ -30,7 +30,7 @@ fn connect_device(state: State<'_, AppState>, app: AppHandle) -> Result<DeviceIn
 #[tauri::command]
 fn read_all_settings(state: State<'_, AppState>, profile: u8) -> Result<Settings, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     read_settings(dev, profile)
 }
 
@@ -41,7 +41,7 @@ fn set_setting(
     value: SettingValue,
 ) -> Result<Settings, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
 
     let current = read_settings(dev, profile)?;
     apply_setting(dev, profile, &current, &value)?;
@@ -51,21 +51,21 @@ fn set_setting(
 #[tauri::command]
 fn backup_eeprom(state: State<'_, AppState>) -> Result<Vec<u8>, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.backup()
 }
 
 #[tauri::command]
 fn restore_eeprom(state: State<'_, AppState>, data: Vec<u8>) -> Result<(), String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.restore(&data)
 }
 
 #[tauri::command]
 fn read_raw(state: State<'_, AppState>, address: u32, length: usize) -> Result<Vec<u8>, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.read_eeprom(address, length.min(24))
 }
 
@@ -76,7 +76,7 @@ fn write_raw(
     data: Vec<u8>,
 ) -> Result<Vec<u8>, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.write_eeprom(address, &data)?;
     dev.read_eeprom(address, data.len())
 }
@@ -91,7 +91,7 @@ fn disconnect_device(state: State<'_, AppState>) {
 #[tauri::command]
 fn get_device_info(state: State<'_, AppState>) -> Result<DeviceInfoDto, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     Ok(dev.info_dto())
 }
 
@@ -102,7 +102,7 @@ fn get_device_info(state: State<'_, AppState>) -> Result<DeviceInfoDto, String> 
 #[tauri::command]
 fn read_buttons(state: State<'_, AppState>, profile: u8) -> Result<Vec<KeyDto>, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.read_key_map(profile)
 }
 
@@ -114,7 +114,7 @@ fn write_button(
     action: KeyAction,
 ) -> Result<KeyDto, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.write_key(profile, slot, &action)
 }
 
@@ -125,31 +125,31 @@ fn write_button(
 #[tauri::command]
 fn get_profile_names(state: State<'_, AppState>) -> Result<Vec<String>, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.get_profile_names()
 }
 
 #[tauri::command]
 fn set_profile_name(state: State<'_, AppState>, index: u8, name: String) -> Result<String, String> {
     if name.chars().count() > 12 {
-        return Err("Name zu lang (max. 12 Zeichen)".into());
+        return Err("Name too long (max. 12 characters)".into());
     }
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.set_profile_name(index, &name)
 }
 
 #[tauri::command]
 fn get_current_profile(state: State<'_, AppState>) -> Result<u8, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.get_current_profile()
 }
 
 #[tauri::command]
 fn set_current_profile(state: State<'_, AppState>, profile: u8) -> Result<u8, String> {
     let guard = state.shared.device.lock().unwrap();
-    let dev = guard.as_ref().ok_or("Kein Gerät verbunden")?;
+    let dev = guard.as_ref().ok_or("No device connected")?;
     dev.set_current_profile(profile)
 }
 
@@ -171,14 +171,14 @@ fn autoswitch_set_config(state: State<'_, AppState>, config: AutoSwitchConfig) -
 }
 
 // ---------------------------------------------------------------------------
-// Steam-Spielerkennung (für die Auto-Switch-Mapping-Auswahl)
+// Steam game detection (for the auto-switch mapping picker)
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
 async fn steam_scan() -> Result<Vec<steam::SteamGame>, String> {
     tauri::async_runtime::spawn_blocking(steam::scan_steam)
         .await
-        .map_err(|e| format!("Steam-Scan fehlgeschlagen: {}", e))?
+        .map_err(|e| format!("Steam scan failed: {}", e))?
 }
 
 #[cfg(test)]
@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn probe_unknown_regions() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
 
         println!("=== BUTTON MAP (profile 0, 0x600-0x63F) ===");
         for off in (0x0600..0x0640).step_by(16) {
@@ -241,9 +241,9 @@ mod tests {
 
     #[test]
     fn probe_status_report() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
 
-        println!("=== get_input_report auf out ===");
+        println!("=== get_input_report on out ===");
         let mut b = [0u8; 33];
         b[0] = 0x07;
         match dev.out.get_input_report(&mut b) {
@@ -251,7 +251,7 @@ mod tests {
             Err(e) => println!("  err: {}", e),
         }
 
-        println!("=== get_input_report auf feat ===");
+        println!("=== get_input_report on feat ===");
         let mut b2 = [0u8; 33];
         b2[0] = 0x07;
         match dev.feat.get_input_report(&mut b2) {
@@ -259,14 +259,14 @@ mod tests {
             Err(e) => println!("  err: {}", e),
         }
 
-        println!("=== read_timeout 100ms auf out ===");
+        println!("=== read_timeout 100ms on out ===");
         let mut b3 = [0u8; 33];
         match dev.out.read_timeout(&mut b3, 100) {
             Ok(n) => println!("  ok len={} data={}", n, b3[..n.min(33)].iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" ")),
             Err(e) => println!("  err: {}", e),
         }
 
-        println!("=== read_timeout 100ms auf feat ===");
+        println!("=== read_timeout 100ms on feat ===");
         let mut b4 = [0u8; 33];
         match dev.feat.read_timeout(&mut b4, 100) {
             Ok(n) => println!("  ok len={} data={}", n, b4[..n.min(33)].iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" ")),
@@ -276,10 +276,10 @@ mod tests {
 
     #[test]
     fn probe_ack_debug() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
         println!("OPEN ok");
 
-        // Read-Request: profile 0 polling (0x0880, 4 bytes)
+        // Read request: profile 0 polling (0x0880, 4 bytes)
         let mut packet = vec![0u8; 33];
         packet[0] = 0x06;
         packet[1] = 0xA5;
@@ -288,7 +288,7 @@ mod tests {
         packet[4] = 0x80;
         packet[5] = 0x08;
         match dev.out.write(&packet) {
-            Ok(_) => println!("CMD gesendet"),
+            Ok(_) => println!("CMD sent"),
             Err(e) => { println!("write err: {}", e); return; }
         }
 
@@ -318,7 +318,7 @@ mod tests {
             Err(e) => println!("[33B] err {}", e),
         }
 
-        // 5s auf Input-Reports vom feat-Handle lauschen (Report 7?)
+        // Listen for input reports on the feat handle for 5 s (report 7?)
         let mut ib = [0u8; 64];
         let t0 = std::time::Instant::now();
         while t0.elapsed().as_secs() < 5 {
@@ -336,9 +336,9 @@ mod tests {
 
     #[test]
     fn probe_live_device() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
         println!("INFO: {:?}", dev.info_dto());
-        let s = read_settings(&dev, 0).expect("Settings lesen fehlgeschlagen");
+        let s = read_settings(&dev, 0).expect("Failed to read settings");
         println!("POLLING: {} Hz (code {})", s.polling_hz, s.polling_code);
         println!("SCAN: {}", s.scan_hz);
         println!("LOD: {} (idx {})", s.lod_mm, s.lod_index);
@@ -356,16 +356,16 @@ mod tests {
     fn probe_profile_switch() {
         use super::hid::{profile_base, OFF_DPI_X};
 
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
 
-        // DPI-Referenzen aus den Profilen (DPI_X, 7 u16 LE).
+        // DPI references from the profiles (DPI_X, 7 u16 LE).
         let dpi = |prof: u8| -> Vec<u16> {
             let raw = dev.read_eeprom(profile_base(prof) + OFF_DPI_X, 14).expect("dpi");
             (0..7).map(|i| u16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]])).collect()
         };
         println!("DPI P0: {:?} | P1: {:?} | P2: {:?}", dpi(0), dpi(1), dpi(2));
 
-        // Sammelt bis `n` Reports (jeder Versuch 1,5 s Timeout, max ~15 s).
+        // Collects up to `n` reports (each attempt 1.5 s timeout, max ~15 s).
         let collect = |dev: &RapooDevice, n: usize, label: &str| {
             let mut got = 0;
             let start = std::time::Instant::now();
@@ -385,7 +385,7 @@ mod tests {
                 }
             }
             if got == 0 {
-                println!("  [{}] <keine Reports>", label);
+                println!("  [{}] <no reports>", label);
             }
         };
 
@@ -396,34 +396,34 @@ mod tests {
         dev.write_no_verify(12, &[1, 1]).expect("write 12");
         collect(&dev, 3, "A");
 
-        println!("B) write [2,2] @12 (1-basiert?)");
+        println!("B) write [2,2] @12 (1-based?)");
         dev.write_no_verify(12, &[2, 2]).expect("write 12");
         collect(&dev, 3, "B");
 
         println!("C) write [1,0,0,0] @32 (RECEIVER_RF)");
         let orig32 = dev.read_eeprom(32, 4).unwrap_or(vec![0; 4]);
-        println!("  Reg32 vor: {:?}", orig32);
+        println!("  Reg32 before: {:?}", orig32);
         dev.write_no_verify(32, &[1, 0, 0, 0]).expect("write 32");
         collect(&dev, 3, "C");
 
-        // Zurücksetzen.
+        // Reset.
         let _ = dev.write_no_verify(12, &[0, 0]);
         let _ = dev.write_no_verify(32, &orig32);
         println!("RESET");
         collect(&dev, 2, "post");
     }
 
-    /// Community-Protokoll (Thirt927/rapoo-vt3s-autoswitch, docs/PROTOCOL.md):
-    /// Der aktive-Profile-Zeiger liegt bei Bank 0x01, Addr 0x0C. In unserem
-    /// Frame-Layout (addr32 = bank<<8 | addr) ist das Adresse 0x010C. Bisherige
-    /// Versuche (Addr 12/32/44) schrieben alle nach Bank 0x00 (COMM) — daher
-    /// "ge-ACKt aber ignoriert".
+    /// Community protocol (Thirt927/rapoo-vt3s-autoswitch, docs/PROTOCOL.md):
+    /// The active-profile pointer lives in bank 0x01, address 0x0C. In our
+    /// frame layout (addr32 = bank<<8 | addr) that is address 0x010C. Earlier
+    /// attempts (addr 12/32/44) all wrote to bank 0x00 (COMM) — hence
+    /// "ACKed but ignored".
     #[test]
     fn probe_bank_pointer() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
 
         let show = |dev: &RapooDevice, label: &str| {
-            // Reports kommen ~alle 3 s — mit 3,5 s Timeout sicher einen einsammeln.
+            // Reports arrive ~every 3 s — with a 3.5 s timeout we surely catch one.
             match dev.read_status_raw_timeout(3500) {
                 Some(raw) => {
                     let b = &raw[1..];
@@ -436,7 +436,7 @@ mod tests {
                         b[10]
                     );
                 }
-                None => println!("  [{}] (kein Report)", label),
+                None => println!("  [{}] (no report)", label),
             }
         };
 
@@ -444,79 +444,79 @@ mod tests {
         show(&dev, "pre1");
         show(&dev, "pre2");
 
-        // Bank 0x01 = PROFILE-INFO-Bank (Zeiger-Register). Region lesen.
+        // Bank 0x01 = PROFILE-INFO bank (pointer register). Read the region.
         let region = dev.read_eeprom(0x0100, 16).expect("read 0x0100");
         println!("Bank 0x01 (0x0100..0x010F): {:02x?}", region);
         let ptr = dev.read_eeprom(0x010C, 1).expect("read 0x010C");
         println!("Pointer 0x010C = {:02x?}", ptr);
         let orig = ptr[0];
 
-        // Zum Vergleich: was liegt bei der alten "Adresse 12" (Bank 0x00)?
+        // For comparison: what sits at the old "address 12" (bank 0x00)?
         let comm = dev.read_eeprom(0x000C, 4).unwrap_or_default();
         println!("Bank 0x00 @0x0C: {:02x?}", comm);
 
-        println!("WRITE 1 -> 0x010C (1 Byte)");
+        println!("WRITE 1 -> 0x010C (1 byte)");
         dev.write_no_verify(0x010C, &[1]).expect("write 0x010C");
         for i in 0..4 {
             show(&dev, &format!("w1-{}", i));
         }
 
-        println!("WRITE [1,1] -> 0x010C (2 Bytes, falls 1 Byte nicht reicht)");
+        println!("WRITE [1,1] -> 0x010C (2 bytes, in case 1 byte is not enough)");
         dev.write_no_verify(0x010C, &[1, 1]).expect("write 0x010C 2B");
         for i in 0..3 {
             show(&dev, &format!("w2-{}", i));
         }
 
-        // RESET: ursprünglichen Wert zurückschreiben.
+        // RESET: write the original value back.
         println!("RESET -> 0x010C = {:02x?}", orig);
         dev.write_no_verify(0x010C, &[orig]).expect("restore");
         show(&dev, "post1");
         show(&dev, "post2");
 
-        // Sanity: EEPROM-Lesen funktioniert weiterhin?
+        // Sanity: does EEPROM reading still work?
         let dpi = dev.read_eeprom(0x0600 + 648, 4).expect("dpi sanity");
         println!("Sanity DPI_X P0 (4B): {:02x?}", dpi);
     }
 
-    /// E2E über die echten API-Funktionen: set/get_current_profile über das
-    /// Pointer-Register 0x010C (Switch + Restore).
+    /// E2E via the real API functions: set/get_current_profile through the
+    /// pointer register 0x010C (switch + restore).
     #[test]
     fn test_profile_switch_e2e() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
         let orig = dev.get_current_profile().expect("get current");
-        println!("aktives Profil: {}", orig);
+        println!("Active profile: {}", orig);
 
         let target = (orig + 1) % 8;
         let back = dev.set_current_profile(target).expect("switch");
-        assert_eq!(back, target, "set_current_profile bestätigt falsches Profil");
+        assert_eq!(back, target, "set_current_profile confirmed the wrong profile");
         let now = dev.get_current_profile().expect("get after switch");
-        println!("nach Switch: {}", now);
-        assert_eq!(now, target, "Pointer-Register spiegelt das neue Profil nicht");
+        println!("After switch: {}", now);
+        assert_eq!(now, target, "Pointer register does not reflect the new profile");
 
         dev.set_current_profile(orig).expect("restore");
         let restored = dev.get_current_profile().expect("get after restore");
-        println!("nach Restore: {}", restored);
+        println!("After restore: {}", restored);
         assert_eq!(restored, orig);
     }
 
-    /// Tastaturtasten-Sonde (Typ 0/2): Speichert die Firmware einzelne
-    /// Tastaturtasten (HID-Usage, z. B. F5 = 0x3E) und Modifikator-Kombis?
-    /// Format aus dem offiziellen AHUB-Webdriver (VTNrf54LKeys.disposeSend):
-    ///   Typ 0: [00 00 <code> 00]   — einzelne Taste (HID-Usage)
-    ///   Typ 2: [02 <code1> <modBits> <code2>] — Kombi (Bit i = Mod 0xE0+i)
-    /// Slot 7 = in der VT3-Layout ungenutzt (physische Tasten: 0-6, 9, 10, 13)
-    /// → sicherer Sonden-Slot. Wird am Ende auf den Originalwert zurückgesetzt.
+    /// Keyboard-key probe (type 0/2): does the firmware store individual
+    /// keyboard keys (HID usage, e.g. F5 = 0x3E) and modifier combos?
+    /// Format from the official AHUB web driver (VTNrf54LKeys.disposeSend):
+    ///   Type 0: [00 00 <code> 00]   — single key (HID usage)
+    ///   Type 2: [02 <code1> <modBits> <code2>] — combo (bit i = mod 0xE0+i)
+    /// Slot 7 = unused in the VT3 layout (physical keys: 0-6, 9, 10, 13)
+    /// → safe probe slot. Restored to the original value at the end.
     #[test]
     fn probe_keyboard_key() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
         let profile = dev.get_current_profile().expect("current profile");
-        println!("Aktives Profil: {}", profile);
+        println!("Active profile: {}", profile);
 
-        let keys = dev.read_key_map(profile).expect("keymap lesen");
+        let keys = dev.read_key_map(profile).expect("read keymap");
         let orig = keys[7].raw;
         println!("Slot 7 original: {:02x?} (kind={})", orig, keys[7].kind);
 
-        // F5 als Einzeltaste (Typ 0).
+        // F5 as a single key (type 0).
         let dto = dev
             .write_key(profile, 7, &KeyAction::Raw([0, 0, 0x3E, 0]))
             .expect("write F5");
@@ -524,10 +524,10 @@ mod tests {
         assert_eq!(
             dto.raw,
             [0, 0, 0x3E, 0],
-            "Firmware speichert Typ 0 (Einzel-Taste) nicht!"
+            "Firmware does not store type 0 (single key)!"
         );
 
-        // Ctrl+F5 (Typ 2): Modifikator-Bit 0 = Ctrl_L (HID 0xE0).
+        // Ctrl+F5 (type 2): modifier bit 0 = Ctrl_L (HID 0xE0).
         let dto2 = dev
             .write_key(profile, 7, &KeyAction::Raw([2, 0x3E, 0x01, 0x00]))
             .expect("write Ctrl+F5");
@@ -535,47 +535,47 @@ mod tests {
         assert_eq!(
             dto2.raw,
             [2, 0x3E, 0x01, 0x00],
-            "Firmware speichert Typ 2 (Kombination) nicht!"
+            "Firmware does not store type 2 (combination)!"
         );
 
-        // RESET: ursprünglichen Wert zurückschreiben und prüfen.
+        // RESET: write the original value back and verify.
         dev.write_key(profile, 7, &KeyAction::Raw(orig)).expect("restore");
         let check = dev.read_key_map(profile).expect("reread");
-        assert_eq!(check[7].raw, orig, "Restore fehlgeschlagen");
+        assert_eq!(check[7].raw, orig, "Restore failed");
         println!(
-            "OK — Typ 0/Typ 2 werden gespeichert (Slot 7 wiederhergestellt: {:02x?})",
+            "OK — type 0/type 2 are stored (slot 7 restored: {:02x?})",
             check[7].raw
         );
     }
 
-    /// Steam-Scanner live: Bibliotheken, Appmanifests, .exe-Kandidaten (PUBG).
+    /// Steam scanner live: libraries, app manifests, .exe candidates (PUBG).
     #[test]
     fn test_steam_scan() {
-        let games = steam::scan_steam().expect("Steam-Scan");
-        println!("{} Steam-Spiele gefunden:", games.len());
+        let games = steam::scan_steam().expect("Steam scan");
+        println!("Found {} Steam games:", games.len());
         for g in &games {
             println!("  [{}] {} — {}", g.appid, g.name, g.library);
             for e in g.exes.iter().take(6) {
                 println!("       {:>5} MB  {}", e.size_mb, e.name);
             }
         }
-        assert!(!games.is_empty(), "keine Steam-Spiele gefunden");
+        assert!(!games.is_empty(), "no Steam games found");
         if let Some(pubg) = games.iter().find(|g| g.appid == 578080) {
             let exe = pubg
                 .exes
                 .iter()
                 .find(|e| e.name.eq_ignore_ascii_case("TslGame.exe"))
-                .expect("TslGame.exe fehlt in der PUBG-.exe-Liste");
-            println!("PUBG-Game-Exe: {}", exe.path);
+                .expect("TslGame.exe missing from the PUBG .exe list");
+            println!("PUBG game exe: {}", exe.path);
             assert!(std::path::Path::new(&exe.path).is_file());
         } else {
-            println!("(PUBG auf dieser Maschine nicht installiert)");
+            println!("(PUBG not installed on this machine)");
         }
     }
 
     #[test]
     fn probe_new_features() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
+        let dev = RapooDevice::open().expect("Device not found");
 
         println!("=== PROFILE NAMES ===");
         let names = dev.get_profile_names().expect("names");
@@ -631,17 +631,17 @@ mod tests {
         }
     }
 
-    /// Rein lesende Sonde: Live-Statusreports (roh + geparst), KEINE Writes.
-    /// Läuft parallel zur laufenden App (HID-Shared-Open auf Windows).
+    /// Read-only probe: live status reports (raw + parsed), NO writes.
+    /// Runs alongside the running app (HID shared open on Windows).
     #[test]
     fn probe_status_readonly() {
-        let dev = RapooDevice::open().expect("Gerät nicht gefunden");
-        println!("Status-Handle vorhanden: {}", dev.status.is_some());
+        let dev = RapooDevice::open().expect("Device not found");
+        println!("Status handle present: {}", dev.status.is_some());
         for i in 0..8 {
             match dev.read_status_raw_timeout(3500) {
                 Some(raw) => {
                     println!(
-                        "report {}: len={} id={:02x} batterie(b[7]={}) bytes={:02x?}",
+                        "report {}: len={} id={:02x} battery(b[7]={}) bytes={:02x?}",
                         i,
                         raw.len(),
                         raw[0],
@@ -649,37 +649,37 @@ mod tests {
                         raw
                     );
                 }
-                None => println!("report {}: (keiner innerhalb 3.5s)", i),
+                None => println!("report {}: (none within 3.5s)", i),
             }
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// Autostart (beim Windows-Start) — wird vom Tray-Menü und der UI gesetzt
+// Autostart (at Windows start) — set from the tray menu and the UI
 // ---------------------------------------------------------------------------
 
-/// Baut das Tray-Menü mit aktuellem Autostart-Checkbox-Zustand.
+/// Builds the tray menu with the current autostart checkbox state.
 fn build_tray_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{CheckMenuItem, Menu, MenuItem};
     use tauri_plugin_autostart::ManagerExt;
 
-    let show_item = MenuItem::with_id(app, "show", "Fenster öffnen", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show", "Open window", true, None::<&str>)?;
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
     let autostart_item = CheckMenuItem::with_id(
         app,
         "autostart",
-        "Bei Windows-Start starten",
+        "Start at Windows login",
         true,
         autostart_on,
         None::<&str>,
     )?;
-    let quit_item = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     Menu::with_items(app, &[&show_item, &autostart_item, &quit_item])
 }
 
-/// Tray-Menü nach einer Autostart-Änderung neu aufbauen, damit die
-/// Checkbox den aktuellen Zustand zeigt (egal ob aus UI oder Tray ausgelöst).
+/// Rebuild the tray menu after an autostart change so the checkbox shows
+/// the current state (whether triggered from the UI or the tray).
 fn refresh_tray_menu(app: &AppHandle) {
     if let (Ok(menu), Some(tray)) = (
         build_tray_menu(app),
@@ -700,9 +700,9 @@ fn autostart_set(app: AppHandle, enabled: bool) -> Result<bool, String> {
     use tauri_plugin_autostart::ManagerExt;
     let m = app.autolaunch();
     if enabled {
-        m.enable().map_err(|e| format!("Autostart aktivieren fehlgeschlagen: {e}"))?;
+        m.enable().map_err(|e| format!("Failed to enable autostart: {e}"))?;
     } else {
-        m.disable().map_err(|e| format!("Autostart deaktivieren fehlgeschlagen: {e}"))?;
+        m.disable().map_err(|e| format!("Failed to disable autostart: {e}"))?;
     }
     refresh_tray_menu(&app);
     let _ = app.emit("autostart-changed", enabled);
@@ -710,9 +710,9 @@ fn autostart_set(app: AppHandle, enabled: bool) -> Result<bool, String> {
 }
 
 // ---------------------------------------------------------------------------
-// RGB-Ladedock (P5 PLUS / P6 PLUS) — Telink_Base-Protokoll, siehe dock.rs.
-// Commands sind bewusst schlank (nur Writes); das Frontend ruft nach jeder
-// Aktion dock_status auf, um den echten Gerätezustand zu zeigen.
+// RGB charging dock (P5 PLUS / P6 PLUS) — Telink_Base protocol, see dock.rs.
+// Commands are deliberately thin (writes only); the frontend calls
+// dock_status after every action to show the real device state.
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
@@ -744,7 +744,7 @@ fn dock_set_gradient(
     dock::set_gradient(mode, brightness, (r1, g1, b1), (r2, g2, b2))
 }
 
-/// Fenster zeigen und fokussieren (Tray-Klick, Tray-Menü, Single-Instance).
+/// Show and focus the window (tray click, tray menu, single instance).
 fn show_main_window(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.show();
@@ -763,9 +763,9 @@ fn main() {
     };
 
     tauri::Builder::default()
-        // Zweiter Start-Versuch (z. B. Verknüpfung-Doppelklick bei laufender
-        // App): altes Fenster zeigen statt einer zweiten Instanz mit
-        // konkurrierenden HID-Threads.
+        // Second launch attempt (e.g. double-clicking the shortcut while
+        // the app is running): show the old window instead of a second
+        // instance with competing HID threads.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
         }))
@@ -802,7 +802,7 @@ fn main() {
                                 refresh_tray_menu(app);
                                 let _ = app.emit("autostart-changed", !current);
                             }
-                            Err(e) => eprintln!("Autostart umschalten fehlgeschlagen: {e}"),
+                            Err(e) => eprintln!("Failed to toggle autostart: {e}"),
                         }
                     }
                     _ => {}
@@ -818,8 +818,8 @@ fn main() {
                     }
                 });
 
-            // Tray-Icon: eigene Maus-Grafik (icons/tray.png), nicht das
-            // generische Fenster-Icon.
+            // Tray icon: dedicated mouse graphic (icons/tray.png), not the
+            // generic window icon.
             if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))
             {
                 tray = tray.icon(icon);
@@ -827,9 +827,9 @@ fn main() {
             let tray = tray.build(app)?;
             app.manage(tray);
 
-            // Fenster-Schließen blendet nur aus: Auto-Switch und
-            // Statusüberwachung laufen im Tray weiter. Beenden gibt es
-            // über das Tray-Menü.
+            // Closing the window only hides it: auto-switch and status
+            // monitoring keep running in the tray. Quitting is available
+            // via the tray menu.
             if let Some(win) = app.get_webview_window("main") {
                 let win2 = win.clone();
                 win.on_window_event(move |event| {

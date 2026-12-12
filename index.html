@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,7 +10,7 @@
   </head>
   <body>
     <div id="app">
-      <!-- Siddebars -->
+      <!-- Sidebar -->
       <aside class="sidebar">
         <div class="brand">
           <div class="brand-icon">
@@ -37,19 +37,19 @@
           </button>
           <button class="nav-item" data-view="dpi">
             <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M7 17l3-6 3 4 4-8"/></svg>
-            <span>DPI Stufen</span>
+            <span>DPI Stages</span>
           </button>
           <button class="nav-item" data-view="buttons">
             <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="6"/><line x1="8" y1="6" x2="8" y2="12"/><line x1="16" y1="6" x2="16" y2="12"/></svg>
-            <span>Tasten</span>
+            <span>Buttons</span>
           </button>
           <button class="nav-item" data-view="rgb">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>
-            <span>RGB Licht</span>
+            <span>RGB Light</span>
           </button>
           <button class="nav-item" data-view="profiles">
             <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-            <span>Profile</span>
+            <span>Profiles</span>
           </button>
           <button class="nav-item" data-view="advanced">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
@@ -60,11 +60,11 @@
         <div class="sidebar-footer">
           <div class="autostart-row" id="autostartRow" hidden>
             <label for="autostartToggle">Autostart</label>
-            <button class="toggle" id="autostartToggle" data-on="false" title="App beim Windows-Start starten" aria-label="Autostart umschalten"><span></span></button>
+            <button class="toggle" id="autostartToggle" data-on="false" title="Start the app with Windows" aria-label="Toggle autostart"><span></span></button>
           </div>
           <div class="connection-mini" id="connectionMini">
             <span class="dot"></span>
-            <span class="label">Nicht verbunden</span>
+            <span class="label">Not connected</span>
           </div>
           <small>v0.1.0 · <span id="modeLabel">—</span></small>
         </div>
@@ -75,26 +75,26 @@
         <header class="topbar">
           <div class="topbar-left">
             <h1 id="viewTitle">Dashboard</h1>
-            <p id="viewSubtitle">Geräteübersicht & Schnellzugriff</p>
+            <p id="viewSubtitle">Device overview &amp; quick access</p>
           </div>
           <div class="topbar-right">
-            <div class="device-chip" id="profileChip" title="Aktives Profil am Gerät (Live aus Status-Report)">
+            <div class="device-chip" id="profileChip" title="Active profile on the device (live from status report)">
               <span class="chip-dot"></span>
-              <span id="profileChipText">Profil —</span>
+              <span id="profileChipText">Profile —</span>
             </div>
-            <div class="device-chip" id="batteryChip" title="Akku – Live aus Status-Report (~3 s)">
+            <div class="device-chip" id="batteryChip" title="Battery – live from status report (~3 s)">
               <span class="chip-dot"></span>
-              <span id="batteryChipText">Akku —</span>
+              <span id="batteryChipText">Battery —</span>
               <span class="mini-bar"><span class="mini-fill" id="batteryFill"></span></span>
             </div>
             <div class="device-chip" id="deviceChip">
               <span class="chip-dot"></span>
-              <span id="deviceChipText">Kein Gerät</span>
+              <span id="deviceChipText">No device</span>
             </div>
-            <button class="btn btn-ghost" id="demoBtn" title="Demo-Daten laden (ohne Gerät)">Demo</button>
+            <button class="btn btn-ghost" id="demoBtn" title="Load demo data (without device)">Demo</button>
             <button class="btn btn-primary" id="connectBtn">
               <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2v20M2 12h20"/></svg>
-              Verbinden
+              Connect
             </button>
           </div>
         </header>
@@ -105,9 +105,9 @@
             <div class="hero-card" id="heroCard">
               <div class="hero-glow"></div>
               <div class="hero-content">
-                <div class="hero-badge"><span class="pulse"></span> VERBUNDEN</div>
+                <div class="hero-badge"><span class="pulse"></span> CONNECTED</div>
                 <h2>Rapoo VT3 <span>Gen-2</span></h2>
-                <p>True 8K Wireless · PAW3398 Sensor · 26.000 DPI</p>
+                <p>True 8K Wireless · PAW3398 Sensor · 26,000 DPI</p>
                 <div class="hero-specs">
                   <div><small>VID / PID</small><strong>24AE : 1412</strong></div>
                   <div><small>Firmware</small><strong id="heroFw">0x0105</strong></div>
@@ -130,11 +130,11 @@
               </div>
               <div class="stat-card">
                 <div class="stat-icon purple"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
-                <div class="stat-body"><small>AKTIVE DPI</small><strong id="statDpi">—</strong><span id="statDpiSub">Stufe 1</span></div>
+                <div class="stat-body"><small>ACTIVE DPI</small><strong id="statDpi">—</strong><span id="statDpiSub">Stage 1</span></div>
               </div>
               <div class="stat-card">
                 <div class="stat-icon green"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></div>
-                <div class="stat-body"><small>DPI STUFEN</small><strong id="statStages">—</strong><span>aktiv</span></div>
+                <div class="stat-body"><small>DPI STAGES</small><strong id="statStages">—</strong><span>active</span></div>
               </div>
               <div class="stat-card">
                 <div class="stat-icon orange"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83"/></svg></div>
@@ -144,33 +144,33 @@
 
             <div class="panel-grid">
               <div class="panel">
-                <div class="panel-header"><h3>Aktives Profil</h3><span class="panel-badge" id="dashProfileBadge">—</span></div>
+                <div class="panel-header"><h3>Active Profile</h3><span class="panel-badge" id="dashProfileBadge">—</span></div>
                 <div class="panel-body">
                   <div class="dash-profile-name" id="dashProfileName">—</div>
                   <div class="dash-profile-grid" id="dashProfileGrid"></div>
-                  <p class="hint">Klick wechselt das Profil direkt am Gerät. Der Wechsel wird per Status-Report bestätigt und alle Ansichten aktualisieren sich automatisch – auch bei Wechsel an der Maus oder per Auto-Switch.</p>
+                  <p class="hint">Clicking a card switches the profile directly on the device. The switch is confirmed via the status report and all views update automatically — including switches made on the mouse or via auto-switch.</p>
                 </div>
               </div>
               <div class="panel">
-                <div class="panel-header"><h3>Akku & Verbindung</h3><span class="panel-badge">LIVE</span></div>
+                <div class="panel-header"><h3>Battery &amp; Connection</h3><span class="panel-badge">LIVE</span></div>
                 <div class="panel-body">
                   <div class="battery-gauge">
                     <div class="battery-icon" id="batteryIcon"><span id="batteryIconFill"></span></div>
                     <div class="battery-readout">
                       <strong id="batteryPct">—</strong>
-                      <small id="batteryLink">Verbindung —</small>
+                      <small id="batteryLink">Connection —</small>
                       <small id="batteryRssi">RSSI —</small>
                     </div>
                   </div>
-                  <div class="info-row"><span>Status-Report</span><strong id="batteryHeartbeat">warte…</strong></div>
-                  <p class="hint">Akku-Stand kommt live aus dem ~3 s-Statusreport der Maus. Farbcode: grün &gt;50 %, orange 20–50 %, rot &lt;20 %.</p>
+                  <div class="info-row"><span>Status report</span><strong id="batteryHeartbeat">waiting…</strong></div>
+                  <p class="hint">Battery level comes live from the mouse's ~3 s status report. Color code: green &gt;50 %, orange 20–50 %, red &lt;20 %.</p>
                 </div>
               </div>
             </div>
 
             <div class="panel-grid">
               <div class="panel">
-                <div class="panel-header"><h3>Schnelleinstellungen</h3><span class="panel-badge">LIVE</span></div>
+                <div class="panel-header"><h3>Quick Settings</h3><span class="panel-badge">LIVE</span></div>
                 <div class="panel-body">
                   <div class="quick-row">
                     <label>Polling Rate</label>
@@ -183,7 +183,7 @@
                     <button class="toggle" id="quickMotion" data-on="false"><span></span></button>
                   </div>
                   <div class="quick-row">
-                    <label>Aktive DPI Stufe</label>
+                    <label>Active DPI Stage</label>
                     <div class="stepper" id="quickStage">
                       <button data-dir="-1">−</button><span id="quickStageVal">1</span><button data-dir="1">+</button>
                     </div>
@@ -194,13 +194,13 @@
                 <div class="panel-header"><h3>System Status</h3><span class="panel-badge">LIVE</span></div>
                 <div class="panel-body">
                   <div class="info-row"><span>Key Scan Rate</span><strong id="infoScan">—</strong></div>
-                  <div class="info-row"><span>Sensor Modus</span><strong id="infoSensorMode">—</strong></div>
+                  <div class="info-row"><span>Sensor Mode</span><strong id="infoSensorMode">—</strong></div>
                   <div class="info-row"><span>Debounce (P/R)</span><strong id="infoDebounce">—</strong></div>
                   <div class="info-row"><span>Sleep</span><strong id="infoSleep">—</strong></div>
-                  <div class="info-row"><span>RF Protokoll</span><strong id="infoRf">—</strong></div>
-                  <div class="info-row"><span>Sensor Winkel</span><strong id="infoAngle">—</strong></div>
-                  <div class="info-row"><span>Akku (live)</span><strong id="infoBattery">—</strong></div>
-                  <div class="info-row"><span>RF-Link (live)</span><strong id="infoRfLink">—</strong></div>
+                  <div class="info-row"><span>RF Protocol</span><strong id="infoRf">—</strong></div>
+                  <div class="info-row"><span>Sensor Angle</span><strong id="infoAngle">—</strong></div>
+                  <div class="info-row"><span>Battery (live)</span><strong id="infoBattery">—</strong></div>
+                  <div class="info-row"><span>RF Link (live)</span><strong id="infoRfLink">—</strong></div>
                 </div>
               </div>
             </div>
@@ -209,14 +209,14 @@
           <!-- PERFORMANCE -->
           <section class="view" id="view-performance">
             <div class="panel wide">
-              <div class="panel-header"><h3>Polling & Scan Rate</h3><span class="panel-badge">PROFILE <span id="perfProfile">0</span></span></div>
+              <div class="panel-header"><h3>Polling &amp; Scan Rate</h3><span class="panel-badge">PROFILE <span id="perfProfile">0</span></span></div>
               <div class="panel-body">
                 <div class="field">
                   <div class="field-head"><label>USB / 2.4G Polling Rate</label><span class="value-badge" id="pollingValue">1000 Hz</span></div>
                   <div class="segmented large" id="perfPolling">
                     <button data-hz="125">125</button><button data-hz="250">250</button><button data-hz="500">500</button><button data-hz="1000">1K</button><button data-hz="2000">2K</button><button data-hz="4000">4K</button><button data-hz="8000">8K</button>
                   </div>
-                  <p class="hint" id="pollingHint">8K benötigt den Dual-8K-Empfänger im USB 3.0 Port.</p>
+                  <p class="hint" id="pollingHint">8K requires the dual-8K receiver in a USB 3.0 port.</p>
                 </div>
                 <div class="field">
                   <div class="field-head"><label>Key Scan Rate</label><span class="value-badge" id="scanValue">1000 Hz</span></div>
@@ -227,7 +227,7 @@
                 <div class="field">
                   <div class="field-head"><label>Sensor Performance Preset</label><span class="value-badge" id="modeValue">—</span></div>
                   <div class="preset-grid" id="perfModes"></div>
-                  <p class="hint">Verfügbarkeit hängt von der Polling-Rate ab.</p>
+                  <p class="hint">Availability depends on the polling rate.</p>
                 </div>
               </div>
             </div>
@@ -243,7 +243,7 @@
                 </div>
               </div>
               <div class="panel">
-                <div class="panel-header"><h3>Timing & Sensor</h3></div>
+                <div class="panel-header"><h3>Timing &amp; Sensor</h3></div>
                 <div class="panel-body">
                   <div class="field-head"><label>Click Debounce · Press</label><span class="value-badge" id="debPressValue">8 ms</span></div>
                   <input type="range" id="debPress" min="0" max="32" value="8" class="slider" />
@@ -258,15 +258,15 @@
             </div>
 
             <div class="panel wide">
-              <div class="panel-header"><h3>Wireless & Sensor Flags</h3></div>
+              <div class="panel-header"><h3>Wireless &amp; Sensor Flags</h3></div>
               <div class="panel-body">
                 <div class="toggle-grid">
-                  <div class="toggle-row"><div><label>Motion Sync</label><small>Synchronisiert Sensor- und Report-Takt</small></div><button class="toggle" id="flagMotion" data-on="false"><span></span></button></div>
-                  <div class="toggle-row"><div><label>Angle Snapping</label><small>Linearkorrektur für gerade Linien</small></div><button class="toggle" id="flagLinear" data-on="false"><span></span></button></div>
-                  <div class="toggle-row"><div><label>Ripple Correction</label><small>Reduziert Mausbewegungs-Wellen</small></div><button class="toggle" id="flagRipple" data-on="false"><span></span></button></div>
-                  <div class="toggle-row"><div><label>Glass Tracking</label><small>Optimiert Tracking auf Glas</small></div><button class="toggle" id="flagGlass" data-on="false"><span></span></button></div>
-                  <div class="toggle-row"><div><label>Low-Battery LED</label><small>Blinkt bei niedrigem Akkustand</small></div><button class="toggle" id="flagLowBatt" data-on="false"><span></span></button></div>
-                  <div class="toggle-row"><div><label>Maximum RF</label><small>Statt adaptiver RF-Strategie</small></div><button class="toggle" id="flagRf" data-on="false"><span></span></button></div>
+                  <div class="toggle-row"><div><label>Motion Sync</label><small>Synchronizes sensor and report timing</small></div><button class="toggle" id="flagMotion" data-on="false"><span></span></button></div>
+                  <div class="toggle-row"><div><label>Angle Snapping</label><small>Linear correction for straight lines</small></div><button class="toggle" id="flagLinear" data-on="false"><span></span></button></div>
+                  <div class="toggle-row"><div><label>Ripple Correction</label><small>Reduces mouse movement ripple</small></div><button class="toggle" id="flagRipple" data-on="false"><span></span></button></div>
+                  <div class="toggle-row"><div><label>Glass Tracking</label><small>Optimizes tracking on glass surfaces</small></div><button class="toggle" id="flagGlass" data-on="false"><span></span></button></div>
+                  <div class="toggle-row"><div><label>Low-Battery LED</label><small>Blinks at low battery level</small></div><button class="toggle" id="flagLowBatt" data-on="false"><span></span></button></div>
+                  <div class="toggle-row"><div><label>Maximum RF</label><small>Instead of adaptive RF strategy</small></div><button class="toggle" id="flagRf" data-on="false"><span></span></button></div>
                 </div>
               </div>
             </div>
@@ -275,15 +275,15 @@
           <!-- DPI -->
           <section class="view" id="view-dpi">
             <div class="panel wide">
-              <div class="panel-header"><h3>DPI Stufen Editor</h3><span class="panel-badge" id="dpiCountBadge">7 STUFEN</span></div>
+              <div class="panel-header"><h3>DPI Stages Editor</h3><span class="panel-badge" id="dpiCountBadge">7 STAGES</span></div>
               <div class="panel-body">
                 <div class="dpi-chart-wrap">
                   <canvas id="dpiChart" width="900" height="220"></canvas>
                 </div>
                 <div class="dpi-stages" id="dpiStages"></div>
                 <div class="dpi-actions">
-                  <button class="btn btn-ghost" id="dpiReset">Standard wiederherstellen</button>
-                  <button class="btn btn-primary" id="dpiApply">DPI Stufen schreiben</button>
+                  <button class="btn btn-ghost" id="dpiReset">Restore defaults</button>
+                  <button class="btn btn-primary" id="dpiApply">Write DPI stages</button>
                 </div>
               </div>
             </div>
@@ -292,7 +292,7 @@
           <!-- BUTTONS -->
           <section class="view" id="view-buttons">
             <div class="panel wide">
-              <div class="panel-header"><h3>Button Mapping</h3><span class="panel-badge">PROFIL <span id="btnProfileBadge">0</span></span></div>
+              <div class="panel-header"><h3>Button Mapping</h3><span class="panel-badge">PROFILE <span id="btnProfileBadge">0</span></span></div>
               <div class="panel-body">
                 <div class="mouse-map">
                   <div class="mouse-diagram">
@@ -307,66 +307,66 @@
                   </div>
                   <div class="button-list" id="buttonList"></div>
                 </div>
-                <p class="hint">Belegung pro Tasten-Slot wählen und „Schreiben“ klicken (inkl. Verifizierung per Read-Back).
-                „⚙ Kombi“ erlaubt Kombinationen aus mehreren Maustasten + Doppelklick. Unbekannte Einträge (Raw) bleiben erhalten,
-                bis sie aktiv überschrieben werden. Änderungen gelten für das oben ausgewählte Profil.</p>
+                <p class="hint">Pick an assignment per button slot and click "Write" (includes verification via read-back).
+                "⚙ Combo" allows combining several mouse buttons + double click. Unknown entries (raw) are kept
+                until they are actively overwritten. Changes apply to the profile selected above.</p>
               </div>
             </div>
           </section>
 
-          <!-- RGB (nur Ladedock P5 PLUS / P6 PLUS — Maus & normales P5 haben kein RGB) -->
+          <!-- RGB (charging dock P5 PLUS / P6 PLUS only — mouse & regular P5 have no RGB) -->
           <section class="view" id="view-rgb">
             <div class="panel wide">
-              <div class="panel-header"><h3>RGB-Ladedock</h3><span class="panel-badge" id="dockBadge">NICHT GEFUNDEN</span></div>
+              <div class="panel-header"><h3>RGB Charging Dock</h3><span class="panel-badge" id="dockBadge">NOT FOUND</span></div>
               <div class="panel-body">
                 <div class="empty-state" id="dockEmpty">
                   <div class="empty-icon"><svg viewBox="0 0 24 24" width="48" height="48"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg></div>
-                  <h3>Kein RGB-Ladedock gefunden</h3>
-                  <p>Diese Seite steuert das <strong>Rapoo P5 PLUS</strong> bzw. <strong>P6 PLUS</strong> Ladedock (USB, VID 24AE · PID 4827/4825).<br/>
-                  Die VT3 Maus selbst hat <strong>kein RGB</strong>; das <strong>normale P5</strong> hat keine USB-Steuerung (nur Button am Dock).<br/>
-                  P5 PLUS / P6 PLUS per USB anschließen und „Dock suchen" klicken.</p>
+                  <h3>No RGB charging dock found</h3>
+                  <p>This page controls the <strong>Rapoo P5 PLUS</strong> or <strong>P6 PLUS</strong> charging dock (USB, VID 24AE · PID 4827/4825).<br/>
+                  The VT3 mouse itself has <strong>no RGB</strong>; the <strong>regular P5</strong> has no USB control (button on the dock only).<br/>
+                  Connect the P5 PLUS / P6 PLUS via USB and click "Find dock".</p>
                   <div class="action-row">
-                    <button class="btn btn-primary" id="dockRefreshBtn">Dock suchen</button>
+                    <button class="btn btn-primary" id="dockRefreshBtn">Find dock</button>
                   </div>
                 </div>
                 <div id="dockControls" hidden>
                   <div class="field">
-                    <div class="field-head"><label>Gerät</label></div>
-                    <div class="info-row"><span>Modell / PID</span><strong id="dockModel">—</strong></div>
+                    <div class="field-head"><label>Device</label></div>
+                    <div class="info-row"><span>Model / PID</span><strong id="dockModel">—</strong></div>
                     <div class="info-row"><span>Firmware</span><strong id="dockFw">—</strong></div>
                     <div class="toggle-row">
-                      <label>Licht an / aus</label>
-                      <button class="toggle" id="dockPowerToggle" data-on="false" aria-label="Ladedock-Licht an oder aus"><span></span></button>
+                      <label>Light on / off</label>
+                      <button class="toggle" id="dockPowerToggle" data-on="false" aria-label="Charging dock light on or off"><span></span></button>
                     </div>
                   </div>
                   <div class="field">
-                    <div class="field-head"><label>Lichteffekt</label><span class="value-badge" id="dockModeName">—</span></div>
+                    <div class="field-head"><label>Light effect</label><span class="value-badge" id="dockModeName">—</span></div>
                     <div class="preset-grid" id="dockEffects"></div>
                   </div>
                   <div class="field" id="dockBrightnessField">
-                    <div class="field-head"><label>Helligkeit</label><span class="value-badge" id="dockBrightVal">80 %</span></div>
+                    <div class="field-head"><label>Brightness</label><span class="value-badge" id="dockBrightVal">80 %</span></div>
                     <input type="range" id="dockBrightness" min="1" max="100" value="80" class="slider" />
                   </div>
                   <div class="field" id="dockSpeedField">
-                    <div class="field-head"><label>Geschwindigkeit</label><span class="value-badge" id="dockSpeedVal">50 %</span></div>
+                    <div class="field-head"><label>Speed</label><span class="value-badge" id="dockSpeedVal">50 %</span></div>
                     <input type="range" id="dockSpeed" min="1" max="100" value="50" class="slider" />
                   </div>
                   <div class="field" id="dockColorField">
-                    <div class="field-head"><label>Farbe</label><span class="value-badge" id="dockColorVal">#00D4FF</span></div>
+                    <div class="field-head"><label>Color</label><span class="value-badge" id="dockColorVal">#00D4FF</span></div>
                     <input type="color" id="dockColor" value="#00d4ff" class="color-input" />
                   </div>
                   <div class="field" id="dockGradientField">
-                    <div class="field-head"><label>Verlauf (LED 1 → LED 16)</label></div>
+                    <div class="field-head"><label>Gradient (LED 1 → LED 16)</label></div>
                     <div class="color-row">
                       <div class="color-col"><small>Start</small><input type="color" id="dockColor1" value="#00d4ff" class="color-input" /></div>
-                      <div class="color-col"><small>Ende</small><input type="color" id="dockColor2" value="#ff0055" class="color-input" /></div>
+                      <div class="color-col"><small>End</small><input type="color" id="dockColor2" value="#ff0055" class="color-input" /></div>
                     </div>
                   </div>
                   <div class="action-row">
-                    <button class="btn btn-primary" id="dockApplyBtn">Übernehmen</button>
+                    <button class="btn btn-primary" id="dockApplyBtn">Apply</button>
                   </div>
                 </div>
-                <p class="hint">Änderungen werden direkt per HID ans Dock gesendet (Telink_Base-Protokoll aus dem offiziellen Rapoo-A-HUB-Treiber). Wirkt nur bei angeschlossenem P5 PLUS / P6 PLUS.</p>
+                <p class="hint">Changes are sent directly to the dock via HID (Telink_Base protocol from the official Rapoo A-HUB driver). Works only with a connected P5 PLUS / P6 PLUS.</p>
               </div>
             </div>
           </section>
@@ -374,15 +374,15 @@
           <!-- PROFILES -->
           <section class="view" id="view-profiles">
             <div class="panel wide">
-              <div class="panel-header"><h3>Profile</h3><span class="panel-badge">8 SLOTS</span></div>
+              <div class="panel-header"><h3>Profiles</h3><span class="panel-badge">8 SLOTS</span></div>
               <div class="panel-body">
                 <div class="profile-grid" id="profileGrid"></div>
                 <div class="field" style="margin-top:24px">
-                  <div class="field-head"><label>Aktives Profil (Gerät)</label><span class="value-badge" id="activeProfileValue">—</span></div>
-                  <p class="hint">Klick auf eine Profil-Karte aktiviert das Profil am Gerät (inkl. Read-Back). ✎ zum Umbenennen (max. 12 Zeichen).</p>
+                  <div class="field-head"><label>Active Profile (device)</label><span class="value-badge" id="activeProfileValue">—</span></div>
+                  <p class="hint">Clicking a profile card activates the profile on the device (incl. read-back). ✎ to rename (max. 12 characters).</p>
                 </div>
                 <div class="field" style="margin-top:24px">
-                  <div class="field-head"><label>Auto-Switch (Vordergrund-Prozess → Profil)</label></div>
+                  <div class="field-head"><label>Auto-Switch (foreground process → profile)</label></div>
                   <div id="autoSwitchPanel"></div>
                 </div>
               </div>
@@ -392,13 +392,13 @@
           <!-- ADVANCED -->
           <section class="view" id="view-advanced">
             <div class="panel wide">
-              <div class="panel-header"><h3>EEPROM Backup & Restore</h3><span class="panel-badge">VORSICHT</span></div>
+              <div class="panel-header"><h3>EEPROM Backup &amp; Restore</h3><span class="panel-badge">CAUTION</span></div>
               <div class="panel-body">
-                <p class="hint">Lies vor jedem Schreibvorgang ein komplettes Backup aus. Ein Restore überschreibt alle Profile.</p>
+                <p class="hint">Read a complete backup before every write operation. A restore overwrites all profiles.</p>
                 <div class="action-row">
-                  <button class="btn btn-ghost" id="backupBtn">EEPROM Backup erstellen</button>
+                  <button class="btn btn-ghost" id="backupBtn">Create EEPROM backup</button>
                   <button class="btn btn-ghost" id="downloadBtn" disabled>Download .bin</button>
-                  <button class="btn btn-ghost" id="restoreBtn" disabled>Restore (datei wählen)</button>
+                  <button class="btn btn-ghost" id="restoreBtn" disabled>Restore (choose file)</button>
                   <input type="file" id="restoreFile" accept=".bin" hidden />
                 </div>
                 <div id="backupInfo" class="backup-info"></div>
@@ -409,10 +409,10 @@
               <div class="panel-body">
                 <div class="raw-controls">
                   <input type="text" id="rawAddr" value="0x0880" placeholder="0x0880" />
-                  <select id="rawLen"><option value="4">4 Bytes</option><option value="8">8 Bytes</option><option value="16">16 Bytes</option><option value="24">24 Bytes</option></select>
-                  <button class="btn btn-ghost" id="rawReadBtn">Lesen</button>
+                  <select id="rawLen"><option value="4">4 bytes</option><option value="8">8 bytes</option><option value="16">16 bytes</option><option value="24">24 bytes</option></select>
+                  <button class="btn btn-ghost" id="rawReadBtn">Read</button>
                 </div>
-                <div class="raw-output" id="rawOutput">// Adresse eingeben und „Lesen" klicken</div>
+                <div class="raw-output" id="rawOutput">// Enter an address and click "Read"</div>
               </div>
             </div>
           </section>
@@ -423,7 +423,7 @@
         <!-- Loading overlay -->
         <div class="loading-overlay" id="loading">
           <div class="spinner"></div>
-          <span id="loadingText">Lade Einstellungen…</span>
+          <span id="loadingText">Loading settings…</span>
         </div>
       </main>
     </div>

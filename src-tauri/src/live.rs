@@ -19,9 +19,9 @@ pub struct Shared {
     /// Auto-switch configuration (read by the auto-switch thread).
     pub auto_config: Arc<Mutex<AutoSwitchConfig>>,
     pub running: Arc<AtomicBool>,
-    /// Wird bei jedem spawn_live erhöht. Threads mit alter Generation
-    /// beenden sich dadurch sauber, auch wenn running sofort wieder auf
-    /// true gesetzt wird (Verbinden -> Trennen -> Verbinden).
+    /// Incremented on every spawn_live. Threads with an old generation
+    /// shut down cleanly as a result, even if running is immediately set
+    /// back to true (connect -> disconnect -> connect).
     pub generation: Arc<AtomicU64>,
 }
 
@@ -36,8 +36,8 @@ pub struct AutoSwitchMapping {
     pub profile: u8,
 }
 
-/// Standard: nur bei gemappten Programmen wechseln (andere Programme lösen
-/// keinen Wechsel auf das Standard-Profil aus).
+/// Default: only switch for mapped programs (other programs do not trigger
+/// a switch to the default profile).
 fn default_only_on_match() -> bool {
     true
 }
@@ -48,12 +48,12 @@ pub struct AutoSwitchConfig {
     pub enabled: bool,
     #[serde(default)]
     pub default_profile: u8,
-    /// true: nur wechseln, wenn ein gemappter Prozess im Vordergrund ist.
+    /// true: only switch when a mapped process is in the foreground.
     #[serde(default = "default_only_on_match")]
     pub only_on_match: bool,
-    /// true: zurück zum Standard-Profil, wenn das gemappte Programm nicht
-    /// mehr im Vordergrund ist (Spiel beendet) und das Auto-Switch-Profil
-    /// noch aktiv ist.
+    /// true: return to the default profile when the mapped program is no
+    /// longer in the foreground (game exited) and the auto-switch profile
+    /// is still active.
     #[serde(default)]
     pub restore_on_exit: bool,
     #[serde(default)]
@@ -87,22 +87,22 @@ pub fn load_config() -> AutoSwitchConfig {
 pub fn save_config(cfg: &AutoSwitchConfig) -> Result<(), String> {
     let path = config_path();
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("Verzeichnis fehlt: {}", e))?;
+        std::fs::create_dir_all(dir).map_err(|e| format!("Directory missing: {}", e))?;
     }
     let json = serde_json::to_string_pretty(cfg).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| format!("Config-Schreiben fehlgeschlagen: {}", e))
+    std::fs::write(&path, json).map_err(|e| format!("Config write failed: {}", e))
 }
 
 pub fn validate_config(cfg: &AutoSwitchConfig) -> Result<(), String> {
     if cfg.default_profile > 7 {
-        return Err("Standard-Profil muss 0-7 sein".into());
+        return Err("Default profile must be 0-7".into());
     }
     for m in &cfg.mappings {
         if m.profile > 7 {
-            return Err("Profil muss 0-7 sein".into());
+            return Err("Profile must be 0-7".into());
         }
         if m.process.trim().is_empty() {
-            return Err("Prozessname darf nicht leer sein".into());
+            return Err("Process name must not be empty".into());
         }
     }
     Ok(())
@@ -128,7 +128,7 @@ mod fg {
             buf: *mut u16,
             len: *mut u32,
         ) -> i32;
-        fn CloseHandle(h: *mut c_void) -> i32;
+        fn CloseHandle(h: *mut c_void) -> *mut c_void;
     }
 
     pub fn foreground_exe() -> Option<String> {
@@ -221,9 +221,9 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
             }
             None => {
                 misses += 1;
-                // Nach ~13 s ohne Reports: Schlafmodus (Gerät in Windows
-                // noch enumeriert — Verbindung halten!) von echter Trennung
-                // (Receiver entfernt / Maus aus) unterscheiden.
+                // After ~13 s without reports: distinguish sleep mode
+                // (device still enumerated in Windows — keep the connection!)
+                // from a real disconnect (receiver removed / mouse off).
                 if misses >= 12 {
                     let enumerated = crate::hid::device_enumerated();
                     if !lost_sent && !enumerated {
@@ -231,10 +231,10 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                         *shared.last_status.lock().unwrap() = None;
                         let _ = app.emit("device-lost", ());
                     }
-                    // Auto-Heilung: Gerät enumeriert, aber Reports kommen
-                    // seit geraumer Zeit nicht (z. B. alter Handle tot nach
-                    // Re-Plug) → neu öffnen. Nach device-lost zügig
-                    // (~alle 5 s), im Schlaf gedrosselt (~alle 60 s).
+                    // Auto-heal: device enumerated, but no reports for a
+                    // while (e.g. stale handle dead after re-plug) → reopen.
+                    // Promptly after device-lost (~every 5 s), throttled in
+                    // sleep (~every 60 s).
                     let every = if lost_sent { 5 } else { 60 };
                     if enumerated && misses % every == 0 {
                         if let Ok(dev) = RapooDevice::open() {
@@ -243,10 +243,10 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                         }
                     }
                 }
-                // IMMER pausieren: Liefert read_status sofort einen Fehler
-                // (Gerät schläft, Receiver entfernt, Handle ungültig), würde
-                // die Schleife ohne Pause einen Kern zu 100 % auslasten.
-                // Nach "device-lost" wird langsamer abgetaktet (1 s).
+                // ALWAYS pause: if read_status returns an error immediately
+                // (device asleep, receiver removed, invalid handle), the loop
+                // would saturate a core at 100 % without a pause.
+                // Throttles down (1 s) after "device-lost".
                 let pause_ms = if lost_sent { 1000 } else { 250 };
                 std::thread::sleep(Duration::from_millis(pause_ms));
             }
@@ -260,12 +260,12 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
 fn autoswitch_loop(app: AppHandle, shared: Shared, gen: u64) {
     let mut pending: Option<u8> = None;
     let mut pending_count = 0u32;
-    // Fehlversuchs-Zählung: emit "autoswitch-failed" nach 3 hintereinander
-    // fehlgeschlagenen Switches an dasselbe Ziel (einmalig pro Ziel).
+    // Failure counter: emit "autoswitch-failed" after 3 consecutive failed
+    // switches to the same target (once per target).
     let mut fails: u32 = 0;
     let mut fail_target: Option<u8> = None;
     let mut fail_reported = false;
-    // Zuletzt per Auto-Switch aktiviertes Profil (für restore_on_exit).
+    // Last profile activated via auto-switch (for restore_on_exit).
     let mut last_auto: Option<u8> = None;
 
     while shared.running.load(Ordering::SeqCst) && shared.generation.load(Ordering::SeqCst) == gen {
@@ -300,12 +300,12 @@ fn autoswitch_loop(app: AppHandle, shared: Shared, gen: u64) {
             .find(|m| m.process.to_lowercase() == exe || m.process.to_lowercase() == exe.trim_end_matches(".exe"))
             .map(|m| m.profile);
 
-        // Ziel-Auflösung:
-        // - Gemapptes Programm im Vordergrund -> dessen Profil.
-        // - Sonst (kein Treffer): nur zu Standard wechseln, wenn
-        //   only_on_match AUS ist, oder (restore_on_exit) der letzte
-        //   Auto-Switch noch aktiv ist — Spiel beendet -> zurück zum
-        //   Standard-Profil. Nur-bei-Treffer-Modus: nichts tun.
+        // Target resolution:
+        // - Mapped program in the foreground -> its profile.
+        // - Otherwise (no match): only switch to the default if
+        //   only_on_match is OFF, or (restore_on_exit) the last auto-switch
+        //   is still active — game exited -> back to the default profile.
+        //   Only-on-match mode: do nothing.
         let target = match mapped {
             Some(p) => Some(p),
             None if cfg.restore_on_exit && last_auto == Some(current) => Some(cfg.default_profile),
@@ -359,7 +359,7 @@ fn autoswitch_loop(app: AppHandle, shared: Shared, gen: u64) {
             pending_count = 0;
             fails = 0;
             fail_reported = false;
-            // Gemapptes Profil merken; Restore-Switches (mapped=None) leeren es.
+            // Remember the mapped profile; restore switches (mapped=None) clear it.
             last_auto = mapped;
         } else {
             pending = None;
@@ -372,7 +372,7 @@ fn autoswitch_loop(app: AppHandle, shared: Shared, gen: u64) {
                         "autoswitch-failed",
                         serde_json::json!({
                             "profile": target,
-                            "reason": "Profil-Wechsel nicht bestätigt (Gerät evtl. im Schlafmodus)",
+                            "reason": "Profile switch not confirmed (device may be in sleep mode)",
                         }),
                     );
                 }
