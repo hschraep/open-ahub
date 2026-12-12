@@ -385,6 +385,82 @@ async function restore(data) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// RGB-Ladedock (P5 PLUS / P6 PLUS) — Telink_Base-Protokoll, Spiegel zu
+// src-tauri/src/dock.rs. Output-Report 0xBA [opcode, args...]; Antwort =
+// Feature-Report 0x08 (WebHID ohne Report-ID → [ACK, payload...], ACK 2 = Busy).
+// ---------------------------------------------------------------------------
+const DOCK_PIDS = [0x4827, 0x4825];
+const DOCK_REPORT_OUT = 0xba;
+const DOCK_REPORT_FEAT = 0x08;
+const DOCK_OK = 0x01;
+const DOCK_BUSY = 0x02;
+
+let dockDevice = null;
+
+async function ensureDockOpen() {
+  if (dockDevice?.opened) return;
+  let devices = await navigator.hid.getDevices();
+  devices = devices.filter((d) => d.vendorId === VID && DOCK_PIDS.includes(d.productId));
+  if (!devices.length) {
+    devices = await navigator.hid.requestDevice({
+      filters: DOCK_PIDS.map((pid) => ({ vendorId: VID, productId: pid })),
+    });
+  }
+  if (!devices.length) throw new Error("Kein Rapoo RGB-Ladedock gefunden (P5 PLUS/P6 PLUS)");
+  dockDevice = devices[0];
+  await dockDevice.open();
+}
+
+async function dockCommand(op, args = []) {
+  await ensureDockOpen();
+  await dockDevice.sendReport(DOCK_REPORT_OUT, new Uint8Array([op, ...args]));
+  for (let i = 0; i < 30; i++) {
+    const view = await dockDevice.receiveFeatureReport(DOCK_REPORT_FEAT);
+    const buf = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+    if (buf.length < 2) { await sleep(10); continue; }
+    if (buf[0] === DOCK_OK) return Array.from(buf.slice(1));
+    if (buf[0] === DOCK_BUSY) { await sleep(15); continue; }
+    await sleep(5);
+  }
+  throw new Error("Dock ACK timeout");
+}
+
+async function dockStatus() {
+  await ensureDockOpen();
+  const fw = await dockCommand(0xa1);
+  const firmware = fw.length >= 5
+    ? `${fw[4]}.${fw[3]}.${fw[2]}.${fw[1]}`
+    : fw.map((b) => b.toString(16).padStart(2, "0")).join(" ");
+  const cur = await dockCommand(0xc3);
+  if (cur.length < 3) throw new Error("Dock-Antwort 0xC3 zu kurz");
+  const mode = cur[1];
+  const light_on = cur[3] === 1;
+  let brightness = 0, speed = 0, r = 0, g = 0, b = 0, r2 = 0, g2 = 0, b2 = 0;
+  if (mode === 6) {
+    const g0 = await dockCommand(0xc5, [6, 0]);
+    const g15 = await dockCommand(0xc5, [6, 15]);
+    if (g0.length < 5 || g15.length < 3) throw new Error("Dock-Antwort 0xC5 zu kurz");
+    brightness = g0[4]; r = g0[1]; g = g0[2]; b = g0[3];
+    r2 = g15[1]; g2 = g15[2]; b2 = g15[3];
+  } else {
+    const p = await dockCommand(0xc1, [mode]);
+    if (p.length < 6) throw new Error("Dock-Antwort 0xC1 zu kurz");
+    brightness = p[2]; speed = p[3]; r = p[4]; g = p[5]; b = p[6];
+  }
+  const pid = dockDevice.productId;
+  return {
+    connected: true,
+    pid: "0x" + pid.toString(16).toUpperCase().padStart(4, "0"),
+    model: pid === 0x4827 ? "P5 PLUS" : "P6 PLUS",
+    firmware, light_on, mode, brightness, speed, r, g, b, r2, g2, b2,
+  };
+}
+
+function dockValidateMode(mode) {
+  if (mode < 1 || mode > 6) throw new Error(`Ungültiger Effekt-Modus ${mode} (erlaubt 1-6)`);
+}
+
 export async function invoke(cmd, args = {}) {
   switch (cmd) {
     case "connect_device":
@@ -417,6 +493,23 @@ export async function invoke(cmd, args = {}) {
     case "set_current_profile": return setCurrentProfile(args.profile);
     case "autoswitch_get_config": throw new Error("Auto-Switch ist nur im Desktop-Modus verfügbar");
     case "autoswitch_set_config": throw new Error("Auto-Switch ist nur im Desktop-Modus verfügbar");
+    case "dock_status": return dockStatus();
+    case "dock_apply_effect": {
+      dockValidateMode(args.mode);
+      await dockCommand(0xc0, [args.mode, args.brightness, args.speed, args.r, args.g, args.b]);
+      await dockCommand(0xc2, [args.mode]);
+      return null;
+    }
+    case "dock_set_power":
+      await dockCommand(0xd0, [args.on ? 1 : 0]);
+      return null;
+    case "dock_set_gradient": {
+      dockValidateMode(args.mode);
+      await dockCommand(0xc4, [args.mode, 0, args.r1, args.g1, args.b1, args.brightness]);
+      await dockCommand(0xc4, [args.mode, 15, args.r2, args.g2, args.b2, args.brightness]);
+      await dockCommand(0xc2, [args.mode]);
+      return null;
+    }
     default: throw new Error(`Unbekannter Command: ${cmd}`);
   }
 }

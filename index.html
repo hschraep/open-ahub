@@ -314,16 +314,59 @@
             </div>
           </section>
 
-          <!-- RGB -->
+          <!-- RGB (nur Ladedock P5 PLUS / P6 PLUS — Maus & normales P5 haben kein RGB) -->
           <section class="view" id="view-rgb">
             <div class="panel wide">
-              <div class="panel-header"><h3>RGB Lighting</h3><span class="panel-badge">COMING SOON</span></div>
+              <div class="panel-header"><h3>RGB-Ladedock</h3><span class="panel-badge" id="dockBadge">NICHT GEFUNDEN</span></div>
               <div class="panel-body">
-                <div class="empty-state">
+                <div class="empty-state" id="dockEmpty">
                   <div class="empty-icon"><svg viewBox="0 0 24 24" width="48" height="48"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg></div>
-                  <h3>Lighting-Control</h3>
-                  <p>RGB-Modi und Farben werden ausgelesen, sobald die Adressen für Gen 2 verifiziert sind.<br/>Die VT3 Gen-2 hat Zonen-Beleuchtung am Scrollrad und Logo.</p>
+                  <h3>Kein RGB-Ladedock gefunden</h3>
+                  <p>Diese Seite steuert das <strong>Rapoo P5 PLUS</strong> bzw. <strong>P6 PLUS</strong> Ladedock (USB, VID 24AE · PID 4827/4825).<br/>
+                  Die VT3 Maus selbst hat <strong>kein RGB</strong>; das <strong>normale P5</strong> hat keine USB-Steuerung (nur Button am Dock).<br/>
+                  P5 PLUS / P6 PLUS per USB anschließen und „Dock suchen" klicken.</p>
+                  <div class="action-row">
+                    <button class="btn btn-primary" id="dockRefreshBtn">Dock suchen</button>
+                  </div>
                 </div>
+                <div id="dockControls" hidden>
+                  <div class="field">
+                    <div class="field-head"><label>Gerät</label></div>
+                    <div class="info-row"><span>Modell / PID</span><strong id="dockModel">—</strong></div>
+                    <div class="info-row"><span>Firmware</span><strong id="dockFw">—</strong></div>
+                    <div class="toggle-row">
+                      <label>Licht an / aus</label>
+                      <button class="toggle" id="dockPowerToggle" data-on="false" aria-label="Ladedock-Licht an oder aus"><span></span></button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <div class="field-head"><label>Lichteffekt</label><span class="value-badge" id="dockModeName">—</span></div>
+                    <div class="preset-grid" id="dockEffects"></div>
+                  </div>
+                  <div class="field" id="dockBrightnessField">
+                    <div class="field-head"><label>Helligkeit</label><span class="value-badge" id="dockBrightVal">80 %</span></div>
+                    <input type="range" id="dockBrightness" min="1" max="100" value="80" class="slider" />
+                  </div>
+                  <div class="field" id="dockSpeedField">
+                    <div class="field-head"><label>Geschwindigkeit</label><span class="value-badge" id="dockSpeedVal">50 %</span></div>
+                    <input type="range" id="dockSpeed" min="1" max="100" value="50" class="slider" />
+                  </div>
+                  <div class="field" id="dockColorField">
+                    <div class="field-head"><label>Farbe</label><span class="value-badge" id="dockColorVal">#00D4FF</span></div>
+                    <input type="color" id="dockColor" value="#00d4ff" class="color-input" />
+                  </div>
+                  <div class="field" id="dockGradientField">
+                    <div class="field-head"><label>Verlauf (LED 1 → LED 16)</label></div>
+                    <div class="color-row">
+                      <div class="color-col"><small>Start</small><input type="color" id="dockColor1" value="#00d4ff" class="color-input" /></div>
+                      <div class="color-col"><small>Ende</small><input type="color" id="dockColor2" value="#ff0055" class="color-input" /></div>
+                    </div>
+                  </div>
+                  <div class="action-row">
+                    <button class="btn btn-primary" id="dockApplyBtn">Übernehmen</button>
+                  </div>
+                </div>
+                <p class="hint">Änderungen werden direkt per HID ans Dock gesendet (Telink_Base-Protokoll aus dem offiziellen Rapoo-A-HUB-Treiber). Wirkt nur bei angeschlossenem P5 PLUS / P6 PLUS.</p>
               </div>
             </div>
           </section>

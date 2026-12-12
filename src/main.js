@@ -48,7 +48,7 @@ const titles = {
   performance: ["Performance", "Polling, Sensor & Wireless-Tuning"],
   dpi: ["DPI Stufen", "7-stufige DPI-Konfiguration"],
   buttons: ["Tasten", "Button-Mapping & Belegung"],
-  rgb: ["RGB Licht", "Beleuchtung konfigurieren"],
+  rgb: ["RGB Licht", "Ladedock P5 PLUS / P6 PLUS"],
   profiles: ["Profile", "Profilverwaltung & Auto-Switch"],
   advanced: ["Advanced", "EEPROM, Backup & Debug"],
 };
@@ -63,6 +63,7 @@ $$(".nav-item").forEach((btn) => {
     $("#viewTitle").textContent = titles[currentView][0];
     $("#viewSubtitle").textContent = titles[currentView][1];
     if (currentView === "dpi") drawDpiChart();
+    if (currentView === "rgb") refreshDock(false);
   });
 });
 
@@ -1244,6 +1245,201 @@ onAutoSwitchFailed((p) => {
     "error"
   );
 });
+
+// ---------- RGB-Ladedock (P5 PLUS / P6 PLUS) ----------
+// Die VT3-Maus selbst hat kein RGB und das normale P5 keine USB-Steuerung —
+// diese Seite ist ausschließlich für das P5 PLUS / P6 PLUS Ladedock da
+// (Telink_Base-Protokoll; Commands dock_* in main.rs bzw. hid-web.js).
+const DOCK_EFFECTS = [
+  { id: 1, name: "Spektrum-Zyklus", desc: "Regenbogen durchläuft die LEDs", fields: ["brightness", "speed"] },
+  { id: 2, name: "Zauberfarbe", desc: "Wechselt automatisch die Farbe", fields: ["brightness"] },
+  { id: 3, name: "Sternchen", desc: "Funkelnde Lichtpunkte", fields: ["brightness", "speed", "color"] },
+  { id: 4, name: "Einfarbig-Atmen", desc: "Gewählte Farbe atmet", fields: ["brightness", "speed", "color"] },
+  { id: 5, name: "Einfarbig-Konstant", desc: "Feste Farbe, ohne Animation", fields: ["brightness", "color"] },
+  { id: 6, name: "Verlauf", desc: "Zwei Farben über LED 1–16", fields: ["brightness", "gradient"] },
+];
+
+let dockStatus = null;
+let dockBusy = false;
+const dockUi = { mode: 1, brightness: 80, speed: 50, color: "#00d4ff", color1: "#00d4ff", color2: "#ff0055" };
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function rgbToHex(r, g, b) {
+  return "#" + [r, g, b].map((v) => Number(v).toString(16).padStart(2, "0")).join("");
+}
+
+// Web-Modus: Dock nur ansprechen, wenn der Zugriff schon freigegeben wurde —
+// kein requestDevice-Prompt beim reinen View-Wechsel.
+async function webDockGranted() {
+  try {
+    const ds = await navigator.hid.getDevices();
+    return ds.some((d) => d.vendorId === 0x24ae && (d.productId === 0x4827 || d.productId === 0x4825));
+  } catch (_) {
+    return false;
+  }
+}
+
+// ask=true: Fehler als Toast zeigen (manuelles „Dock suchen").
+async function refreshDock(ask = false) {
+  if (!isTauri && !(ask || (await webDockGranted()))) {
+    renderDockNotFound();
+    return;
+  }
+  try {
+    dockStatus = await invoke("dock_status");
+    renderDock();
+  } catch (e) {
+    dockStatus = null;
+    renderDockNotFound();
+    if (ask) toast(`Dock nicht gefunden: ${e.message || e}`, "error");
+  }
+}
+
+function renderDockNotFound() {
+  $("#dockBadge").textContent = "NICHT GEFUNDEN";
+  $("#dockEmpty").hidden = false;
+  $("#dockControls").hidden = true;
+}
+
+function renderDock() {
+  const s = dockStatus;
+  if (!s) return renderDockNotFound();
+  $("#dockBadge").textContent = `${s.model} · ${s.pid}`;
+  $("#dockEmpty").hidden = true;
+  $("#dockControls").hidden = false;
+  $("#dockModel").textContent = `${s.model} · ${s.pid}`;
+  $("#dockFw").textContent = s.firmware;
+  setToggle("#dockPowerToggle", s.light_on);
+  // Gerätezustand in die UI-Werte übernehmen.
+  dockUi.mode = s.mode >= 1 && s.mode <= 6 ? s.mode : 1;
+  dockUi.brightness = s.brightness >= 1 && s.brightness <= 100 ? s.brightness : 80;
+  dockUi.speed = s.speed >= 1 && s.speed <= 100 ? s.speed : 50;
+  dockUi.color = rgbToHex(s.r, s.g, s.b);
+  dockUi.color1 = dockUi.color;
+  dockUi.color2 = rgbToHex(s.r2, s.g2, s.b2);
+  syncDockInputs();
+  renderDockEffects();
+}
+
+function syncDockInputs() {
+  $("#dockBrightness").value = String(dockUi.brightness);
+  $("#dockBrightVal").textContent = `${dockUi.brightness} %`;
+  $("#dockSpeed").value = String(dockUi.speed);
+  $("#dockSpeedVal").textContent = `${dockUi.speed} %`;
+  $("#dockColor").value = dockUi.color;
+  $("#dockColorVal").textContent = dockUi.color.toUpperCase();
+  $("#dockColor1").value = dockUi.color1;
+  $("#dockColor2").value = dockUi.color2;
+}
+
+function renderDockEffects() {
+  const grid = $("#dockEffects");
+  grid.innerHTML = "";
+  DOCK_EFFECTS.forEach((ef) => {
+    const btn = document.createElement("button");
+    btn.className = "preset-btn";
+    btn.textContent = ef.name;
+    btn.title = ef.desc;
+    btn.classList.toggle("active", ef.id === dockUi.mode);
+    btn.addEventListener("click", () => {
+      if (dockBusy || !dockStatus || dockUi.mode === ef.id) return;
+      dockUi.mode = ef.id;
+      $$("#dockEffects .preset-btn").forEach((b, i) =>
+        b.classList.toggle("active", DOCK_EFFECTS[i].id === dockUi.mode)
+      );
+      updateDockFieldVisibility();
+      applyDock();
+    });
+    grid.appendChild(btn);
+  });
+  updateDockFieldVisibility();
+}
+
+function updateDockFieldVisibility() {
+  const ef = DOCK_EFFECTS.find((e) => e.id === dockUi.mode);
+  const has = (f) => !!ef && ef.fields.includes(f);
+  $("#dockSpeedField").hidden = !has("speed");
+  $("#dockColorField").hidden = !has("color");
+  $("#dockGradientField").hidden = !has("gradient");
+  $("#dockModeName").textContent = ef ? ef.name : "—";
+}
+
+async function applyDock() {
+  if (!dockStatus || dockBusy) return;
+  dockBusy = true;
+  const ef = DOCK_EFFECTS.find((e) => e.id === dockUi.mode);
+  try {
+    if (ef && ef.fields.includes("gradient")) {
+      const c1 = hexToRgb(dockUi.color1);
+      const c2 = hexToRgb(dockUi.color2);
+      await invoke("dock_set_gradient", {
+        mode: dockUi.mode, brightness: dockUi.brightness,
+        r1: c1.r, g1: c1.g, b1: c1.b, r2: c2.r, g2: c2.g, b2: c2.b,
+      });
+    } else {
+      const c = hexToRgb(dockUi.color);
+      await invoke("dock_apply_effect", {
+        mode: dockUi.mode, brightness: dockUi.brightness,
+        speed: dockUi.speed, r: c.r, g: c.g, b: c.b,
+      });
+    }
+    await refreshDock(false);
+  } catch (e) {
+    toast(`Dock-Steuerung fehlgeschlagen: ${e.message || e}`, "error");
+  } finally {
+    dockBusy = false;
+  }
+}
+
+$("#dockRefreshBtn").addEventListener("click", () => refreshDock(true));
+
+$("#dockPowerToggle").addEventListener("click", async () => {
+  if (!dockStatus || dockBusy) return;
+  dockBusy = true;
+  const next = $("#dockPowerToggle").dataset.on !== "true";
+  setToggle("#dockPowerToggle", next);
+  try {
+    await invoke("dock_set_power", { on: next });
+    await refreshDock(false);
+  } catch (e) {
+    toast(`Licht schalten fehlgeschlagen: ${e.message || e}`, "error");
+    setToggle("#dockPowerToggle", !next);
+  } finally {
+    dockBusy = false;
+  }
+});
+
+$("#dockBrightness").addEventListener("input", (e) => {
+  dockUi.brightness = Number(e.target.value);
+  $("#dockBrightVal").textContent = `${dockUi.brightness} %`;
+});
+$("#dockBrightness").addEventListener("change", applyDock);
+
+$("#dockSpeed").addEventListener("input", (e) => {
+  dockUi.speed = Number(e.target.value);
+  $("#dockSpeedVal").textContent = `${dockUi.speed} %`;
+});
+$("#dockSpeed").addEventListener("change", applyDock);
+
+$("#dockColor").addEventListener("input", (e) => {
+  dockUi.color = e.target.value;
+  $("#dockColorVal").textContent = dockUi.color.toUpperCase();
+});
+$("#dockColor").addEventListener("change", applyDock);
+
+$("#dockColor1").addEventListener("change", (e) => {
+  dockUi.color1 = e.target.value;
+  applyDock();
+});
+$("#dockColor2").addEventListener("change", (e) => {
+  dockUi.color2 = e.target.value;
+  applyDock();
+});
+
+$("#dockApplyBtn").addEventListener("click", applyDock);
 
 // ---------- Demo Mode ----------
 $("#demoBtn").addEventListener("click", () => {

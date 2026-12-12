@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod dock;
 mod hid;
 mod live;
 mod settings;
@@ -708,6 +709,41 @@ fn autostart_set(app: AppHandle, enabled: bool) -> Result<bool, String> {
     Ok(enabled)
 }
 
+// ---------------------------------------------------------------------------
+// RGB-Ladedock (P5 PLUS / P6 PLUS) — Telink_Base-Protokoll, siehe dock.rs.
+// Commands sind bewusst schlank (nur Writes); das Frontend ruft nach jeder
+// Aktion dock_status auf, um den echten Gerätezustand zu zeigen.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn dock_status() -> Result<dock::DockStatus, String> {
+    dock::get_status()
+}
+
+#[tauri::command]
+fn dock_apply_effect(mode: u8, brightness: u8, speed: u8, r: u8, g: u8, b: u8) -> Result<(), String> {
+    dock::apply_effect(mode, brightness, speed, r, g, b)
+}
+
+#[tauri::command]
+fn dock_set_power(on: bool) -> Result<(), String> {
+    dock::set_power(on)
+}
+
+#[tauri::command]
+fn dock_set_gradient(
+    mode: u8,
+    brightness: u8,
+    r1: u8,
+    g1: u8,
+    b1: u8,
+    r2: u8,
+    g2: u8,
+    b2: u8,
+) -> Result<(), String> {
+    dock::set_gradient(mode, brightness, (r1, g1, b1), (r2, g2, b2))
+}
+
 /// Fenster zeigen und fokussieren (Tray-Klick, Tray-Menü, Single-Instance).
 fn show_main_window(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
@@ -826,6 +862,10 @@ fn main() {
             steam_scan,
             autostart_get,
             autostart_set,
+            dock_status,
+            dock_apply_effect,
+            dock_set_power,
+            dock_set_gradient,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
