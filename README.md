@@ -6,6 +6,8 @@ Native Desktop-Konfigurator für die **Rapoo VT3 Gen-2 (True 8K Wireless)** Maus
 
 GPL-3.0-only — siehe [LICENSE](LICENSE). Jeder darf die App nutzen, modifyieren und weitergeben; wer abgeleitete Versionen veröffentlicht, muss den Quellcode unter derselben Lizenz offenlegen.
 
+Copyright (c) 2026 zizyfuzz
+
 ## Unterstützte Hardware
 
 | Gerät | VID:PID | Unterstützung |
