@@ -2,6 +2,14 @@
 
 Native desktop configurator for the **Rapoo VT3 Gen-2 (True 8K Wireless)** mouse and the **Rapoo P5 PLUS / P6 PLUS RGB charging dock** — without official drivers, directly over HID (A-HUB protocol). Runs as a Windows desktop app (Tauri 2 + Rust) or entirely in the browser (WebHID).
 
+## Screenshots
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+![DPI stages editor](docs/screenshots/dpi-stages.png)
+
+![RGB charging dock](docs/screenshots/rgb-light.png)
+
 ## License
 
 GPL-3.0-only — see [LICENSE](LICENSE). Anyone may use, modify and distribute the app; anyone publishing derivative versions must release the source code under the same license.
