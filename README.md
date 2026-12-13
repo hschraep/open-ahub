@@ -79,9 +79,9 @@ npm run tauri build
 
 | Artifact | Path |
 |---|---|
-| Portable EXE | `src-tauri/target/release/rapoo-vt3-gen2-hub.exe` |
-| MSI installer | `src-tauri/target/release/bundle/msi/VT3 Gen2 Hub_0.1.0_x64_en-US.msi` |
-| NSIS setup | `src-tauri/target/release/bundle/nsis/VT3 Gen2 Hub_0.1.0_x64-setup.exe` |
+| Portable EXE | `src-tauri/target/release/open-ahub.exe` |
+| MSI installer | `src-tauri/target/release/bundle/msi/open-ahub_0.1.0_x64_en-US.msi` |
+| NSIS setup | `src-tauri/target/release/bundle/nsis/open-ahub_0.1.0_x64-setup.exe` |
 
 Tips:
 

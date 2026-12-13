@@ -1,7 +1,7 @@
 [package]
-name = "rapoo-vt3-gen2-hub"
+name = "open-ahub"
 version = "0.1.0"
-description = "Native configurator for Rapoo VT3 Gen-2"
+description = "Native configurator for VT3 Gen-2 mice"
 license = "GPL-3.0-only"
 edition = "2021"
 

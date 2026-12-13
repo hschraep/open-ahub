@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "VT3 Gen2 Hub",
+  "productName": "open-ahub",
   "version": "0.1.0",
-  "identifier": "dev.rapoo.vt3gen2hub",
+  "identifier": "dev.open-ahub",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -30,9 +30,9 @@
     "active": true,
     "targets": ["msi", "nsis"],
     "icon": ["icons/icon.ico", "icons/icon.png"],
-    "copyright": "VT3 Gen2 Hub",
+    "copyright": "open-ahub",
     "category": "Utility",
-    "shortDescription": "Configurator for Rapoo VT3 Gen-2",
-    "longDescription": "Native desktop configurator for Rapoo VT3 Gen-2 gaming mouse via A-HUB HID protocol."
+    "shortDescription": "Configurator for VT3 Gen-2 mice",
+    "longDescription": "Native desktop configurator for VT3 Gen-2 gaming mouse via A-HUB HID protocol."
   }
 }
