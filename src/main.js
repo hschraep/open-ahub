@@ -20,6 +20,7 @@ let backupData = null;
 let profileNames = [];
 let autoCfg = null;
 let keyData = [];
+let macroNames = [];
 let lastStatus = null;
 let settingsLoading = false;
 
@@ -96,6 +97,7 @@ async function afterConnect() {
   await loadButtonMapping();
   await loadProfileNames();
   await loadAutoSwitch();
+  refreshBatteryHistory();
 }
 
 function updateConnectionUI() {
@@ -127,6 +129,50 @@ $("#connectBtn").addEventListener("click", async () => {
     await connect();
   }
 });
+
+// ---------- Battery runtime history (forward tracking) ----------
+// The mouse does not report its last-charge time — the backend (battery.rs)
+// logs since the first status report it ever saw: tracking start, when the
+// level last changed, and accumulated awake time. Refresh on connect and
+// every 60 s.
+function fmtBatteryDateTime(ts) {
+  if (!ts) return "—";
+  return new Date(ts * 1000).toLocaleString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function fmtBatteryDuration(secs) {
+  if (secs == null) return "—";
+  const d = Math.floor(secs / 86400);
+  const h = Math.floor((secs % 86400) / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  if (d > 0) return `${d} d ${h} h`;
+  if (h > 0) return `${h} h ${m} min`;
+  return `${m} min`;
+}
+
+async function refreshBatteryHistory() {
+  if (!isTauri) return; // WebHID mode: no backend tracker.
+  try {
+    const h = await invoke("battery_history");
+    $("#batteryTrackSince").textContent = h.first_seen ? fmtBatteryDateTime(h.first_seen) : "—";
+    $("#batteryUnchanged").textContent = !h.first_seen
+      ? "—"
+      : h.last_change_ts > h.first_seen
+        ? fmtBatteryDateTime(h.last_change_ts)
+        : "since tracking started";
+    $("#batteryAwake").textContent = h.first_seen ? fmtBatteryDuration(h.awake_seconds) : "—";
+  } catch (_) {
+    /* backend not available (WebHID mode) */
+  }
+}
+refreshBatteryHistory();
+setInterval(refreshBatteryHistory, 60_000);
 
 // ---------- Live chips (topbar) & dashboard displays ----------
 // Demo mode: deviceInfo is set even though no real device is connected.
@@ -521,6 +567,11 @@ function renderDpiStagesFromDraft() {
 $("#dpiApply").addEventListener("click", () => setSetting("DpiStages", dpiDraft, "DPI stages written"));
 
 // ---------- Button mapping (programmable) ----------
+// The official VT3 manifest (PID 0x4612/0x1412) exposes exactly these 10
+// programmable buttons. EEPROM slots 7/8 (unnamed KEY_28/KEY_32), 11/12
+// (wheel tilt — the VT3 wheel has none) and 14 (BLE — not dual-mode) exist
+// in the key table but are NOT buttons on this mouse (verified against the
+// official AHUB web-driver manifest layout, 13.12.2026).
 const BTN_DEFS = [
   { slot: 0, label: "Left button" },
   { slot: 1, label: "Middle button" },
@@ -529,14 +580,9 @@ const BTN_DEFS = [
   { slot: 4, label: "DPI −" },
   { slot: 5, label: "Front button (Forward)" },
   { slot: 6, label: "Back button (Back)" },
-  { slot: 7, label: "Extra button 1" },
-  { slot: 8, label: "Extra button 2" },
   { slot: 9, label: "Wheel up" },
   { slot: 10, label: "Wheel down" },
-  { slot: 11, label: "Wheel right" },
-  { slot: 12, label: "Wheel left" },
-  { slot: 13, label: "Bottom" },
-  { slot: 14, label: "BLE button" },
+  { slot: 13, label: "DIY button (bottom)" },
 ];
 const MOUSE_BITS = [
   { mask: 1, label: "Left button" },
@@ -630,7 +676,15 @@ async function loadButtonMapping() {
   try {
     keyData = await invoke("read_buttons", { profile: currentProfile });
     $("#btnProfileBadge").textContent = `PROFILE ${currentProfile + 1}`;
+    // Macro names are global (shared by all profiles) — load once per refresh,
+    // non-fatal: buttons still work if the macro area is unreadable.
+    try {
+      macroNames = await invoke("read_macro_list");
+    } catch (_) {
+      macroNames = macroNames ?? [];
+    }
     renderButtonEditor();
+    renderMacroGrid();
   } catch (e) {
     wrap.innerHTML = `<p class="hint">Load failed: ${e}</p>`;
   }
@@ -695,16 +749,37 @@ function keyOptions(k) {
     }).join("")
   );
 
+  // Macros (type 5) — the 12 global slots, named when available.
+  if (macroNames.length) {
+    const opts = macroNames
+      .map((name, i) => {
+        const sel = k.kind === "macro" && k.macro_index === i;
+        if (sel) anySel = true;
+        return opt(
+          esc("macro", { index: i }),
+          `Macro ${i + 1}${name ? ` · ${escHtml(name)}` : " (empty)"}`,
+          sel
+        );
+      })
+      .join("");
+    parts.push(`<optgroup label="Macros (global)">${opts}</optgroup>`);
+  }
+
   // Existing combination / media key / unknown → keep, labeled readably.
-  if (!["mouse", "dpi", "keyboard", "clear", "disable"].includes(k.kind)) {
+  const macroHandled = macroNames.length > 0 && k.kind === "macro";
+  if (!["mouse", "dpi", "keyboard", "clear", "disable", "empty"].includes(k.kind) && !macroHandled) {
     let keep = `Keep (Raw ${hex4(k.raw)})`;
     if (k.kind === "combined") keep = `Keep: ${combinedLabel(k)}`;
     else if (k.kind === "media") keep = `Keep: media key 0x${((k.media_code ?? 0) >>> 0).toString(16)}`;
+    else if (k.kind === "macro") keep = `Keep: macro ${k.macro_index != null ? k.macro_index + 1 : "?"}`;
+    else if (k.kind === "sniping") keep = `Keep: sniping (fire 0x${(k.snipe_fire_type ?? 0).toString(16)}, type 0x${(k.snipe_type ?? 0).toString(16)})`;
+    else if (k.kind === "diy") keep = `Keep: DIY (type 0x${(k.diy_type ?? 0).toString(16)})`;
+    else if (k.kind === "combo3" && k.combo3) keep = `Keep: 3-code combo (${k.combo3.map((b) => b.toString(16).padStart(2, "0")).join(" ")})`;
     parts.push(opt(esc("raw", k.raw), keep, true));
     anySel = true;
   }
   parts.push(opt(esc("disable"), "Disable (button without function)", k.kind === "disable"));
-  parts.push(opt(esc("clear"), "Clear (no function)", k.kind === "clear"));
+  parts.push(opt(esc("clear"), "Clear (no function)", k.kind === "clear" || k.kind === "empty"));
 
   if (!anySel && parts.length) {
     // Default selection: first entry (left button).
@@ -806,6 +881,174 @@ async function applyKey(slot, action) {
   } catch (e) {
     toast(`Write failed: ${e}`, "error");
   }
+}
+
+// ---------- Macros (12 global slots, shared by all profiles) ----------
+let macroDraft = null; // { index, name, loop_count, steps: [...] }
+
+function macroStepLabel(s) {
+  const ms = `· ${s.delay} ms`;
+  if (s.key === 247) return `Move ${s.x}, ${s.y} ${ms}`;
+  if (s.key === 248) {
+    if (s.v_wheel) return `Wheel ${s.v_wheel > 0 ? "up" : "down"} ${ms}`;
+    const bits = MOUSE_BITS.filter((b) => s.mask & b.mask).map((b) => b.label).join("+");
+    return `${bits || "?"} ${s.press ? "press" : "release"} ${ms}`;
+  }
+  return `${kbName(s.key)} ${s.press ? "press" : "release"} ${ms}`;
+}
+
+function renderMacroGrid() {
+  const wrap = $("#macroGrid");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  for (let i = 0; i < 12; i++) {
+    const name = macroNames[i];
+    const el = document.createElement("div");
+    el.className = "macro-slot" + (name ? " used" : "");
+    el.innerHTML = `
+      <strong>M${i + 1}</strong>
+      <span>${name ? escHtml(name) : "empty"}</span>
+      <button class="mini-btn" data-edit="${i}">Edit</button>
+      ${name ? `<button class="mini-btn macro-clear" data-clear="${i}" title="Delete macro">✕</button>` : ""}`;
+    wrap.appendChild(el);
+  }
+  wrap.querySelectorAll("[data-edit]").forEach((b) =>
+    b.addEventListener("click", () => editMacro(Number(b.dataset.edit)))
+  );
+  wrap.querySelectorAll("[data-clear]").forEach((b) =>
+    b.addEventListener("click", () => clearMacro(Number(b.dataset.clear)))
+  );
+}
+
+async function editMacro(i) {
+  if (!connected) { toast("No device connected", "error"); return; }
+  try {
+    const m = await invoke("read_macro", { index: i });
+    macroDraft = {
+      index: i,
+      name: m.name ?? "",
+      loop_count: m.loop_count || 1,
+      steps: (m.steps ?? []).map((s) => ({ ...s })),
+    };
+    renderMacroEditor();
+  } catch (e) {
+    toast(`Macro load failed: ${e}`, "error");
+  }
+}
+
+async function clearMacro(i) {
+  if (!connected) return;
+  if (!confirm(`Delete macro M${i + 1}${macroNames[i] ? ` "${macroNames[i]}"` : ""}?`)) return;
+  try {
+    await invoke("write_macro", { index: i, name: null, loopCount: 0, steps: [] });
+    toast(`Macro M${i + 1} deleted`, "success");
+    macroDraft = null;
+    await loadButtonMapping();
+  } catch (e) {
+    toast(`Delete failed: ${e}`, "error");
+  }
+}
+
+function renderMacroEditor() {
+  const wrap = $("#macroEditor");
+  if (!wrap) return;
+  if (!macroDraft) { wrap.innerHTML = ""; return; }
+  const d = macroDraft;
+  wrap.innerHTML = `
+    <div class="macro-editor">
+      <div class="field-head">
+        <label>Edit macro M${d.index + 1}</label>
+        <span class="value-badge">${d.steps.length} step${d.steps.length === 1 ? "" : "s"}</span>
+      </div>
+      <div class="macro-editor-row">
+        <input type="text" id="macroName" maxlength="16" placeholder="Name (max. 16 chars)" value="${escHtml(d.name)}" />
+        <label class="macro-loop">Loop <input type="number" id="macroLoop" min="1" max="65535" value="${d.loop_count}" /></label>
+        <span class="hint">65534 = repeat forever</span>
+      </div>
+      <div class="macro-steps" id="macroSteps">
+        ${d.steps.length
+          ? d.steps.map((s, i) => `
+            <div class="macro-step"><span>${escHtml(macroStepLabel(s))}</span>
+              <button class="mini-btn" data-del="${i}" title="Remove step">✕</button></div>`).join("")
+          : '<p class="hint">No steps yet — add key/mouse actions below.</p>'}
+      </div>
+      <div class="macro-add">
+        <select id="macroAddType">
+          <option value="keyboard">Keyboard key</option>
+          <option value="mouse">Mouse button</option>
+          <option value="wheel">Wheel</option>
+          <option value="move">Mouse move</option>
+        </select>
+        <select id="macroAddKey">${KB_FLAT.map((k) => `<option value="${k.code}">${k.name}</option>`).join("")}</select>
+        <select id="macroAddMask" hidden>${MOUSE_BITS.map((b) => `<option value="${b.mask}">${b.label}</option>`).join("")}</select>
+        <select id="macroAddWheel" hidden><option value="1">Up</option><option value="-1">Down</option></select>
+        <input type="number" id="macroAddX" class="macro-move-in" hidden placeholder="X" min="-2048" max="2047" />
+        <input type="number" id="macroAddY" class="macro-move-in" hidden placeholder="Y" min="-2048" max="2047" />
+        <select id="macroAddPress"><option value="1">Press</option><option value="0">Release</option></select>
+        <input type="number" id="macroAddDelay" min="0" max="32767" value="50" title="Delay before the action (ms)" />
+        <button class="mini-btn" id="macroAddBtn">+ Add step</button>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" id="macroSave">Save macro</button>
+        <button class="btn btn-ghost" id="macroCancel">Cancel</button>
+      </div>
+    </div>`;
+
+  const syncVisibility = () => {
+    const t = $("#macroAddType").value;
+    $("#macroAddKey").hidden = t !== "keyboard";
+    $("#macroAddMask").hidden = t !== "mouse";
+    $("#macroAddWheel").hidden = t !== "wheel";
+    $$("#macroEditor .macro-move-in").forEach((el) => (el.hidden = t !== "move"));
+    $("#macroAddPress").hidden = t === "wheel" || t === "move";
+  };
+  $("#macroAddType").addEventListener("change", syncVisibility);
+  syncVisibility();
+
+  $("#macroSteps").querySelectorAll("[data-del]").forEach((b) =>
+    b.addEventListener("click", () => {
+      d.steps.splice(Number(b.dataset.del), 1);
+      renderMacroEditor();
+    })
+  );
+  $("#macroAddBtn").addEventListener("click", () => {
+    const t = $("#macroAddType").value;
+    const delay = Math.max(0, Math.min(32767, Number($("#macroAddDelay").value) || 0));
+    const press = $("#macroAddPress").value === "1";
+    let step;
+    if (t === "keyboard") {
+      step = { delay, press, key: Number($("#macroAddKey").value) & 0xff };
+    } else if (t === "mouse") {
+      step = { delay, press, key: 248, mask: Number($("#macroAddMask").value) & 0x1f };
+    } else if (t === "wheel") {
+      step = { delay, press: false, key: 248, mask: 0, v_wheel: Number($("#macroAddWheel").value) };
+    } else {
+      step = {
+        delay, press: false, key: 247,
+        x: Math.max(-2048, Math.min(2047, Number($("#macroAddX").value) || 0)),
+        y: Math.max(-2048, Math.min(2047, Number($("#macroAddY").value) || 0)),
+      };
+    }
+    d.steps.push(step);
+    renderMacroEditor();
+  });
+  $("#macroSave").addEventListener("click", async () => {
+    const name = $("#macroName").value.trim();
+    const loop = Math.max(1, Math.min(65535, Number($("#macroLoop").value) || 1));
+    try {
+      // Tauri v2 maps Rust `loop_count` to JS `loopCount` (camelCase).
+      await invoke("write_macro", { index: d.index, name: name || null, loopCount: loop, steps: d.steps });
+      toast(`Macro M${d.index + 1} saved`, "success");
+      macroDraft = null;
+      await loadButtonMapping();
+    } catch (e) {
+      toast(`Macro save failed: ${e}`, "error");
+    }
+  });
+  $("#macroCancel").addEventListener("click", () => {
+    macroDraft = null;
+    renderMacroEditor();
+  });
 }
 
 // ---------- Profiles ----------

@@ -1,12 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod battery;
 mod dock;
 mod hid;
 mod live;
 mod settings;
 mod steam;
 
-use hid::{DeviceInfoDto, KeyAction, KeyDto, RapooDevice};
+use hid::{DeviceInfoDto, KeyAction, KeyDto, MacroStepDto, RapooDevice};
 use live::{spawn_live, stop_live, validate_config, AutoSwitchConfig, Shared, load_config, save_config};
 use settings::{apply_setting, read_settings, SettingValue, Settings};
 use std::sync::atomic::{AtomicBool, AtomicU64};
@@ -96,6 +97,21 @@ fn get_device_info(state: State<'_, AppState>) -> Result<DeviceInfoDto, String> 
 }
 
 // ---------------------------------------------------------------------------
+// Battery runtime history (forward tracking since the first report, see
+// battery.rs — the mouse does not report its last-charge time)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn battery_history(state: State<'_, AppState>) -> Result<battery::BatterySnapshot, String> {
+    Ok(state
+        .shared
+        .battery
+        .lock()
+        .unwrap()
+        .snapshot(battery::now_secs()))
+}
+
+// ---------------------------------------------------------------------------
 // Button mapping
 // ---------------------------------------------------------------------------
 
@@ -116,6 +132,37 @@ fn write_button(
     let guard = state.shared.device.lock().unwrap();
     let dev = guard.as_ref().ok_or("No device connected")?;
     dev.write_key(profile, slot, &action)
+}
+
+// ---------------------------------------------------------------------------
+// Macros (12 global slots; buttons reference them as keyAttr type 5)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn read_macro_list(state: State<'_, AppState>) -> Result<Vec<Option<String>>, String> {
+    let guard = state.shared.device.lock().unwrap();
+    let dev = guard.as_ref().ok_or("No device connected")?;
+    dev.read_macro_names()
+}
+
+#[tauri::command]
+fn read_macro(state: State<'_, AppState>, index: u8) -> Result<hid::MacroDto, String> {
+    let guard = state.shared.device.lock().unwrap();
+    let dev = guard.as_ref().ok_or("No device connected")?;
+    dev.read_macro(index)
+}
+
+#[tauri::command]
+fn write_macro(
+    state: State<'_, AppState>,
+    index: u8,
+    name: Option<String>,
+    loop_count: u16,
+    steps: Vec<MacroStepDto>,
+) -> Result<hid::MacroDto, String> {
+    let guard = state.shared.device.lock().unwrap();
+    let dev = guard.as_ref().ok_or("No device connected")?;
+    dev.write_macro(index, name.as_deref(), loop_count, &steps)
 }
 
 // ---------------------------------------------------------------------------
@@ -184,6 +231,55 @@ async fn steam_scan() -> Result<Vec<steam::SteamGame>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// End-to-end macro write on the live device: exercises the fixed
+    /// write_macro (kick read -> packets without per-packet verify ->
+    /// activate -> settle -> full verify with retries) incl. name, then
+    /// deletes the slot again. Measured fw 0x0105 quirks: first write after
+    /// open can be swallowed; payload only readable after activation.
+    #[test]
+    fn probe_macro_e2e() {
+        use crate::hid::{MacroStepDto, MACRO_COUNT};
+        let dev = RapooDevice::open().expect("Device not found");
+        let hex = |b: &[u8]| b.iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" ");
+        assert!(MACRO_COUNT == 12);
+
+        let steps = vec![
+            MacroStepDto { delay: 50, press: true, key: 0x3A, ..Default::default() },
+            MacroStepDto { delay: 50, press: false, key: 0x3A, ..Default::default() },
+        ];
+        let m = dev
+            .write_macro(0, Some("ProbeTest"), 1, &steps)
+            .expect("write_macro failed");
+        println!("written: name={:?} loop={} steps={}", m.name, m.loop_count, m.steps.len());
+        assert_eq!(m.name.as_deref(), Some("ProbeTest"));
+        assert_eq!(m.loop_count, 1);
+        assert_eq!(m.steps.len(), 2);
+        assert_eq!(m.steps[0].key, 0x3A);
+        assert!(m.steps[0].press);
+        assert!(!m.steps[1].press);
+        assert_eq!(m.steps[0].delay, 50);
+
+        // Raw bytes at the payload base must match the encoder output.
+        let want = crate::hid::encode_macro_payload(1, &steps);
+        let raw = dev.read_eeprom(65536, 24).expect("raw read");
+        println!("raw payload: {}", hex(&raw));
+        assert_eq!(&raw[..want.len()], &want[..]);
+
+        // Names list must show the macro.
+        let names = dev.read_macro_names().expect("names");
+        println!("names: {:?}", names);
+        assert_eq!(names[0].as_deref(), Some("ProbeTest"));
+
+        // Cleanup: delete the slot (empty payload + empty name).
+        let m2 = dev.write_macro(0, None, 0, &[]).expect("delete failed");
+        println!("after delete: name={:?} steps={}", m2.name, m2.steps.len());
+        assert_eq!(m2.name, None);
+        assert!(m2.steps.is_empty());
+        let names2 = dev.read_macro_names().expect("names2");
+        assert_eq!(names2[0], None);
+        println!("macro e2e OK");
+    }
 
     #[test]
     fn probe_unknown_regions() {
@@ -548,6 +644,65 @@ mod tests {
         );
     }
 
+    /// Live probe: does the firmware emit MULTIPLE mouse buttons at once
+    /// (type 3, mask with >1 bit set)? Writes an R+M combo (mask 0x06) to
+    /// slot 6 (Back) of the active profile and LEAVES it active — the
+    /// physical press is observed by a host-side mouse-hook logger. The
+    /// original value is saved for probe_combo_restore (run that after the
+    /// physical test!).
+    #[test]
+    fn probe_combo_write() {
+        let dev = RapooDevice::open().expect("Device not found");
+        let profile = dev.get_current_profile().expect("current profile");
+        println!("Active profile: {}", profile);
+
+        let keys = dev.read_key_map(profile).expect("read keymap");
+        let orig = keys[6].raw;
+        println!("Slot 6 (Back) original: {:02x?} (kind={})", orig, keys[6].kind);
+
+        let path = std::env::temp_dir().join("combo_restore.txt");
+        std::fs::write(
+            &path,
+            format!(
+                "{} {}",
+                profile,
+                orig.iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(" ")
+            ),
+        )
+        .expect("write restore file");
+        println!("Restore info saved to {}", path.display());
+
+        // Right (bit1) + Middle (bit2) = 0x06, no double click.
+        let dto = dev
+            .write_key(profile, 6, &KeyAction::Mouse { mask: 6, double: None })
+            .expect("write R+M combo");
+        println!(
+            "Readback: {:02x?} kind={} mask={:?} double={:?}",
+            dto.raw, dto.kind, dto.mouse_mask, dto.double
+        );
+        assert_eq!(dto.raw, [3, 0, 6, 0], "Firmware did not store the R+M combo!");
+        println!("COMBO ACTIVE on slot 6 — press the Back button physically now.");
+    }
+
+    /// Restore slot 6 (Back) after probe_combo_write.
+    #[test]
+    fn probe_combo_restore() {
+        let dev = RapooDevice::open().expect("Device not found");
+        let path = std::env::temp_dir().join("combo_restore.txt");
+        let content = std::fs::read_to_string(&path).expect("restore file missing");
+        let mut parts = content.split_whitespace();
+        let profile: u8 = parts.next().expect("profile").parse().expect("profile u8");
+        let bytes: Vec<u8> = parts
+            .map(|s| u8::from_str_radix(s, 16).expect("hex byte"))
+            .collect();
+        let orig: [u8; 4] = bytes.try_into().expect("4 bytes");
+
+        dev.write_key(profile, 6, &KeyAction::Raw(orig)).expect("restore");
+        let check = dev.read_key_map(profile).expect("reread");
+        assert_eq!(check[6].raw, orig, "Restore failed");
+        println!("Slot 6 restored: {:02x?} (kind={})", check[6].raw, check[6].kind);
+    }
+
     /// Steam scanner live: libraries, app manifests, .exe candidates (PUBG).
     #[test]
     fn test_steam_scan() {
@@ -760,6 +915,7 @@ fn main() {
         auto_config: Arc::new(Mutex::new(load_config())),
         running: Arc::new(AtomicBool::new(false)),
         generation: Arc::new(AtomicU64::new(0)),
+        battery: Arc::new(Mutex::new(battery::BatteryTracker::load())),
     };
 
     tauri::Builder::default()
@@ -852,6 +1008,9 @@ fn main() {
             write_raw,
             read_buttons,
             write_button,
+            read_macro_list,
+            read_macro,
+            write_macro,
             get_profile_names,
             set_profile_name,
             get_current_profile,
@@ -859,6 +1018,7 @@ fn main() {
             autoswitch_get_config,
             autoswitch_set_config,
             disconnect_device,
+            battery_history,
             steam_scan,
             autostart_get,
             autostart_set,

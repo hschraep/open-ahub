@@ -70,13 +70,16 @@ pub const STATUS_USAGE: u16 = 0x0002;
 //   5 = macro                 [05 00 <index> 00]
 //   7 = disable key           [07 00 00 00]
 //   8 = DPI                   [08 00 <stage> 00]
-//   9/10 = sniping/DIY, 11/12/255 = wheel, 13 = 3-code combo
+//   9 = sniping               [09 <fireType> <type> 00]
+//   10 = DIY                  [0A 00 <type> 00]
+//   11/12/255 = wheel, 13 = 3-code combo (bytes 1-3 = three codes)
 //   FF FF FF FF = empty/clear
 #[derive(Debug, Clone, Serialize)]
 pub struct KeyDto {
     pub index: u8,
     pub raw: [u8; 4],
-    /// keyboard | combined | media | disable | mouse | dpi | macro | wheel | clear | unknown
+    /// keyboard | combined | media | disable | mouse | dpi | macro | wheel |
+    /// clear | empty | sniping | diy | combo3 | unknown
     pub kind: String,
     pub mouse_mask: Option<u8>,
     pub double: Option<bool>,
@@ -91,6 +94,16 @@ pub struct KeyDto {
     pub kb_modifiers: Option<u8>,
     /// Type 4: media key (16-bit code)
     pub media_code: Option<u16>,
+    /// Type 5: macro slot index (0-11, global macro area)
+    pub macro_index: Option<u8>,
+    /// Type 9: sniping fire type (raw[1])
+    pub snipe_fire_type: Option<u8>,
+    /// Type 9: sniping type (raw[2])
+    pub snipe_type: Option<u8>,
+    /// Type 10: DIY type (raw[2])
+    pub diy_type: Option<u8>,
+    /// Type 13: three-code combo (raw[1..4])
+    pub combo3: Option<[u8; 3]>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -108,6 +121,8 @@ pub enum KeyAction {
     Media { code: u16 },
     /// type 7: disable key
     Disable,
+    /// type 5: macro (index into the 12 global macro slots)
+    Macro { index: u8 },
     /// FF FF FF FF
     Clear,
     /// passthrough of raw 4 bytes
@@ -127,6 +142,11 @@ pub fn decode_key(index: u8, raw: [u8; 4]) -> KeyDto {
         kb_code2: None,
         kb_modifiers: None,
         media_code: None,
+        macro_index: None,
+        snipe_fire_type: None,
+        snipe_type: None,
+        diy_type: None,
+        combo3: None,
     };
     if raw == [0xFF, 0xFF, 0xFF, 0xFF] {
         dto.kind = "clear".into();
@@ -137,6 +157,8 @@ pub fn decode_key(index: u8, raw: [u8; 4]) -> KeyDto {
             dto.kind = "keyboard".into();
             dto.kb_code = Some(raw[2]);
         }
+        // Type 1: empty — no payload (official driver: kein Payload).
+        1 => dto.kind = "empty".into(),
         2 => {
             dto.kind = "combined".into();
             dto.kb_code1 = Some(raw[1]);
@@ -152,13 +174,34 @@ pub fn decode_key(index: u8, raw: [u8; 4]) -> KeyDto {
             dto.kind = "media".into();
             dto.media_code = Some(u16::from_be_bytes([raw[2], raw[3]]));
         }
-        5 => dto.kind = "macro".into(),
-        7 => dto.kind = "disable".into(),
+        5 => {
+            dto.kind = "macro".into();
+            dto.macro_index = Some(raw[2]);
+        }
+        // Type 6: no payload, same wire shape as 7 (disable). The official UI
+        // only offers 7; we surface 6 as "disable" too rather than "unknown".
+        6 | 7 => dto.kind = "disable".into(),
         8 => {
             dto.kind = "dpi".into();
             dto.dpi_code = Some(raw[2]);
         }
+        // Type 9: sniping — [09 <fireType> <type> 00].
+        9 => {
+            dto.kind = "sniping".into();
+            dto.snipe_fire_type = Some(raw[1]);
+            dto.snipe_type = Some(raw[2]);
+        }
+        // Type 10: DIY — [0A 00 <type> 00].
+        10 => {
+            dto.kind = "diy".into();
+            dto.diy_type = Some(raw[2]);
+        }
         11 | 12 | 255 => dto.kind = "wheel".into(),
+        // Type 13: three-code combo — bytes 1-3 are three codes.
+        13 => {
+            dto.kind = "combo3".into();
+            dto.combo3 = Some([raw[1], raw[2], raw[3]]);
+        }
         _ => {}
     }
     dto
@@ -173,9 +216,206 @@ pub fn encode_key(action: &KeyAction) -> [u8; 4] {
         // Media keys: 16-bit code big-endian from byte 2 (official driver).
         KeyAction::Media { code } => [4, 0, (code >> 8) as u8, (code & 0xFF) as u8],
         KeyAction::Disable => [7, 0, 0, 0],
+        KeyAction::Macro { index } => [5, 0, *index, 0],
         KeyAction::Clear => [0xFF, 0xFF, 0xFF, 0xFF],
         KeyAction::Raw(b) => *b,
     }
+}
+
+// ---------------------------------------------------------------------------
+// Macro storage (official AHUB web driver, VT3 manifest "Sx" macro profile)
+//
+// 12 GLOBAL macro slots (shared by all 8 profiles; a button only stores the
+// slot index as keyAttr type 5):
+//   name    : 64768 + 16*i   (16-byte ASCII, empty = first byte 0x00/0x0A)
+//   payload : 65536 + 4096*i (written in 24-byte packets at +24*p)
+// Payload layout: [total_len u16 LE (incl. itself)][loop u16 LE][actions…].
+// Action encoding (official oy/ry):
+//   [delay<<1 | press (u16 LE)] [key]
+//     key < 247      : keyboard HID usage                (3 bytes)
+//     key 247 (0xF7) : mouse move, 12-bit signed x/y     (+3 bytes)
+//     key 248 (0xF8) : mouse button/wheel: mask, x lo/hi,
+//                      y lo/hi, vWheel, hWheel           (+7 bytes)
+//   loop 65534 = "forever": zero delays are forced to 20 ms (official ry).
+// ---------------------------------------------------------------------------
+
+pub const MACRO_COUNT: usize = 12;
+pub const MACRO_NAME_BASE: u32 = 64768;
+pub const MACRO_NAME_STEP: u32 = 16;
+pub const MACRO_PKG_BASE: u32 = 65536;
+pub const MACRO_PKG_STEP: u32 = 4096;
+pub const MACRO_MAX_PAYLOAD: usize = 4096;
+pub const MACRO_PACKET_LEN: usize = 24;
+
+/// One macro action — 1:1 the wire format (also what the UI edits).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
+pub struct MacroStepDto {
+    /// Delay in ms before this action (0-32767 on the wire).
+    pub delay: u16,
+    /// true = press, false = release (wire bit 0 of the delay word).
+    #[serde(default)]
+    pub press: bool,
+    /// Keyboard HID usage, 247 = mouse move, 248 = mouse button/wheel.
+    pub key: u8,
+    /// key 248: button bitmask (1 L, 2 R, 4 M, 8 Back, 16 Fwd).
+    #[serde(default)]
+    pub mask: u8,
+    /// key 247/248: movement delta.
+    #[serde(default)]
+    pub x: i16,
+    #[serde(default)]
+    pub y: i16,
+    /// key 248: vertical wheel (-1 down, +1 up).
+    #[serde(default)]
+    pub v_wheel: i8,
+    /// key 248: horizontal wheel.
+    #[serde(default)]
+    pub h_wheel: i8,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MacroDto {
+    pub index: u8,
+    pub name: Option<String>,
+    pub loop_count: u16,
+    pub ignore_delay: bool,
+    pub steps: Vec<MacroStepDto>,
+}
+
+pub fn macro_name_addr(index: u8) -> u32 {
+    MACRO_NAME_BASE + index as u32 * MACRO_NAME_STEP
+}
+
+pub fn macro_pkg_addr(index: u8) -> u32 {
+    MACRO_PKG_BASE + index as u32 * MACRO_PKG_STEP
+}
+
+/// Official empty-name markers: first byte 0x00/0x0A (list) or all 0xFF (detail).
+pub fn decode_macro_name(raw: &[u8]) -> Option<String> {
+    if raw.is_empty()
+        || raw[0] == 0x00
+        || raw[0] == 0x0A
+        || raw.iter().all(|&b| b == 0xFF)
+    {
+        return None;
+    }
+    let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
+    let s = String::from_utf8_lossy(&raw[..end]).trim().to_string();
+    if s.is_empty() {
+        None
+    } else {
+        Some(s)
+    }
+}
+
+/// Encode steps into the stored payload (official ry()), length-prefixed.
+pub fn encode_macro_payload(loop_count: u16, steps: &[MacroStepDto]) -> Vec<u8> {
+    // Official: loop 65534 ("forever") forces zero delays to 20 ms.
+    let force_delay = loop_count == 65534;
+    let mut body: Vec<u8> = vec![(loop_count & 0xFF) as u8, (loop_count >> 8) as u8];
+    for s in steps {
+        let size: usize = if s.key == 247 {
+            6
+        } else if s.key == 248 {
+            10
+        } else {
+            3
+        };
+        // Official guard: stop before exceeding the max payload.
+        if 2 + body.len() + size > MACRO_MAX_PAYLOAD {
+            break;
+        }
+        let delay = if force_delay && s.delay == 0 {
+            20
+        } else {
+            s.delay.min(32767)
+        };
+        let h = (delay << 1) | (s.press as u16);
+        body.push((h & 0xFF) as u8);
+        body.push((h >> 8) as u8);
+        body.push(s.key);
+        match s.key {
+            247 => {
+                let vx = (s.x.clamp(-2048, 2047) as u16) & 0x0FFF;
+                let vy = (s.y.clamp(-2048, 2047) as u16) & 0x0FFF;
+                let nibbles = ((((vx >> 8) & 0xF) << 4) | ((vy >> 8) & 0xF)) as u8;
+                body.push(nibbles);
+                body.push((vx & 0xFF) as u8);
+                body.push((vy & 0xFF) as u8);
+            }
+            248 => {
+                body.push(s.mask & 0x1F);
+                body.push((s.x as u16 & 0xFF) as u8);
+                body.push(((s.x as u16 >> 8) & 0xFF) as u8);
+                body.push((s.y as u16 & 0xFF) as u8);
+                body.push(((s.y as u16 >> 8) & 0xFF) as u8);
+                body.push(s.v_wheel as u8);
+                body.push(s.h_wheel as u8);
+            }
+            _ => {}
+        }
+    }
+    let total = body.len() + 2; // length field includes itself
+    let mut out = vec![(total & 0xFF) as u8, ((total >> 8) & 0xFF) as u8];
+    out.extend_from_slice(&body);
+    if out.len() > MACRO_MAX_PAYLOAD {
+        out.truncate(MACRO_MAX_PAYLOAD);
+    }
+    out
+}
+
+/// Parse a stored payload back into steps (official oy()).
+pub fn decode_macro_payload(payload: &[u8]) -> (bool, Vec<MacroStepDto>) {
+    let mut steps = Vec::new();
+    if payload.len() < 4 {
+        return (false, steps);
+    }
+    let mut s = 4usize; // skip [len u16][loop u16]
+    while s + 3 <= payload.len() {
+        let h = payload[s] as u16 | ((payload[s + 1] as u16) << 8);
+        let press = (h & 1) == 1;
+        let delay = (h >> 1) & 0x7FFF;
+        if s + 2 >= payload.len() {
+            break;
+        }
+        let key = payload[s + 2];
+        let mut size = 3usize;
+        let mut step = MacroStepDto {
+            delay,
+            press,
+            key,
+            mask: 0,
+            x: 0,
+            y: 0,
+            v_wheel: 0,
+            h_wheel: 0,
+        };
+        if key == 247 && s + 5 < payload.len() {
+            let g = payload[s + 3];
+            let vx = (((g >> 4) & 0xF) as u16) << 8 | payload[s + 4] as u16;
+            let vy = ((g & 0xF) as u16) << 8 | payload[s + 5] as u16;
+            // 12-bit signed: values above 2047 are negative (two's complement).
+            step.x = if vx > 2047 { (vx as i32 - 4096) as i16 } else { vx as i16 };
+            step.y = if vy > 2047 { (vy as i32 - 4096) as i16 } else { vy as i16 };
+            size = 6;
+        } else if key == 248 && s + 5 < payload.len() {
+            step.mask = payload[s + 3] & 0x1F;
+            let x = payload[s + 4] as u16 | ((payload[s + 5] as u16) << 8);
+            // Two's-complement cast: 0xFFFF -> -1 etc.
+            step.x = x as i16;
+            if s + 9 < payload.len() {
+                let y = payload[s + 6] as u16 | ((payload[s + 7] as u16) << 8);
+                step.y = y as i16;
+                step.v_wheel = payload[s + 8] as i8;
+                step.h_wheel = payload[s + 9] as i8;
+            }
+            size = 10;
+        }
+        steps.push(step);
+        s += size;
+    }
+    let ignore_delay = !steps.is_empty() && steps.iter().all(|st| st.delay == 2);
+    (ignore_delay, steps)
 }
 
 // ---- Live status (status report ID 7, ~3s heartbeat) ----
@@ -255,7 +495,7 @@ impl RapooDevice {
         let status = match status_info {
             Some(si) => Some(
                 si.open_device(&api)
-                    .map_err(|e| format!("Status-Handle failed: {}", e))?,
+                    .map_err(|e| format!("Status-Handle failed: {e}"))?,
             ),
             None => None,
         };
@@ -403,6 +643,134 @@ impl RapooDevice {
             return Err("Verification read too short".into());
         }
         Ok(decode_key(slot, [raw[0], raw[1], raw[2], raw[3]]))
+    }
+
+    // ---- Macros (12 global slots; see macro storage docs above) ----
+
+    /// Names of all macro slots (None = empty slot). Cheap: 12 × 16-byte reads.
+    pub fn read_macro_names(&self) -> Result<Vec<Option<String>>, String> {
+        let mut out = Vec::with_capacity(MACRO_COUNT);
+        for i in 0..MACRO_COUNT as u8 {
+            let raw = self.read_eeprom(macro_name_addr(i), 16)?;
+            out.push(decode_macro_name(&raw));
+        }
+        Ok(out)
+    }
+
+    /// Full macro: name, loop count and parsed steps.
+    pub fn read_macro(&self, index: u8) -> Result<MacroDto, String> {
+        if index as usize >= MACRO_COUNT {
+            return Err("Macro index out of range (0-11)".into());
+        }
+        let name = decode_macro_name(&self.read_eeprom(macro_name_addr(index), 16)?);
+        let addr = macro_pkg_addr(index);
+        let hdr = self.read_eeprom(addr, 8)?;
+        let len = u16::from_le_bytes([hdr[0], hdr[1]]) as usize;
+        let loop_count = u16::from_le_bytes([hdr[2], hdr[3]]);
+        // Official allowEmptyMacroPayload: len 0 (or garbage) = empty macro.
+        if len == 0 || len > MACRO_MAX_PAYLOAD {
+            return Ok(MacroDto {
+                index,
+                name,
+                loop_count: 0,
+                ignore_delay: false,
+                steps: vec![],
+            });
+        }
+        let mut payload: Vec<u8> = Vec::with_capacity(len);
+        let packets = len.div_ceil(MACRO_PACKET_LEN);
+        for p in 0..packets {
+            let chunk = self.read_eeprom(addr + p as u32 * MACRO_PACKET_LEN as u32, MACRO_PACKET_LEN)?;
+            payload.extend(chunk.iter().copied().take(MACRO_PACKET_LEN.min(len - payload.len())));
+        }
+        let (ignore_delay, steps) = decode_macro_payload(&payload);
+        Ok(MacroDto {
+            index,
+            name,
+            loop_count,
+            ignore_delay,
+            steps,
+        })
+    }
+
+    /// Write name + payload (+ official "activation" writes) and read back.
+    ///
+    /// Device quirks measured on firmware 0x0105 (probe_macro_e2e):
+    /// - The FIRST write to the macro area after opening the device can be
+    ///   swallowed (ACKed but not committed) -> verify + retry loop.
+    /// - Payload writes are not immediately readable; the official driver
+    ///   writes all packets, then activates (empty write to addr+1) and waits
+    ///   ~200 ms before reading -> same here, with a full readback verify.
+    pub fn write_macro(
+        &self,
+        index: u8,
+        name: Option<&str>,
+        loop_count: u16,
+        steps: &[MacroStepDto],
+    ) -> Result<MacroDto, String> {
+        if index as usize >= MACRO_COUNT {
+            return Err("Macro index out of range (0-11)".into());
+        }
+        if let Some(n) = name {
+            if n.len() > 16 {
+                return Err("Macro name too long (max. 16 bytes)".into());
+            }
+        }
+        let payload = encode_macro_payload(loop_count, steps);
+        let addr = macro_pkg_addr(index);
+        let packets = payload.len().div_ceil(MACRO_PACKET_LEN);
+
+        // Kick read before the first write (device wake / cache refresh).
+        let _ = self.read_eeprom(addr, 8);
+
+        for attempt in 0..3 {
+            // Write all packets — no per-packet verify (official behavior).
+            for p in 0..packets {
+                let start = p * MACRO_PACKET_LEN;
+                let end = (start + MACRO_PACKET_LEN).min(payload.len());
+                self.write_no_verify(
+                    addr + p as u32 * MACRO_PACKET_LEN as u32,
+                    &payload[start..end],
+                )?;
+            }
+            // Official "activation": empty write to addr+1, then settle.
+            self.write_no_verify(addr + 1, &[])?;
+            std::thread::sleep(std::time::Duration::from_millis(300));
+
+            // Full readback verify.
+            let mut got: Vec<u8> = Vec::with_capacity(payload.len());
+            for p in 0..packets {
+                let chunk =
+                    self.read_eeprom(addr + p as u32 * MACRO_PACKET_LEN as u32, MACRO_PACKET_LEN)?;
+                got.extend(
+                    chunk
+                        .iter()
+                        .copied()
+                        .take(MACRO_PACKET_LEN.min(payload.len() - got.len())),
+                );
+            }
+            if got == payload {
+                break;
+            }
+            if attempt == 2 {
+                return Err(format!(
+                    "Macro verify failed at 0x{:05X} after 3 attempts: wrote {:?}, read {:?}",
+                    addr, payload, got
+                ));
+            }
+            // Kick again before retrying (first writes can be swallowed).
+            let _ = self.read_eeprom(addr, 8);
+        }
+
+        // Name (empty name = zeroed 16 bytes → slot reads as unused).
+        let mut name_buf = [0u8; 16];
+        if let Some(n) = name {
+            name_buf[..n.len()].copy_from_slice(n.as_bytes());
+        }
+        self.write_no_verify(macro_name_addr(index), &name_buf)?;
+        self.write_no_verify(macro_name_addr(index) + 1, &[])?;
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        self.read_macro(index)
     }
 
     pub fn get_profile_names(&self) -> Result<Vec<String>, String> {
@@ -644,5 +1012,93 @@ mod tests {
         let d5 = decode_key(7, [3, 0, 1, 0]);
         assert_eq!(d5.kind, "mouse");
         assert_eq!(d5.mouse_mask, Some(1));
+
+        // Macro action → type 5 wire format.
+        let am = KeyAction::Macro { index: 3 };
+        assert_eq!(encode_key(&am), [5, 0, 3, 0]);
+        let dm = decode_key(7, [5, 0, 3, 0]);
+        assert_eq!(dm.kind, "macro");
+        assert_eq!(dm.macro_index, Some(3));
+        let am_json: KeyAction =
+            serde_json::from_str(r#"{"kind":"macro","data":{"index":11}}"#).expect("macro");
+        assert!(matches!(am_json, KeyAction::Macro { index: 11 }));
+    }
+
+    #[test]
+    fn decode_extended_key_types() {
+        // Type 1: empty (no payload).
+        let d = decode_key(0, [1, 0, 0, 0]);
+        assert_eq!(d.kind, "empty");
+        // Type 6: no payload, surfaced as disable (same wire shape as 7).
+        let d = decode_key(0, [6, 0, 0, 0]);
+        assert_eq!(d.kind, "disable");
+        // Type 9: sniping [09 <fireType> <type> 00].
+        let d = decode_key(0, [9, 0x02, 0x01, 0]);
+        assert_eq!(d.kind, "sniping");
+        assert_eq!(d.snipe_fire_type, Some(0x02));
+        assert_eq!(d.snipe_type, Some(0x01));
+        // Type 10: DIY [0A 00 <type> 00].
+        let d = decode_key(0, [0x0A, 0, 0x03, 0]);
+        assert_eq!(d.kind, "diy");
+        assert_eq!(d.diy_type, Some(0x03));
+        // Type 13: three-code combo (bytes 1-3).
+        let d = decode_key(0, [13, 0x1E, 0x1F, 0x20]);
+        assert_eq!(d.kind, "combo3");
+        assert_eq!(d.combo3, Some([0x1E, 0x1F, 0x20]));
+        // Unknown types stay "unknown" (e.g. 14).
+        let d = decode_key(0, [14, 0, 0, 0]);
+        assert_eq!(d.kind, "unknown");
+    }
+
+    #[test]
+    fn macro_payload_roundtrip() {
+        // Hand-computed vector: loop=1, one keyboard press (Space=0x2C, delay 10).
+        // h = 10<<1 | 1 = 21 → [0x15, 0x00]; total = 2(len)+2(loop)+3 = 7.
+        let steps = vec![MacroStepDto {
+            delay: 10,
+            press: true,
+            key: 0x2c,
+            ..Default::default()
+        }];
+        let payload = encode_macro_payload(1, &steps);
+        assert_eq!(payload, vec![0x07, 0x00, 0x01, 0x00, 0x15, 0x00, 0x2c]);
+        let (ign, decoded) = decode_macro_payload(&payload);
+        assert!(!ign);
+        assert_eq!(decoded, steps);
+
+        // Mixed macro: keyboard release, mouse button press (248), move (247),
+        // wheel up (248 with v_wheel). Round-trip must preserve all fields.
+        let steps2 = vec![
+            MacroStepDto { delay: 0, press: false, key: 0x04, ..Default::default() },
+            MacroStepDto { delay: 50, press: true, key: 248, mask: 1, ..Default::default() },
+            MacroStepDto { delay: 50, press: false, key: 248, mask: 1, ..Default::default() },
+            MacroStepDto { delay: 30, press: false, key: 247, x: -300, y: 150, ..Default::default() },
+            MacroStepDto { delay: 20, press: false, key: 248, mask: 0, v_wheel: 1, ..Default::default() },
+        ];
+        let p2 = encode_macro_payload(3, &steps2);
+        assert_eq!(u16::from_le_bytes([p2[0], p2[1]]) as usize, p2.len());
+        let (_, decoded2) = decode_macro_payload(&p2);
+        assert_eq!(decoded2, steps2);
+
+        // Loop 65534 ("forever") forces zero delays to 20 ms (official ry).
+        let p3 = encode_macro_payload(65534, &steps2);
+        let (_, decoded3) = decode_macro_payload(&p3);
+        assert_eq!(decoded3[0].delay, 20);
+        assert_eq!(decoded3[1].delay, 50);
+
+        // Empty macro.
+        let p4 = encode_macro_payload(0, &[]);
+        assert_eq!(p4, vec![0x04, 0x00, 0x00, 0x00]);
+        let (ign4, decoded4) = decode_macro_payload(&p4);
+        assert!(!ign4);
+        assert!(decoded4.is_empty());
+
+        // Name markers (official isEmptyListName / isEmptyDetailName).
+        assert_eq!(decode_macro_name(&[0x00; 16]), None);
+        assert_eq!(decode_macro_name(&[0x0A, 0x00, 0x00, 0x00]), None);
+        assert_eq!(decode_macro_name(&[0xFF; 16]), None);
+        let mut named = [0u8; 16];
+        named[..6].copy_from_slice(b"Combo1");
+        assert_eq!(decode_macro_name(&named).as_deref(), Some("Combo1"));
     }
 }

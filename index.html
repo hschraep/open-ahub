@@ -163,7 +163,10 @@
                     </div>
                   </div>
                   <div class="info-row"><span>Status report</span><strong id="batteryHeartbeat">waiting…</strong></div>
-                  <p class="hint">Battery level comes live from the mouse's ~3 s status report. Color code: green &gt;50 %, orange 20–50 %, red &lt;20 %.</p>
+                  <div class="info-row"><span>Tracking since</span><strong id="batteryTrackSince">—</strong></div>
+                  <div class="info-row"><span>Level unchanged since</span><strong id="batteryUnchanged">—</strong></div>
+                  <div class="info-row"><span>Awake time (tracked)</span><strong id="batteryAwake">—</strong></div>
+                  <p class="hint">Battery level comes live from the mouse's ~3 s status report. Color code: green &gt;50 %, orange 20–50 %, red &lt;20 %. Awake time counts while the mouse sends status reports (app running); the mouse does not report when it was last charged, so tracking starts with the first report.</p>
                 </div>
               </div>
             </div>
@@ -309,7 +312,20 @@
                 </div>
                 <p class="hint">Pick an assignment per button slot and click "Write" (includes verification via read-back).
                 "⚙ Combo" allows combining several mouse buttons + double click. Unknown entries (raw) are kept
-                until they are actively overwritten. Changes apply to the profile selected above.</p>
+                until they are actively overwritten. Changes apply to the profile selected above.
+                The VT3 has exactly these 10 programmable buttons — the remaining key-table slots (7/8, 11/12, 14)
+                are not buttons on this mouse and are therefore not shown.</p>
+              </div>
+            </div>
+            <div class="panel wide">
+              <div class="panel-header"><h3>Macros</h3><span class="panel-badge">12 SLOTS · SHARED ACROSS PROFILES</span></div>
+              <div class="panel-body">
+                <div class="macro-grid" id="macroGrid"></div>
+                <div id="macroEditor"></div>
+                <p class="hint">Macros are stored globally on the mouse (12 slots — like in the official app) and can be
+                assigned to any button via "Macros (global)" in the list above. A step is a keyboard key, mouse button,
+                wheel movement or mouse move — each with its own delay and press/release state. Macro content survives
+                profile switches; only the button assignment is per profile.</p>
               </div>
             </div>
           </section>

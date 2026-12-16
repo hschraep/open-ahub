@@ -335,6 +335,28 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .key-combo-grid .ck { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); cursor: pointer; }
 .key-combo-grid .ck input { accent-color: var(--cyan); }
 
+/* Macro slots & editor */
+.macro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.macro-slot { display: flex; align-items: center; gap: 8px; background: #0b0f17; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 11px; }
+.macro-slot.used { border-color: var(--border-light); }
+.macro-slot strong { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--cyan); }
+.macro-slot span { flex: 1; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.macro-slot:not(.used) span { color: var(--text-muted); }
+.macro-editor { margin-top: 14px; background: #070a10; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.macro-editor-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.macro-editor-row input[type="text"], .macro-editor-row input[type="number"] { background: #0b0f17; border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; }
+.macro-editor-row input[type="text"] { flex: 1; min-width: 160px; }
+.macro-loop { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); }
+.macro-loop input { width: 90px; }
+.macro-steps { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.macro-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #0b0f17; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
+.macro-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.macro-add select, .macro-add input { background: #0b0f17; border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; }
+.macro-add select:focus, .macro-add input:focus { border-color: var(--cyan); }
+.macro-add input[type="number"] { width: 80px; }
+.macro-add .macro-move-in { width: 70px; }
+.macro-add select { max-width: 180px; }
+
 /* Profile names & auto-switch */
 .profile-card .profile-rename { position: absolute; top: 10px; right: 10px; background: transparent; border: none; color: var(--text-muted); font-size: 13px; cursor: pointer; padding: 2px 6px; }
 .profile-card .profile-rename:hover { color: var(--cyan); }

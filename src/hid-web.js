@@ -155,9 +155,11 @@ function allowedModes(code) {
 // Key mapping (official keyAttr format, 4 bytes)
 // Type system (official AHUB webdriver VTNrf54LKeys, verified on-device):
 //   0 = single keyboard key   [00 00 <HID-Usage> 00] (F5 = 0x3E)
-//   2 = key combination       [02 <code1> <Mod bits> <code2>] (bit i = mod 0xE0+i)
+//   1 = empty (no payload)    2 = key combination [02 <code1> <Mod bits> <code2>]
 //   3 = mouse button(s)       4 = media key (16-bit BE)        5 = macro
-//   7 = disable               8 = DPI                          11/12/255 = wheel
+//   6 = no payload (disable)  7 = disable          8 = DPI
+//   9 = sniping [09 <fireType> <type> 00]          10 = DIY [0A 00 <type> 00]
+//   11/12/255 = wheel         13 = 3-code combo (bytes 1-3)
 //   FF FF FF FF = empty
 // ---------------------------------------------------------------------------
 function decodeKey(index, raw) {
@@ -165,6 +167,7 @@ function decodeKey(index, raw) {
     index, raw, kind: "unknown",
     mouse_mask: null, double: null, dpi_code: null,
     kb_code: null, kb_code1: null, kb_code2: null, kb_modifiers: null, media_code: null,
+    macro_index: null, snipe_fire_type: null, snipe_type: null, diy_type: null, combo3: null,
   };
   if (raw.length === 4 && raw.every((b) => b === 0xff)) {
     dto.kind = "clear";
@@ -172,16 +175,23 @@ function decodeKey(index, raw) {
   }
   switch (raw[0]) {
     case 0: dto.kind = "keyboard"; dto.kb_code = raw[2]; break;
+    case 1: dto.kind = "empty"; break;
     case 2:
       dto.kind = "combined";
       dto.kb_code1 = raw[1]; dto.kb_modifiers = raw[2]; dto.kb_code2 = raw[3];
       break;
     case 3: dto.kind = "mouse"; dto.mouse_mask = raw[2]; dto.double = (raw[1] & 1) === 1; break;
     case 4: dto.kind = "media"; dto.media_code = (raw[2] << 8) | raw[3]; break;
-    case 5: dto.kind = "macro"; break;
-    case 7: dto.kind = "disable"; break;
+    case 5: dto.kind = "macro"; dto.macro_index = raw[2]; break;
+    case 6: case 7: dto.kind = "disable"; break;
     case 8: dto.kind = "dpi"; dto.dpi_code = raw[2]; break;
+    case 9:
+      dto.kind = "sniping";
+      dto.snipe_fire_type = raw[1]; dto.snipe_type = raw[2];
+      break;
+    case 10: dto.kind = "diy"; dto.diy_type = raw[2]; break;
     case 11: case 12: case 255: dto.kind = "wheel"; break;
+    case 13: dto.kind = "combo3"; dto.combo3 = [raw[1], raw[2], raw[3]]; break;
     default: break;
   }
   return dto;
@@ -198,6 +208,7 @@ function encodeKey(action) {
     case "combined": return [2, a.code & 0xff, a.modifiers & 0xff, a.code2 ? a.code2 & 0xff : 0];
     case "media": return [4, 0, (a.code >> 8) & 0xff, a.code & 0xff];
     case "disable": return [7, 0, 0, 0];
+    case "macro": return [5, 0, a.index & 0xff, 0];
     case "clear": return [0xff, 0xff, 0xff, 0xff];
     case "raw": return [...(a.data ?? a)];
     default: throw new Error(`Unknown action: ${action.kind}`);
@@ -221,6 +232,163 @@ async function writeButton(profile, slot, action) {
   await writeEeprom(addr, data);
   const raw = await readEeprom(addr, 4);
   return decodeKey(slot, raw);
+}
+
+// ---------------------------------------------------------------------------
+// Macros (12 global slots) — mirror of the Rust backend (hid.rs).
+// Names: 16 B ASCII at 64768 + 16*i. Payload: 65536 + 4096*i, 24-byte packets:
+// [total_len u16 LE][loop u16 LE][actions…]; action = [delay<<1|press u16 LE]
+// [key] (+3 B key 247 = move, +7 B key 248 = mouse button/wheel). Loop 65534
+// ("forever") forces 0 ms delays to 20 ms. Activation = empty write to addr+1.
+// ---------------------------------------------------------------------------
+const MACRO_COUNT = 12;
+const MACRO_NAME_BASE = 64768;
+const MACRO_PKG_BASE = 65536;
+const MACRO_PKG_STEP = 4096;
+const MACRO_MAX_PAYLOAD = 4096;
+const MACRO_PACKET_LEN = 24;
+
+function clampI(v, lo, hi) { return Math.max(lo, Math.min(hi, v | 0)); }
+
+function encodeMacroPayload(loopCount, steps) {
+  const body = [loopCount & 0xff, (loopCount >> 8) & 0xff];
+  const forceDelay = loopCount === 65534;
+  for (const s of steps) {
+    const size = s.key === 247 ? 6 : s.key === 248 ? 10 : 3;
+    if (body.length + size > MACRO_MAX_PAYLOAD) break;
+    let delay = clampI(s.delay, 0, 32767);
+    if (forceDelay && delay === 0) delay = 20;
+    const h = (delay << 1) | (s.press ? 1 : 0);
+    body.push(h & 0xff, (h >> 8) & 0xff, s.key & 0xff);
+    if (s.key === 247) {
+      const vx = clampI(s.x, -2048, 2047) & 0xfff;
+      const vy = clampI(s.y, -2048, 2047) & 0xfff;
+      body.push((((vx >> 8) & 0xf) << 4) | ((vy >> 8) & 0xf), vx & 0xff, vy & 0xff);
+    } else if (s.key === 248) {
+      const x = clampI(s.x, -32768, 32767);
+      const y = clampI(s.y, -32768, 32767);
+      body.push(
+        (s.mask ?? 0) & 0x1f,
+        x & 0xff, (x >> 8) & 0xff,
+        y & 0xff, (y >> 8) & 0xff,
+        (s.v_wheel ?? 0) & 0xff, (s.h_wheel ?? 0) & 0xff
+      );
+    }
+  }
+  const total = body.length + 2;
+  return [total & 0xff, (total >> 8) & 0xff, ...body.slice(0, MACRO_MAX_PAYLOAD)];
+}
+
+function decodeMacroPayload(payload) {
+  const steps = [];
+  let s = 4;
+  while (s + 3 <= payload.length) {
+    const h = payload[s] | (payload[s + 1] << 8);
+    const step = {
+      delay: (h >> 1) & 0x7fff, press: (h & 1) === 1, key: payload[s + 2],
+      mask: 0, x: 0, y: 0, v_wheel: 0, h_wheel: 0,
+    };
+    let size = 3;
+    if (step.key === 247 && s + 5 < payload.length) {
+      const g = payload[s + 3];
+      const vx = (((g >> 4) & 0xf) << 8) | payload[s + 4];
+      const vy = ((g & 0xf) << 8) | payload[s + 5];
+      step.x = vx > 2047 ? vx - 4096 : vx;
+      step.y = vy > 2047 ? vy - 4096 : vy;
+      size = 6;
+    } else if (step.key === 248 && s + 9 < payload.length) {
+      step.mask = payload[s + 3] & 0x1f;
+      const x = payload[s + 4] | (payload[s + 5] << 8);
+      const y = payload[s + 6] | (payload[s + 7] << 8);
+      step.x = x > 32767 ? x - 65536 : x;
+      step.y = y > 32767 ? y - 65536 : y;
+      step.v_wheel = payload[s + 8] > 127 ? payload[s + 8] - 256 : payload[s + 8];
+      step.h_wheel = payload[s + 9] > 127 ? payload[s + 9] - 256 : payload[s + 9];
+      size = 10;
+    }
+    steps.push(step);
+    s += size;
+  }
+  const ignore_delay = steps.length > 0 && steps.every((st) => st.delay === 2);
+  return { ignore_delay, steps };
+}
+
+function decodeMacroName(raw) {
+  if (!raw.length || raw[0] === 0 || raw[0] === 0x0a || raw.every((b) => b === 0xff)) return null;
+  const end = raw.indexOf(0);
+  const s = new TextDecoder().decode(new Uint8Array(raw.slice(0, end === -1 ? raw.length : end))).trim();
+  return s || null;
+}
+
+async function readMacroNames() {
+  const names = [];
+  for (let i = 0; i < MACRO_COUNT; i++) {
+    names.push(decodeMacroName(await readEeprom(MACRO_NAME_BASE + 16 * i, 16)));
+  }
+  return names;
+}
+
+async function readMacro(index) {
+  if (index < 0 || index >= MACRO_COUNT) throw new Error("Macro index must be 0-11");
+  const name = decodeMacroName(await readEeprom(MACRO_NAME_BASE + 16 * index, 16));
+  const addr = MACRO_PKG_BASE + MACRO_PKG_STEP * index;
+  const hdr = await readEeprom(addr, 8);
+  const len = hdr[0] | (hdr[1] << 8);
+  const loop_count = hdr[2] | (hdr[3] << 8);
+  if (len <= 0 || len > MACRO_MAX_PAYLOAD) {
+    return { index, name, loop_count: 0, ignore_delay: false, steps: [] };
+  }
+  let payload = [];
+  const packets = Math.ceil(len / MACRO_PACKET_LEN);
+  for (let p = 0; p < packets; p++) {
+    const chunk = await readEeprom(addr + p * MACRO_PACKET_LEN, MACRO_PACKET_LEN);
+    payload = payload.concat(chunk.slice(0, Math.min(MACRO_PACKET_LEN, len - payload.length)));
+  }
+  const { ignore_delay, steps } = decodeMacroPayload(payload);
+  return { index, name, loop_count, ignore_delay, steps };
+}
+
+async function writeMacro(index, name, loopCount, steps) {
+  if (index < 0 || index >= MACRO_COUNT) throw new Error("Macro index must be 0-11");
+  const nameBytes = name ? new TextEncoder().encode(name) : new Uint8Array(0);
+  if (nameBytes.length > 16) throw new Error("Macro name too long (max. 16 bytes)");
+  const payload = encodeMacroPayload(loopCount || 0, steps ?? []);
+  const addr = MACRO_PKG_BASE + MACRO_PKG_STEP * index;
+  const packets = Math.ceil(payload.length / MACRO_PACKET_LEN);
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // Kick read before the first write (device wake / cache refresh — the first
+  // write after opening can otherwise be swallowed; measured on fw 0x0105).
+  try { await readEeprom(addr, 8); } catch (_) { /* ignore */ }
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (let p = 0; p < packets; p++) {
+      const start = p * MACRO_PACKET_LEN;
+      // No per-packet verify — official behavior; verify after activation.
+      await sendCommand(CMD_WRITE, addr + start, payload.slice(start, start + MACRO_PACKET_LEN));
+    }
+    // Official "activation": empty write to addr+1, then settle.
+    await sendCommand(CMD_WRITE, addr + 1, new Uint8Array(0));
+    await sleepMs(300);
+    // Full readback verify.
+    let got = [];
+    for (let p = 0; p < packets; p++) {
+      const chunk = await readEeprom(addr + p * MACRO_PACKET_LEN, MACRO_PACKET_LEN);
+      got = got.concat(chunk.slice(0, Math.min(MACRO_PACKET_LEN, payload.length - got.length)));
+    }
+    if (got.join(",") === payload.join(",")) break;
+    if (attempt === 2) {
+      throw new Error(`Macro verify failed at 0x${addr.toString(16)} after 3 attempts`);
+    }
+    try { await readEeprom(addr, 8); } catch (_) { /* kick again */ }
+  }
+
+  const nameBuf = new Uint8Array(16);
+  nameBuf.set(nameBytes);
+  await sendCommand(CMD_WRITE, MACRO_NAME_BASE + 16 * index, Array.from(nameBuf));
+  await sendCommand(CMD_WRITE, MACRO_NAME_BASE + 16 * index + 1, new Uint8Array(0));
+  await sleepMs(300);
+  return await readMacro(index);
 }
 
 function decodeName(raw) {
@@ -487,6 +655,9 @@ export async function invoke(cmd, args = {}) {
     case "write_raw": await writeEeprom(args.address, args.data); return readEeprom(args.address, args.data.length);
     case "read_buttons": return readButtons(args.profile);
     case "write_button": return writeButton(args.profile, args.slot, args.action);
+    case "read_macro_list": return readMacroNames();
+    case "read_macro": return readMacro(args.index);
+    case "write_macro": return writeMacro(args.index, args.name, args.loopCount, args.steps);
     case "get_profile_names": return getProfileNames();
     case "set_profile_name": return setProfileName(args.index, args.name);
     case "get_current_profile": return getCurrentProfile();

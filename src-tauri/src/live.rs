@@ -5,6 +5,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
+use crate::battery::BatteryTracker;
 use crate::hid::{RapooDevice, StatusInfo};
 
 // ---------------------------------------------------------------------------
@@ -23,6 +24,8 @@ pub struct Shared {
     /// shut down cleanly as a result, even if running is immediately set
     /// back to true (connect -> disconnect -> connect).
     pub generation: Arc<AtomicU64>,
+    /// Battery runtime tracking (battery.rs); fed by the status loop.
+    pub battery: Arc<Mutex<BatteryTracker>>,
 }
 
 // ---------------------------------------------------------------------------
@@ -72,9 +75,15 @@ impl Default for AutoSwitchConfig {
     }
 }
 
-pub fn config_path() -> std::path::PathBuf {
+/// App data directory (%APPDATA%\VT3Gen2Hub) — shared by autoswitch.json
+/// and battery_history.json.
+pub fn data_dir() -> std::path::PathBuf {
     let base = std::env::var("APPDATA").unwrap_or_else(|_| ".".to_string());
-    std::path::Path::new(&base).join("VT3Gen2Hub").join("autoswitch.json")
+    std::path::Path::new(&base).join("VT3Gen2Hub")
+}
+
+pub fn config_path() -> std::path::PathBuf {
+    data_dir().join("autoswitch.json")
 }
 
 pub fn load_config() -> AutoSwitchConfig {
@@ -208,6 +217,13 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
         match st {
             Some(s) => {
                 misses = 0;
+                // Feed the battery runtime tracker (throttles itself:
+                // samples on level change + every 5 min, saves on change).
+                shared
+                    .battery
+                    .lock()
+                    .unwrap()
+                    .on_report(s.battery_percent, crate::battery::now_secs());
                 if lost_sent {
                     lost_sent = false;
                     let _ = app.emit("device-found", ());
@@ -225,6 +241,12 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                 // (device still enumerated in Windows — keep the connection!)
                 // from a real disconnect (receiver removed / mouse off).
                 if misses >= 12 {
+                    // Mouse stopped reporting: close the awake interval.
+                    shared
+                        .battery
+                        .lock()
+                        .unwrap()
+                        .on_sleep(crate::battery::now_secs());
                     let enumerated = crate::hid::device_enumerated();
                     if !lost_sent && !enumerated {
                         lost_sent = true;
@@ -251,6 +273,16 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                 std::thread::sleep(Duration::from_millis(pause_ms));
             }
         }
+    }
+    // Close the awake interval so a running total never leaks into later
+    // snapshots — but only while this loop still owns the generation (a
+    // reconnect has handed over to a fresh loop with its own interval).
+    if shared.generation.load(Ordering::SeqCst) == gen {
+        shared
+            .battery
+            .lock()
+            .unwrap()
+            .on_sleep(crate::battery::now_secs());
     }
 }
 
