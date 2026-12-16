@@ -12,6 +12,11 @@ const CONN_WIRELESS: u8 = 0xA5;
 
 const USAGE_OUT: u16 = 0x000E;
 const USAGE_FEAT: u16 = 0x000F;
+// SMP/bootloader interfaces on the vendor collection (usage page 0xFF00):
+//   0x0010 → feature report 9  (SMP write channel, verified live 13.12.2026)
+//   0x0011/0x0012 → candidate carriers of input report 11 (SMP read channel)
+const USAGE_SMP: u16 = 0x0010;
+const SMP_READ_USAGES: [u16; 2] = [0x0011, 0x0012];
 
 pub const PROFILE_BASE: u32 = 0x0600;
 pub const PROFILE_STEP: u32 = 0x0400;
@@ -449,6 +454,13 @@ pub struct RapooDevice {
     pub(crate) out: HidDevice,
     pub(crate) feat: HidDevice,
     pub(crate) status: Option<HidDevice>,
+    /// SMP write interface (usage 0x0010, feature report 9). None on devices
+    /// whose descriptor lacks it — the update flow then refuses to start.
+    pub(crate) smp: Option<HidDevice>,
+    /// Extra vendor collections (usage 0x0011/0x0012) — candidate carriers of
+    /// input report 11 (SMP read). Passed to the SMP transport so the
+    /// receiver scans them for responses.
+    pub(crate) smp_reads: Vec<HidDevice>,
     info: DeviceInfo,
 }
 
@@ -500,10 +512,34 @@ impl RapooDevice {
             None => None,
         };
 
+        // SMP write interface (usage 0x0010, feature report 9). Optional and
+        // deliberately non-fatal: it is only needed for firmware updates, so
+        // a failure here must not break normal device operation. run_update
+        // refuses to flash when it is missing.
+        let smp_info = devices
+            .iter()
+            .find(|d| d.usage_page() == 0xFF00 && d.usage() == USAGE_SMP);
+        let smp = smp_info.and_then(|si| si.open_device(&api).ok());
+
+        // Candidate carriers of input report 11 (SMP read responses).
+        let mut smp_reads: Vec<HidDevice> = Vec::new();
+        for u in SMP_READ_USAGES {
+            if let Some(si) = devices
+                .iter()
+                .find(|d| d.usage_page() == 0xFF00 && d.usage() == u)
+            {
+                if let Ok(h) = si.open_device(&api) {
+                    smp_reads.push(h);
+                }
+            }
+        }
+
         Ok(Self {
             out,
             feat,
             status,
+            smp,
+            smp_reads,
             info: out_info.clone(),
         })
     }

@@ -76,4 +76,33 @@ export function onAutostartChanged(cb) {
   return () => unlisten && unlisten();
 }
 
+// Firmware update events (desktop mode only): progress during the SMP
+// upload + final result/error.
+export function onFwProgress(cb) {
+  if (!isTauri) return () => {};
+  let unlisten = null;
+  listen("fw-progress", (e) => cb(e.payload)).then((u) => {
+    unlisten = u;
+  });
+  return () => unlisten && unlisten();
+}
+
+export function onFwUpdateDone(cb) {
+  if (!isTauri) return () => {};
+  let unlisten = null;
+  listen("fw-update-done", (e) => cb(e.payload)).then((u) => {
+    unlisten = u;
+  });
+  return () => unlisten && unlisten();
+}
+
+export function onFwUpdateFailed(cb) {
+  if (!isTauri) return () => {};
+  let unlisten = null;
+  listen("fw-update-failed", (e) => cb(e.payload)).then((u) => {
+    unlisten = u;
+  });
+  return () => unlisten && unlisten();
+}
+
 export { isTauri };

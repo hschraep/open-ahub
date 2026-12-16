@@ -8,6 +8,9 @@ import {
   onDeviceFound,
   onAutoSwitchFailed,
   onAutostartChanged,
+  onFwProgress,
+  onFwUpdateDone,
+  onFwUpdateFailed,
 } from "./bridge.js";
 
 // ---------- State ----------
@@ -65,6 +68,7 @@ $$(".nav-item").forEach((btn) => {
     $("#viewSubtitle").textContent = titles[currentView][1];
     if (currentView === "dpi") drawDpiChart();
     if (currentView === "rgb") refreshDock(false);
+    if (currentView === "advanced") refreshFwLocal();
   });
 });
 
@@ -98,6 +102,7 @@ async function afterConnect() {
   await loadProfileNames();
   await loadAutoSwitch();
   refreshBatteryHistory();
+  refreshFwLocal();
 }
 
 function updateConnectionUI() {
@@ -1407,6 +1412,145 @@ $("#rawReadBtn").addEventListener("click", async () => {
   } catch (err) { $("#rawOutput").textContent = `ERROR: ${err}`; }
 });
 
+// ---------- Firmware update (official Rapoo packages, desktop mode) ----------
+// Backend: fw_versions / fw_check / fw_update in main.rs + firmware.rs
+// (Nordic SMP). The live status loop is paused by the backend during the
+// update; after the reset the device reconnects via device-found.
+let fwBusy = false;
+let fwUpdateAvailable = false;
+
+const FW_STAGE_LABELS = {
+  download: "Downloading package…",
+  prepare: "Preparing…",
+  bootloader: "Entering update mode…",
+  select: "Selecting target slot…",
+  upload: "Flashing…",
+  reset: "Rebooting mouse…",
+  done: "Finished",
+};
+
+function fwSetStatus(text) {
+  const el = $("#fwStatus");
+  if (el) el.textContent = text;
+}
+
+function fwRenderLocal(info) {
+  const local = $("#fwLocal");
+  if (!local) return;
+  local.textContent = info?.nordic_version
+    ? `${info.nordic_version}${info.nordic_version_raw != null ? ` (0x${info.nordic_version_raw.toString(16)})` : ""}`
+    : "unreadable";
+  const badge = $("#fwBadge");
+  if (badge) badge.textContent = info?.nordic_version ? `MCU v${info.nordic_version}` : "MCU ?";
+}
+
+// Read the device firmware version (0xA3) — called on connect and when
+// the advanced view opens.
+async function refreshFwLocal() {
+  if (!isTauri || !connected) return;
+  try {
+    fwRenderLocal(await invoke("fw_versions"));
+  } catch (e) {
+    fwRenderLocal(null);
+    fwSetStatus(`Version read failed: ${e}`);
+  }
+}
+
+async function checkFirmware() {
+  if (!isTauri) { toast("Firmware update is only available in desktop mode", "error"); return; }
+  if (!connected) { toast("No device connected", "error"); return; }
+  if (fwBusy) return;
+  const checkBtn = $("#fwCheckBtn");
+  checkBtn.disabled = true;
+  fwSetStatus("Checking Rapoo server…");
+  try {
+    const res = await invoke("fw_check");
+    $("#fwServer").textContent = res.server_version;
+    fwRenderLocal({ nordic_version: res.local_version, nordic_version_raw: res.local_version_raw });
+    fwUpdateAvailable = !!res.update_available;
+    $("#fwUpdateBtn").disabled = !fwUpdateAvailable;
+    fwSetStatus(
+      fwUpdateAvailable
+        ? `Update available: ${res.local_version ?? "?"} → ${res.server_version}`
+        : `Device is up to date (${res.local_version ?? "version unknown"} = server ${res.server_version})`
+    );
+    if (res.local_version == null) {
+      fwSetStatus(
+        `Device version unreadable — the mouse is probably asleep. ` +
+          `Move or click it to wake it up, then check again. (Server: ${res.server_version})`
+      );
+    }
+  } catch (e) {
+    fwSetStatus(`Check failed: ${e}`);
+    toast(`Firmware check: ${e}`, "error");
+  } finally {
+    checkBtn.disabled = false;
+  }
+}
+
+function fwShowProgress(p) {
+  $("#fwProgressWrap").hidden = false;
+  $("#fwProgressFill").style.width = `${Math.max(0, Math.min(100, p.percent))}%`;
+  $("#fwProgressText").textContent = `${FW_STAGE_LABELS[p.stage] ?? p.stage} · ${Math.round(p.percent)} %`;
+}
+
+async function startFwUpdate() {
+  if (!isTauri || !connected || fwBusy) return;
+  if (!fwUpdateAvailable) {
+    toast("Run \"Check for update\" first", "error");
+    return;
+  }
+  if (
+    !confirm(
+      "Flash the official Rapoo firmware now?\n\n" +
+        "• Battery must be ≥ 30 % and the mouse awake\n" +
+        "• Do not disconnect the receiver or power off the mouse\n" +
+        "• The mouse reboots into the new firmware (~1-2 min)\n" +
+        "• Profiles and settings are kept"
+    )
+  ) {
+    return;
+  }
+  fwBusy = true;
+  $("#fwUpdateBtn").disabled = true;
+  $("#fwCheckBtn").disabled = true;
+  fwShowProgress({ stage: "download", percent: 1 });
+  fwSetStatus("Updating firmware — do not disconnect anything…");
+  try {
+    const res = await invoke("fw_update");
+    fwShowProgress({ stage: "done", percent: 100 });
+    fwSetStatus(
+      `Update complete: slot ${res.target_slot} (${res.image_name}, ${res.chunks} chunks, ` +
+        `${(res.duration_ms / 1000).toFixed(1)} s). The mouse is rebooting — reconnecting…`
+    );
+    toast(`Firmware updated (slot ${res.target_slot}, ${res.image_size} bytes)`, "success");
+  } catch (e) {
+    $("#fwProgressWrap").hidden = true;
+    fwSetStatus(`Update failed: ${e}`);
+    toast(`Firmware update failed: ${e}`, "error");
+  } finally {
+    fwBusy = false;
+    $("#fwCheckBtn").disabled = false;
+    $("#fwUpdateBtn").disabled = !fwUpdateAvailable;
+  }
+}
+
+$("#fwCheckBtn").addEventListener("click", checkFirmware);
+$("#fwUpdateBtn").addEventListener("click", startFwUpdate);
+
+// Progress/result events (the update itself is driven by the fw_update
+// promise above; events keep the bar in sync even across webview hiccups).
+onFwProgress(fwShowProgress);
+onFwUpdateDone(() => {
+  // Success path is handled by startFwUpdate's promise resolution.
+});
+onFwUpdateFailed((err) => {
+  if (!fwBusy) {
+    $("#fwProgressWrap").hidden = true;
+    fwSetStatus(`Update failed: ${err}`);
+  }
+});
+
 // ---------- Live Status (Report 7, ~3 s) ----------
 function handleStatus(st) {
   const prev = lastStatus;
@@ -1464,6 +1608,9 @@ onActiveProfile((p) => {
   toast(`Auto-switch → ${profileLabel(p.profile)}`, "info");
 });
 onDeviceLost(() => {
+  // During a firmware update the backend deliberately drops the device
+  // (the mouse reboots) — the update UI reports that, not this toast.
+  if (fwBusy) return;
   if (!connected) return;
   connected = false;
   lastStatus = null;

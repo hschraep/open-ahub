@@ -664,6 +664,9 @@ export async function invoke(cmd, args = {}) {
     case "set_current_profile": return setCurrentProfile(args.profile);
     case "autoswitch_get_config": throw new Error("Auto-switch is only available in desktop mode");
     case "autoswitch_set_config": throw new Error("Auto-switch is only available in desktop mode");
+    case "fw_versions":
+    case "fw_check":
+    case "fw_update": throw new Error("Firmware update is only available in desktop mode");
     case "dock_status": return dockStatus();
     case "dock_apply_effect": {
       dockValidateMode(args.mode);

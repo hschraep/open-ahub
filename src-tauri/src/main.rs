@@ -2,6 +2,7 @@
 
 mod battery;
 mod dock;
+mod firmware;
 mod hid;
 mod live;
 mod settings;
@@ -80,6 +81,180 @@ fn write_raw(
     let dev = guard.as_ref().ok_or("No device connected")?;
     dev.write_eeprom(address, &data)?;
     dev.read_eeprom(address, data.len())
+}
+
+// ---------------------------------------------------------------------------
+// Firmware update (Nordic SMP — official Rapoo packages, see firmware.rs)
+// ---------------------------------------------------------------------------
+
+const FW_BASE_URL: &str = "https://soft.rapoo.com/RapooDriver/Firmware/VT3";
+
+/// Guards against two concurrent update attempts (the device must be
+/// exclusively ours during the SMP upload).
+static FW_UPDATING: AtomicBool = AtomicBool::new(false);
+
+/// Fetches the Rapoo firmware manifest (version.json) and returns the
+/// newest Nordic (MCUboot) package: (version, download URL).
+fn fetch_firmware_manifest() -> Result<(String, String), String> {
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let url = format!("{FW_BASE_URL}/version.json?t={ts}");
+    let body = ureq::get(&url)
+        .call()
+        .map_err(|e| format!("Firmware manifest download failed: {e}"))?
+        .into_string()
+        .map_err(|e| format!("Firmware manifest not readable: {e}"))?;
+    let json: serde_json::Value =
+        serde_json::from_str(&body).map_err(|e| format!("Manifest JSON invalid: {e}"))?;
+    let dev = &json["Device"][0];
+    let version = dev["TransparentVersion"]
+        .as_str()
+        .ok_or("Manifest has no TransparentVersion")?
+        .to_string();
+    let file = dev["TransparentURL"]
+        .as_str()
+        .ok_or("Manifest has no TransparentURL")?;
+    Ok((version, format!("{FW_BASE_URL}/{file}")))
+}
+
+#[derive(serde::Serialize)]
+struct FirmwareCheckResult {
+    /// Server package version (e.g. "1.45").
+    server_version: String,
+    /// Version currently on the device, formatted like the driver (e.g.
+    /// "1.45"); None when unreadable.
+    local_version: Option<String>,
+    local_version_raw: Option<u32>,
+    update_available: bool,
+    download_url: String,
+    connection: u8,
+}
+
+/// Compare the device firmware against the Rapoo server manifest.
+#[tauri::command]
+fn fw_check(state: State<'_, AppState>) -> Result<FirmwareCheckResult, String> {
+    let (server_version, url) = fetch_firmware_manifest()?;
+    let info = {
+        let guard = state.shared.device.lock().unwrap();
+        let dev = guard.as_ref().ok_or("No device connected")?;
+        firmware::read_version_info(dev)
+    };
+    let update_available = match info.nordic_version_raw {
+        Some(local) => firmware::version_newer(&server_version, local),
+        // Unreadable (mouse asleep / no response): never offer a destructive
+        // update on a device we cannot read. Offering it here is exactly what
+        // let the user flash a sleeping mouse on 13.12.2026. They must wake
+        // it and re-check.
+        None => false,
+    };
+    Ok(FirmwareCheckResult {
+        server_version,
+        local_version: info.nordic_version,
+        local_version_raw: info.nordic_version_raw,
+        update_available,
+        download_url: url,
+        connection: info.connection,
+    })
+}
+
+#[derive(serde::Serialize)]
+struct FirmwareVersionsResult {
+    hid_release: String,
+    wch_version: Option<String>,
+    nordic_version: Option<String>,
+    nordic_version_raw: Option<u32>,
+    chip_id: Option<u8>,
+    connection: u8,
+}
+
+/// Current firmware versions (USB/WCH + Nordic) straight from the device.
+#[tauri::command]
+fn fw_versions(state: State<'_, AppState>) -> Result<FirmwareVersionsResult, String> {
+    let guard = state.shared.device.lock().unwrap();
+    let dev = guard.as_ref().ok_or("No device connected")?;
+    let info = firmware::read_version_info(dev);
+    Ok(FirmwareVersionsResult {
+        hid_release: info.hid_release,
+        wch_version: info.wch_version,
+        nordic_version: info.nordic_version,
+        nordic_version_raw: info.nordic_version_raw,
+        chip_id: info.chip_id,
+        connection: info.connection,
+    })
+}
+
+/// Download the newest Rapoo firmware package and flash it (Nordic SMP).
+/// Emits "fw-progress" events while running. The live status loop is
+/// paused for the duration (exclusive device access); after the reset
+/// the device reboots and the auto-reconnect logic picks it up again.
+#[tauri::command]
+async fn fw_update(app: AppHandle, state: State<'_, AppState>) -> Result<firmware::FirmwareUpdateResult, String> {
+    if FW_UPDATING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Err("A firmware update is already running".into());
+    }
+    let shared = state.shared.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        // 1. Manifest + package download (device untouched so far).
+        let (server_version, url) = fetch_firmware_manifest()?;
+        let _ = app.emit(
+            "fw-progress",
+            firmware::FirmwareProgress {
+                stage: "download".into(),
+                percent: 1.0,
+            },
+        );
+        let package = {
+            use std::io::Read as _;
+            let resp = ureq::get(&url)
+                .call()
+                .map_err(|e| format!("Firmware download failed: {e}"))?;
+            let mut buf = Vec::with_capacity(600_000);
+            resp.into_reader()
+                .read_to_end(&mut buf)
+                .map_err(|e| format!("Firmware download incomplete: {e}"))?;
+            if buf.len() < 100_000 {
+                return Err(format!("Downloaded package too small ({} bytes)", buf.len()));
+            }
+            buf
+        };
+        let _ = server_version;
+
+        // 2. Pause the live loops and take exclusive device access.
+        stop_live(&shared);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let guard = shared.device.lock().unwrap();
+        let dev = guard.as_ref().ok_or("No device connected")?;
+
+        // 3. Flash (progress via "fw-progress" events).
+        let app2 = app.clone();
+        let outcome = firmware::run_update(dev, &package, move |p| {
+            let _ = app2.emit("fw-progress", &p);
+        });
+
+        // 4. The device reboots into the new firmware: drop the (now dead)
+        //    handles and let the status loop's auto-reconnect pick it up.
+        drop(guard);
+        *shared.device.lock().unwrap() = None;
+        let _ = app.emit("device-lost", ());
+        spawn_live(app.clone(), shared.clone());
+
+        match outcome {
+            Ok(r) => {
+                let _ = app.emit("fw-update-done", &r);
+                Ok(r)
+            }
+            Err(e) => {
+                let _ = app.emit("fw-update-failed", &e);
+                Err(e)
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Update task failed: {e}"))?;
+    FW_UPDATING.store(false, std::sync::atomic::Ordering::SeqCst);
+    result
 }
 
 #[tauri::command]
@@ -232,6 +407,153 @@ async fn steam_scan() -> Result<Vec<steam::SteamGame>, String> {
 mod tests {
     use super::*;
 
+    /// Raw FFI to the Windows HID API — no extra crate dependency. Used by
+    /// `probe_smp_report_size` to read the descriptor's TRUE feature-report
+    /// length (HidP_GetCaps), which the flawed GET-probe could not answer.
+    mod hid_caps {
+        use std::ffi::c_void;
+
+        /// HIDD_CAPS layout per the Windows SDK (hid.dll). 32 USHORTs = 64 B.
+        #[repr(C)]
+        #[derive(Default)]
+        pub struct HIDD_CAPS {
+            pub usage: u16,
+            pub usage_page: u16,
+            pub input_report_byte_length: u16,
+            pub output_report_byte_length: u16,
+            pub feature_report_byte_length: u16,
+            pub reserved: [u16; 17],
+            pub number_link_collection_nodes: u16,
+            pub number_input_button_caps: u16,
+            pub number_input_value_caps: u16,
+            pub number_input_data_indices: u16,
+            pub number_output_button_caps: u16,
+            pub number_output_value_caps: u16,
+            pub number_output_data_indices: u16,
+            pub number_feature_button_caps: u16,
+            pub number_feature_value_caps: u16,
+            pub number_feature_data_indices: u16,
+        }
+
+        pub const HIDP_STATUS_SUCCESS: u32 = 0x0011_0000;
+
+        #[link(name = "hid")]
+        extern "system" {
+            pub fn HidD_GetPreparsedData(
+                handle: *mut c_void,
+                preparsed: *mut *mut c_void,
+            ) -> i32;
+            pub fn HidD_FreePreparsedData(preparsed: *mut c_void) -> i32;
+            pub fn HidP_GetCaps(preparsed: *mut c_void, caps: *mut HIDD_CAPS) -> u32;
+        }
+
+        #[link(name = "kernel32")]
+        extern "system" {
+            pub fn CreateFileW(
+                name: *const u16,
+                access: u32,
+                share: u32,
+                security: *mut c_void,
+                creation: u32,
+                flags: u32,
+                template: *mut c_void,
+            ) -> *mut c_void;
+            pub fn CloseHandle(handle: *mut c_void) -> i32;
+        }
+    }
+
+    /// Definitive feature-report size for the SMP channel (report 9).
+    /// HidP_GetCaps reads the system's cached parse of the device's report
+    /// descriptor — it does NOT talk to the mouse, so it works even while the
+    /// mouse is asleep. FeatureReportByteLength is the MAX across all feature
+    /// reports; the driver uses 33 B for both report 8 and the SMP report 9,
+    /// so a max of 33 confirms SMP_REPORT_SIZE = 33 (not 65). Read-only.
+    #[test]
+    fn probe_smp_report_size() {
+        use hid_caps::*;
+        use std::ffi::c_void;
+        let api = hidapi::HidApi::new().expect("HID init");
+        // The VT3 exposes several HID collections under one VID/PID. The
+        // standard mouse collection (page 0x0001) has no feature reports; the
+        // vendor collection (page 0xFF00) carries feature 8 + SMP feature 9.
+        // Inspect every matching interface and report each one's caps.
+        let mut best: Option<(u16, u16, u16, u16)> = None; // (feat, in, out, usage)
+        for info in api
+            .device_list()
+            .filter(|d| d.vendor_id() == 0x24AE && d.product_id() == 0x1412)
+        {
+            let path = info.path().to_owned();
+            let wide: Vec<u16> = path
+                .to_str()
+                .expect("device path is valid UTF-8")
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            unsafe {
+                // System mice/keyboards are held exclusively by Windows: a
+                // read/write open is denied, but an access-0 open still allows
+                // feature reports (hidapi's own fallback). Try rw first, then 0.
+                let mut handle = CreateFileW(
+                    wide.as_ptr(),
+                    0xC000_0000, // GENERIC_READ | GENERIC_WRITE
+                    0x3,         // FILE_SHARE_READ | FILE_SHARE_WRITE
+                    std::ptr::null_mut(),
+                    3,           // OPEN_EXISTING
+                    0,
+                    std::ptr::null_mut(),
+                );
+                if handle.is_null() || handle == usize::MAX as *mut c_void {
+                    handle = CreateFileW(
+                        wide.as_ptr(),
+                        0, // no access — feature reports still work for system mice
+                        0x3,
+                        std::ptr::null_mut(),
+                        3,
+                        0,
+                        std::ptr::null_mut(),
+                    );
+                }
+                let invalid = handle.is_null() || handle == usize::MAX as *mut c_void;
+                if invalid {
+                    println!("  iface usage=0x{:04X}: CreateFileW failed ({})", info.usage(), std::io::Error::last_os_error());
+                    continue;
+                }
+                let mut preparsed: *mut c_void = std::ptr::null_mut();
+                if HidD_GetPreparsedData(handle, &mut preparsed) == 0 {
+                    CloseHandle(handle);
+                    println!("  iface usage=0x{:04X}: HidD_GetPreparsedData failed", info.usage());
+                    continue;
+                }
+                let mut caps = HIDD_CAPS::default();
+                let status = HidP_GetCaps(preparsed, &mut caps);
+                HidD_FreePreparsedData(preparsed);
+                CloseHandle(handle);
+                if status != HIDP_STATUS_SUCCESS {
+                    println!("  iface usage=0x{:04X}: HidP_GetCaps failed 0x{status:08X}", info.usage());
+                    continue;
+                }
+                println!(
+                    "  iface usage=0x{:04X} page=0x{:04X}: feat={} in={} out={}",
+                    caps.usage, caps.usage_page, caps.feature_report_byte_length,
+                    caps.input_report_byte_length, caps.output_report_byte_length
+                );
+                if caps.feature_report_byte_length > 0 {
+                    best = Some((
+                        caps.feature_report_byte_length,
+                        caps.input_report_byte_length,
+                        caps.output_report_byte_length,
+                        caps.usage,
+                    ));
+                }
+            }
+        }
+        let (feat, inp, out, usage) = best.expect("no interface with feature reports found");
+        println!("VENDOR INTERFACE (usage 0x{usage:04X}):");
+        println!("  FeatureReportByteLength = {feat}");
+        println!("  InputReportByteLength   = {inp}");
+        println!("  OutputReportByteLength  = {out}");
+    }
+
     /// End-to-end macro write on the live device: exercises the fixed
     /// write_macro (kick read -> packets without per-packet verify ->
     /// activate -> settle -> full verify with retries) incl. name, then
@@ -331,6 +653,364 @@ mod tests {
                         buf[..n.min(64)].iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" "));
                 }
                 Err(e) => println!("  usage={:04X} read err: {}", info.usage(), e),
+            }
+        }
+    }
+
+    #[test]
+    fn probe_connection_state() {
+        let dev = RapooDevice::open().expect("Device not found");
+        match dev.read_status() {
+            Some(s) => println!(
+                "connection={} (0=2.4G, 2=USB) battery={} profile={}",
+                s.connection, s.battery_percent, s.active_profile
+            ),
+            None => println!("no status report within timeout"),
+        }
+        println!(
+            "SMP write interface (usage 0x0010 / feature 9): {} | SMP read candidates: {}",
+            if dev.smp.is_some() { "OPEN" } else { "MISSING" },
+            dev.smp_reads.len()
+        );
+    }
+
+    /// Network test: the Rapoo manifest parses and yields the Nordic
+    /// (MCUboot) package URL — the same data fw_check/fw_update use.
+    #[test]
+    fn test_fetch_firmware_manifest() {
+        let (version, url) = fetch_firmware_manifest().expect("manifest fetch failed");
+        println!("server version={version} url={url}");
+        assert!(!version.is_empty());
+        assert!(url.starts_with("https://"));
+        assert!(url.ends_with(".zip"), "unexpected package URL: {url}");
+    }
+
+    /// End-to-end backend test WITHOUT the device: manifest → download →
+    /// ZIP extraction → MCUboot image parse (magic, slots, TLV hash).
+    /// Verifies everything in fw_update except the SMP flash itself.
+    #[test]
+    fn test_firmware_package_download_and_parse() {
+        let (_version, url) = fetch_firmware_manifest().expect("manifest fetch failed");
+        use std::io::Read as _;
+        let mut buf = Vec::with_capacity(600_000);
+        ureq::get(&url)
+            .call()
+            .expect("download failed")
+            .into_reader()
+            .read_to_end(&mut buf)
+            .expect("download incomplete");
+        println!("downloaded {} bytes", buf.len());
+        let images = firmware::parse_package(&buf).expect("package parse failed");
+        assert_eq!(images.len(), 2, "expected slot0 + slot1");
+        let mut slots: Vec<u8> = images.iter().map(|i| i.slot).collect();
+        slots.sort();
+        assert_eq!(slots, vec![0, 1]);
+        for img in &images {
+            println!(
+                "slot {} — {} ({} bytes, tlv {} bytes)",
+                img.slot,
+                img.name,
+                img.data.len(),
+                img.tlv_hash.len()
+            );
+            assert!(img.data.len() > 100_000, "image too small");
+            assert_eq!(img.tlv_hash.len(), 64, "TLV hash must be 64 bytes");
+        }
+    }
+
+    /// Enumerate every HID interface of the VT3 (24AE:1412) and find which
+    /// one carries the SMP feature report 9 / input report 11. Read-only.
+    #[test]
+    fn probe_smp_interface() {
+        let api = hidapi::HidApi::new().expect("HID init");
+        let mut found9: Vec<u16> = Vec::new();
+        let mut found11: Vec<u16> = Vec::new();
+        for d in api.device_list() {
+            if d.vendor_id() != 0x24AE || d.product_id() != 0x1412 {
+                continue;
+            }
+            println!(
+                "iface={:>2} usage=0x{:04X} page=0x{:04X} release=0x{:04X} prod={:?}",
+                d.interface_number(),
+                d.usage(),
+                d.usage_page(),
+                d.release_number(),
+                d.product_string().unwrap_or("?")
+            );
+            // Try to open this interface and probe feature 9 + feature 8.
+            if let Ok(h) = d.open_device(&api) {
+                // Feature 9 (SMP write channel)? Use a generous buffer so the
+                // returned length is the TRUE feature-report size (hidapi
+                // reports it even when the buffer is larger than the report).
+                // This size is critical: HidD_SetFeature rejects a buffer that
+                // does not match the descriptor's feature size.
+                let mut fb = [0u8; 64];
+                fb[0] = 9;
+                match h.get_feature_report(&mut fb) {
+                    Ok(n) => {
+                        println!(
+                            "   -> feature 9 OK (report size {n} B): {:02x?}",
+                            &fb[..n.min(40)]
+                        );
+                        found9.push(d.interface_number() as u16);
+                    }
+                    Err(e) => println!("   -> feature 9: {e}"),
+                }
+                // Feature 8 (normal ack channel)?
+                let mut fb8 = [0u8; 35];
+                fb8[0] = 8;
+                match h.get_feature_report(&mut fb8) {
+                    Ok(n) => println!("   -> feature 8 OK (read {n})"),
+                    Err(e) => println!("   -> feature 8: {e}"),
+                }
+            }
+        }
+        println!("interfaces with feature 9: {found9:?}");
+        println!("(input 11 probed implicitly via SMP transport)");
+        let _ = found11;
+    }
+
+    /// RECOVERY for a device stuck in SMP/bootloader mode (update aborted):
+    /// probe for the SMP interface (confirms bootloader mode + active slot),
+    /// then send start_reset (SMP op 0x05, force) — the device reboots into
+    /// the intact active image. Dual-slot design: an aborted upload never
+    /// touches the active slot, so a reset is always safe here.
+    #[test]
+    fn recovery_smp_reset() {
+        let dev = RapooDevice::open().expect("Device not found");
+        // SMP write interface (usage 0x0010) first so the transport's default
+        // smp index points at it; the rest are scanned for input-report-11.
+        let mut handles: Vec<&hidapi::HidDevice> = Vec::new();
+        if let Some(smp) = &dev.smp {
+            handles.push(smp);
+        }
+        handles.push(&dev.out);
+        handles.push(&dev.feat);
+        if let Some(st) = &dev.status {
+            handles.push(st);
+        }
+        for r in &dev.smp_reads {
+            handles.push(r);
+        }
+        let mut transport = firmware::SmpTransport::new(handles);
+        let mut receiver = firmware::SmpReceiver::new();
+        match transport.probe_and_get_active_slot(&mut receiver) {
+            Ok(slot) => println!("SMP mode confirmed, active slot = {slot}"),
+            Err(e) => println!("probe failed (device maybe not in SMP mode): {e}"),
+        }
+        let body = firmware::encode_reset_msg();
+        let n = body.len() as u16;
+        let mut pkt = vec![0x0A, 0x00, (n >> 8) as u8, (n & 0xFF) as u8, 0x00, 0x00, 0x00, 0x05];
+        pkt.extend_from_slice(&body);
+        match transport.send_packet(&pkt) {
+            Ok(()) => println!("start_reset sent"),
+            Err(e) => println!("start_reset send failed: {e}"),
+        }
+        // Wait for the reboot, then look for status reports again.
+        std::thread::sleep(std::time::Duration::from_secs(6));
+        let t0 = std::time::Instant::now();
+        while t0.elapsed().as_secs() < 12 {
+            if let Some(s) = dev.read_status() {
+                println!(
+                    "RECOVERED: conn={} batt={}% prof={}",
+                    s.connection, s.battery_percent, s.active_profile
+                );
+                return;
+            }
+        }
+        println!("STILL NO STATUS REPORT after reset — power-cycle the mouse.");
+    }
+
+    /// SAFE SMP handshake verification (NO flash): wake the mouse, enter SMP
+    /// mode (enterUpdateMode), run the image-info handshake — the part that
+    /// was never live-verified — then send start_reset so the device reboots
+    /// into its EXISTING firmware. Worst case if the reset does not get
+    /// through: power-cycle the mouse (switch off/on).
+    #[test]
+    fn probe_safe_smp_handshake() {
+        let dev = RapooDevice::open().expect("Device not found");
+
+        // 1. Wake check — the mouse must be awake (status heartbeat).
+        println!("wake check: move/click the mouse if it is asleep...");
+        let t0 = std::time::Instant::now();
+        let mut status = None;
+        while t0.elapsed().as_secs() < 10 {
+            if let Some(s) = dev.read_status() {
+                status = Some(s);
+                break;
+        }
+            }
+        let status = match status {
+            Some(s) => {
+                println!(
+                    "awake: conn={} batt={}% prof={}",
+                    s.connection, s.battery_percent, s.active_profile
+                );
+                s
+            }
+            None => {
+                println!("ABORT: device not responding (asleep?). Move the mouse and re-run.");
+                return;
+            }
+        };
+        if dev.smp.is_none() {
+            println!("ABORT: no SMP interface (usage 0x0010).");
+            return;
+        }
+
+        // 2. Handle list — SMP write interface (0x0010) first.
+        let mut handles: Vec<&hidapi::HidDevice> = Vec::new();
+        if let Some(smp) = &dev.smp {
+            handles.push(smp);
+        }
+        handles.push(&dev.out);
+        handles.push(&dev.feat);
+        if let Some(st) = &dev.status {
+            handles.push(st);
+        }
+        for r in &dev.smp_reads {
+            handles.push(r);
+        }
+
+        // 3. Enter SMP mode (variant by connection type, no fallback).
+        let wireless = status.connection != 2;
+        let variant: &[u8] = if wireless { &[0xB1, 0x01] } else { &[0xFF, 0xA8, 0x01] };
+        println!(
+            "entering SMP mode ({} variant {:02X?})...",
+            if wireless { "wireless" } else { "wired" },
+            variant
+        );
+        match firmware::enter_bootloader(&dev, variant) {
+            Ok(()) => println!("enterUpdateMode: CONFIRMED — device is in SMP mode"),
+            Err(e) => {
+                println!("enterUpdateMode FAILED: {e} — device untouched (still normal mode).");
+                return;
+            }
+        }
+        // The official driver waits enumerationWaitMs (2000 ms) after
+        // enterUpdateMode before it touches the SMP channels.
+        std::thread::sleep(std::time::Duration::from_millis(2000));
+
+        // 4. SMP handshake: image-info request → active slot. (Never verified
+        //    live before; this is the point of the test.)
+        let mut transport = firmware::SmpTransport::new(handles);
+        let mut receiver = firmware::SmpReceiver::new();
+        match transport.probe_and_get_active_slot(&mut receiver) {
+            Ok(slot) => println!("SMP handshake OK — active slot = {slot}"),
+            Err(e) => println!("SMP handshake FAILED: {e}"),
+        }
+
+        // 5. Always exit SMP mode (start_reset) → reboot into existing fw.
+        println!("sending start_reset to exit SMP mode...");
+        transport.try_exit_bootloader();
+
+        // 6. Verify the device came back on normal firmware.
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        let t1 = std::time::Instant::now();
+        while t1.elapsed().as_secs() < 12 {
+            if let Some(s) = dev.read_status() {
+                println!(
+                    "RECOVERED: conn={} batt={}% prof={} — mouse is back on normal firmware",
+                    s.connection, s.battery_percent, s.active_profile
+                );
+                return;
+            }
+        }
+        println!("WARNING: no status after reset — power-cycle the mouse (switch off/on).");
+    }
+
+    /// Read-only probe of the firmware versions via command 0xA3
+    /// (arg 0 = USB/WCH, arg 1 = Nordic/MCUboot), port of the official
+    /// driver's getFirmwareVersion.
+    #[test]
+    fn probe_fw_versions() {
+        let dev = RapooDevice::open().expect("Device not found");
+        let info = firmware::read_version_info(&dev);
+        println!(
+            "hid_release={} wch={:?} nordic={:?} (raw {:?}) chip={:?} conn={}",
+            info.hid_release,
+            info.wch_version,
+            info.nordic_version,
+            info.nordic_version_raw,
+            info.chip_id,
+            info.connection
+        );
+    }
+
+    /// Compare the 0xA3 responses for arg=0 (USB/WCH) vs arg=1 (Nordic)
+    /// — each sent alone with a 1.5 s settle, printing the first non-busy
+    /// feature report after each.
+    #[test]
+    fn probe_fw_versions_debug3() {
+        let dev = RapooDevice::open().expect("Device not found");
+        let hex = |b: &[u8]| b.iter().map(|x| format!("{:02x}", x)).collect::<Vec<_>>().join(" ");
+
+        // Wake check.
+        println!("waiting for status heartbeat...");
+        let t0 = std::time::Instant::now();
+        let mut awake = false;
+        while t0.elapsed().as_secs() < 8 {
+            if let Some(s) = dev.read_status() {
+                println!("awake: conn={} batt={}% prof={}", s.connection, s.battery_percent, s.active_profile);
+                awake = true;
+                break;
+            }
+        }
+        if !awake {
+            println!("NO heartbeat — mouse asleep.");
+            return;
+        }
+
+        let mut baseline = Vec::new();
+        // Control experiment: first flush the feature report with a 0xA4
+        // EEPROM read (different content), THEN send 0xA3 — if the content
+        // changes to the version response, the device really processes it.
+        for conn in [0xA5u8, 0x0Au8, 0x00u8] {
+            for arg in [0u8, 1u8] {
+                // Flush feature report with a 0xA4 read (different content).
+                {
+                    let mut packet = [0u8; 33];
+                    packet[0] = 0x06;
+                    packet[1] = conn;
+                    packet[2] = 0xA4; // CMD_READ
+                    packet[3] = 16;
+                    packet[4] = 0x00;
+                    packet[5] = 0x06;
+                    dev.out.write(&packet).expect("write 0xA4");
+                    let t1 = std::time::Instant::now();
+                    while t1.elapsed().as_secs() < 2 {
+                        let mut buf = [0u8; 40];
+                        buf[0] = 0x08;
+                        if let Ok(n) = dev.feat.get_feature_report(&mut buf) {
+                            if buf[0] == 0x01 {
+                                baseline = buf[..n.min(40)].to_vec();
+                                break;
+                            }
+                        }
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                let mut packet = [0u8; 33];
+                packet[0] = 0x06;
+                packet[1] = conn;
+                packet[2] = 0xA3;
+                packet[3] = arg;
+                dev.out.write(&packet).expect("write 0xA3");
+                let start = std::time::Instant::now();
+                let mut result = String::from("(no change / timeout)");
+                while start.elapsed().as_secs() < 2 {
+                    let mut buf = [0u8; 40];
+                    buf[0] = 0x08;
+                    if let Ok(n) = dev.feat.get_feature_report(&mut buf) {
+                        let len = n.min(40);
+                        if buf[0] != 0x02 && buf[..len] != baseline[..] {
+                            result = hex(&buf[..len.min(16)]);
+                            break;
+                        }
+                    }
+                }
+                println!("conn=0x{conn:02x} arg={arg}: {result}");
+                std::thread::sleep(std::time::Duration::from_millis(300));
             }
         }
     }
@@ -1026,6 +1706,9 @@ fn main() {
             dock_apply_effect,
             dock_set_power,
             dock_set_gradient,
+            fw_versions,
+            fw_check,
+            fw_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -382,6 +382,12 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .mini-fill.warn { background: var(--orange); }
 .mini-fill.crit { background: var(--red); }
 
+/* Firmware update progress */
+.fw-progress { margin: 14px 0; }
+.fw-progress-track { height: 8px; border-radius: 4px; background: #0b0f17; border: 1px solid var(--border-light); overflow: hidden; }
+.fw-progress-fill { display: block; height: 100%; width: 0%; border-radius: 3px; background: var(--cyan); transition: width 0.3s ease; }
+.fw-progress small { display: block; margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim, #8a94a6); }
+
 .dash-profile-name { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--text); }
 .dash-profile-name small { display: block; font-size: 11px; font-weight: 400; color: var(--text-dim); margin-top: 2px; }
 .dash-profile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

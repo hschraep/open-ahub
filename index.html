@@ -407,6 +407,27 @@
 
           <!-- ADVANCED -->
           <section class="view" id="view-advanced">
+            <div class="panel wide" id="fwPanel">
+              <div class="panel-header"><h3>Firmware Update</h3><span class="panel-badge" id="fwBadge">—</span></div>
+              <div class="panel-body">
+                <div class="info-row"><span>MCU firmware (device)</span><strong id="fwLocal">—</strong></div>
+                <div class="info-row"><span>Server version (Rapoo)</span><strong id="fwServer">—</strong></div>
+                <div class="info-row"><span>Status</span><strong id="fwStatus">Connect the device to check for updates.</strong></div>
+                <div class="fw-progress" id="fwProgressWrap" hidden>
+                  <div class="fw-progress-track"><span class="fw-progress-fill" id="fwProgressFill"></span></div>
+                  <small id="fwProgressText">…</small>
+                </div>
+                <div class="action-row">
+                  <button class="btn btn-ghost" id="fwCheckBtn">Check for update</button>
+                  <button class="btn btn-primary" id="fwUpdateBtn" disabled>Update firmware</button>
+                </div>
+                <p class="hint">The official Rapoo firmware package is downloaded from Rapoo's server and flashed via
+                SMP (the same mechanism as the official A-HUB app). The image is written to the <strong>inactive</strong>
+                slot, then the mouse reboots into it — your profiles and settings are kept. Requirements: battery
+                ≥ 30 %, mouse awake (move it once), receiver nearby. <strong>Do not disconnect anything during the
+                update.</strong> Only available in desktop mode.</p>
+              </div>
+            </div>
             <div class="panel wide">
               <div class="panel-header"><h3>EEPROM Backup &amp; Restore</h3><span class="panel-badge">CAUTION</span></div>
               <div class="panel-body">
