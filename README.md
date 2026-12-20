@@ -51,7 +51,7 @@ Copyright (c) 2026 zizyfuzz
 
 **App:**
 
-- Tray icon with quick menu, autostart option, closing the window = minimize to tray
+- Tray icon with quick menu, autostart option (starts in the background, tray only), closing the window = minimize to tray
 - Desktop mode (Tauri) and browser mode (WebHID, Chrome/Edge) with the same UI
 
 ## Build from source (MSI + EXE)

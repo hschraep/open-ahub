@@ -814,6 +814,15 @@ mod tests {
 // Autostart (at Windows start) — set from the tray menu and the UI
 // ---------------------------------------------------------------------------
 
+/// Argument the autostart entry passes to the exe. When present, the app
+/// starts in the background (tray only, no window) instead of popping up.
+const HIDDEN_ARG: &str = "--hidden";
+
+/// True when this process was started via the autostart entry.
+fn launched_in_background() -> bool {
+    std::env::args().any(|a| a == HIDDEN_ARG)
+}
+
 /// Builds the tray menu with the current autostart checkbox state.
 fn build_tray_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{CheckMenuItem, Menu, MenuItem};
@@ -927,7 +936,9 @@ fn main() {
         }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None,
+            // The autostart entry launches with --hidden so the app starts
+            // in the background (tray only) instead of showing its window.
+            Some(vec![HIDDEN_ARG]),
         ))
         .manage(AppState {
             shared,
@@ -987,6 +998,12 @@ fn main() {
             // monitoring keep running in the tray. Quitting is available
             // via the tray menu.
             if let Some(win) = app.get_webview_window("main") {
+                // Normal start: show the window. Autostart start (--hidden):
+                // stay in the background, tray only.
+                if !launched_in_background() {
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
                 let win2 = win.clone();
                 win.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
