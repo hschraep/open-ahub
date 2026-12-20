@@ -128,7 +128,7 @@ const assets = [nsisExe, msiFile, portableExe, manifestPath];
 
 // ---------------------------------------------------------------- tag + push
 if (!has("--no-tag")) {
-  if (git("status", "--porcelain")) {
+  if (git("status", "--porcelain", "--untracked-files=no")) {
     fail("working tree not clean — commit everything before releasing");
   }
   const existing = git("tag", "--list", tag);
