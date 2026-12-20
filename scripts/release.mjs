@@ -40,8 +40,20 @@ function fail(msg) {
 }
 
 // ---------------------------------------------------------------- version
+// tauri.conf.json drives the artifact names — package.json and Cargo.toml
+// must stay in sync with it (a mismatch produces ENOENT on the .sig files).
+const version = JSON.parse(
+  fs.readFileSync(path.join(root, "src-tauri", "tauri.conf.json"), "utf8")
+).version;
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-const version = pkg.version;
+if (pkg.version !== version) {
+  fail(`version mismatch: package.json ${pkg.version} != tauri.conf.json ${version}`);
+}
+const cargoToml = fs.readFileSync(path.join(root, "src-tauri", "Cargo.toml"), "utf8");
+const cargoVersion = cargoToml.match(/^version\s*=\s*"([^"]+)"/m);
+if (cargoVersion && cargoVersion[1] !== version) {
+  fail(`version mismatch: Cargo.toml ${cargoVersion[1]} != tauri.conf.json ${version}`);
+}
 const tag = `v${version}`;
 console.log(`open-ahub release ${version} (tag ${tag})`);
 
