@@ -66,7 +66,7 @@
             <span class="dot"></span>
             <span class="label">Not connected</span>
           </div>
-          <small>v0.1.0 · <span id="modeLabel">—</span></small>
+          <small>v<span id="appVersion">—</span> · <span id="modeLabel">—</span></small>
         </div>
       </aside>
 
@@ -407,6 +407,22 @@
 
           <!-- ADVANCED -->
           <section class="view" id="view-advanced">
+            <div class="panel wide" id="updatePanel" hidden>
+              <div class="panel-header"><h3>App Update</h3><span class="panel-badge">GITHUB RELEASES</span></div>
+              <div class="panel-body">
+                <div class="info-row"><span>Installed version</span><strong id="updateVersion">—</strong></div>
+                <div class="info-row"><span>Status</span><strong id="updateStatus">Not checked yet</strong></div>
+                <div class="update-progress" id="updateProgress" hidden>
+                  <div class="update-progress-fill" id="updateProgressFill"></div>
+                  <span class="update-progress-text" id="updateProgressText"></span>
+                </div>
+                <div class="action-row">
+                  <button class="btn btn-primary" id="updateCheckBtn">Check for updates</button>
+                  <button class="btn btn-primary" id="updateInstallBtn" hidden>Install update</button>
+                </div>
+                <p class="hint">Checks GitHub Releases at startup and on demand. Updates are signature-verified before installation; after the download the installer takes over and restarts the app (Windows).</p>
+              </div>
+            </div>
             <div class="panel wide">
               <div class="panel-header"><h3>EEPROM Backup &amp; Restore</h3><span class="panel-badge">CAUTION</span></div>
               <div class="panel-body">

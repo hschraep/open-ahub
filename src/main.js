@@ -1748,6 +1748,104 @@ if (isTauri) {
   onAutostartChanged((on) => { toggle.dataset.on = String(!!on); });
 }
 
+// ---------- App update (desktop mode only — GitHub Releases) ----------
+let pendingUpdate = null;
+
+async function initUpdater() {
+  const { check } = await import("@tauri-apps/plugin-updater");
+  $("#updatePanel").hidden = false;
+
+  const statusEl = $("#updateStatus");
+  const checkBtn = $("#updateCheckBtn");
+  const installBtn = $("#updateInstallBtn");
+  const progress = $("#updateProgress");
+  const progressFill = $("#updateProgressFill");
+  const progressText = $("#updateProgressText");
+
+  async function refreshVersion() {
+    try {
+      const v = await invoke("app_version");
+      $("#appVersion").textContent = v;
+      $("#updateVersion").textContent = `v${v}`;
+    } catch (_) {
+      /* keep placeholders */
+    }
+  }
+
+  async function checkForUpdate(manual) {
+    checkBtn.disabled = true;
+    statusEl.textContent = "Checking…";
+    try {
+      const update = await check();
+      if (update) {
+        pendingUpdate = update;
+        statusEl.textContent = `New version ${update.version} available`;
+        installBtn.hidden = false;
+        toast(`Update v${update.version} available — see Advanced → App Update`, "info");
+      } else {
+        pendingUpdate = null;
+        installBtn.hidden = true;
+        statusEl.textContent = "Up to date";
+        if (manual) toast("No update — you are up to date", "success");
+      }
+    } catch (e) {
+      statusEl.textContent = `Check failed: ${e}`;
+      if (manual) toast(`Update check failed: ${e}`, "error");
+    } finally {
+      checkBtn.disabled = false;
+    }
+  }
+
+  async function installUpdate() {
+    if (!pendingUpdate) return;
+    installBtn.disabled = true;
+    checkBtn.disabled = true;
+    progress.hidden = false;
+    progressFill.style.width = "0%";
+    let downloaded = 0;
+    let total = 0;
+    try {
+      await pendingUpdate.downloadAndInstall((event) => {
+        switch (event.event) {
+          case "Started":
+            total = event.data.contentLength || 0;
+            progressText.textContent = "Downloading…";
+            break;
+          case "Progress":
+            downloaded += event.data.chunkLength;
+            if (total > 0) {
+              const pct = Math.min(100, Math.round((downloaded / total) * 100));
+              progressFill.style.width = `${pct}%`;
+              progressText.textContent = `${pct} % · ${(downloaded / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
+            }
+            break;
+          case "Finished":
+            progressFill.style.width = "100%";
+            progressText.textContent = "Download finished — installing…";
+            break;
+        }
+      });
+      // On Windows the app exits here and the installer takes over.
+    } catch (e) {
+      progressText.textContent = `Install failed: ${e}`;
+      installBtn.disabled = false;
+      checkBtn.disabled = false;
+    }
+  }
+
+  checkBtn.addEventListener("click", () => checkForUpdate(true));
+  installBtn.addEventListener("click", installUpdate);
+  await refreshVersion();
+  // Silent startup check, delayed so it never competes with device connect.
+  setTimeout(() => checkForUpdate(false), 4000);
+}
+
+if (isTauri) {
+  initUpdater().catch((e) => console.error("updater init failed", e));
+} else {
+  $("#appVersion").textContent = "—";
+}
+
 // ---------- CPU: pause endless animations while the window is
 // invisible (minimized/hidden) — saves renderer and compositor
 // load in WebView2. ----------

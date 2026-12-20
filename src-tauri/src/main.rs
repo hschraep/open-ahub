@@ -873,6 +873,12 @@ fn autostart_set(app: AppHandle, enabled: bool) -> Result<bool, String> {
     Ok(enabled)
 }
 
+/// App version (sidebar label + update panel).
+#[tauri::command]
+fn app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
 // ---------------------------------------------------------------------------
 // RGB charging dock (P5 PLUS / P6 PLUS) — Telink_Base protocol, see dock.rs.
 // Commands are deliberately thin (writes only); the frontend calls
@@ -940,6 +946,8 @@ fn main() {
             // in the background (tray only) instead of showing its window.
             Some(vec![HIDDEN_ARG]),
         ))
+        // In-app updates from GitHub Releases (signed, see scripts/release.mjs).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState {
             shared,
         })
@@ -1039,6 +1047,7 @@ fn main() {
             steam_scan,
             autostart_get,
             autostart_set,
+            app_version,
             dock_status,
             dock_apply_effect,
             dock_set_power,

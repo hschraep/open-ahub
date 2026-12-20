@@ -52,6 +52,7 @@ Copyright (c) 2026 zizyfuzz
 **App:**
 
 - Tray icon with quick menu, autostart option (starts in the background, tray only), closing the window = minimize to tray
+- Automatic updates from GitHub Releases: silent check at startup + manual "Check for updates" (Advanced view), signature-verified in-app install
 - Desktop mode (Tauri) and browser mode (WebHID, Chrome/Edge) with the same UI
 
 ## Build from source (MSI + EXE)
@@ -87,6 +88,26 @@ Tips:
 
 - Close running app instances before building (otherwise EXE lock → `os error 32`).
 - The release EXE runs standalone — the frontend is embedded, no dev server needed.
+
+## Releases & auto-update
+
+The app checks GitHub Releases for a newer version at startup and via **Advanced → App Update** (manual). Updates are downloaded signature-verified (minisign) and installed by the NSIS installer, which restarts the app afterwards.
+
+**Signing key** (one-time, keep it safe — without it no update can ever be signed again):
+
+```bash
+npx tauri signer generate --ci -w ~/.tauri/open-ahub.key
+```
+
+The private key lives outside the repo (`~/.tauri/open-ahub.key`, override with `TAURI_KEY_FILE`); only the public key is embedded in `tauri.conf.json`. **Back it up.**
+
+**Releasing** — bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, commit, then:
+
+```bash
+npm run release            # build (signed) + latest.json + git tag/push + GitHub release
+```
+
+The script (`scripts/release.mjs`) needs GitHub auth for the release upload: a logged-in `gh` CLI or `GITHUB_TOKEN` in the environment; without either it prints manual upload instructions. `latest.json` must always be uploaded as a release asset — the updater endpoint is `releases/latest/download/latest.json`. Flags: `--no-build`, `--no-tag`, `--no-publish`, `--notes "..."`.
 
 ## Development
 
