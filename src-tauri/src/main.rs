@@ -954,6 +954,20 @@ fn main() {
         .setup(|app| {
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
+            // Self-heal stale autostart entries: versions before 0.2.0
+            // registered the Run key without the --hidden argument, so
+            // after an update the app still started visibly. Re-enabling
+            // rewrites the command line with the args; enable() is
+            // idempotent and does not touch the Task-Manager
+            // startup-approved state, so a user-disabled entry stays off.
+            {
+                use tauri_plugin_autostart::ManagerExt;
+                let m = app.autolaunch();
+                if m.is_enabled().unwrap_or(false) {
+                    let _ = m.enable();
+                }
+            }
+
             let menu = build_tray_menu(app.handle())?;
 
             let mut tray = TrayIconBuilder::new()
