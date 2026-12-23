@@ -6,6 +6,7 @@ mod hid;
 mod live;
 mod settings;
 mod steam;
+mod tray_icon;
 
 use hid::{DeviceInfoDto, KeyAction, KeyDto, MacroStepDto, RapooDevice};
 use live::{spawn_live, stop_live, validate_config, AutoSwitchConfig, Shared, load_config, save_config};
@@ -1008,13 +1009,24 @@ fn main() {
                 });
 
             // Tray icon: dedicated mouse graphic (icons/tray.png), not the
-            // generic window icon.
+            // generic window icon — with a battery strip overlay (tray_icon):
+            // at 100 % only a thin green border shows, the strip grows and
+            // turns orange/red as the battery drains.
             if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))
             {
                 tray = tray.icon(icon);
             }
             let tray = tray.build(app)?;
             app.manage(tray);
+            // Seed the strip from the last persisted battery level so the
+            // tray is correct right at start (before the first report).
+            {
+                let state = app.state::<AppState>();
+                let snap = state.shared.battery.lock().unwrap().snapshot(battery::now_secs());
+                if snap.first_seen != 0 {
+                    tray_icon::update(app.handle(), snap.last_pct);
+                }
+            }
 
             // Closing the window only hides it: auto-switch and status
             // monitoring keep running in the tray. Quitting is available

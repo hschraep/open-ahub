@@ -207,6 +207,9 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
     let mut last: Option<StatusInfo> = None;
     let mut misses = 0u32;
     let mut lost_sent = false;
+    // Last battery level drawn into the tray icon (tray_icon.rs) — only
+    // re-render when the level actually changes.
+    let mut last_tray_pct: Option<u8> = None;
 
     while shared.running.load(Ordering::SeqCst) && shared.generation.load(Ordering::SeqCst) == gen {
         let st = {
@@ -224,6 +227,11 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                     .lock()
                     .unwrap()
                     .on_report(s.battery_percent, crate::battery::now_secs());
+                // Tray icon battery strip: re-render on level change only.
+                if last_tray_pct != Some(s.battery_percent) {
+                    last_tray_pct = Some(s.battery_percent);
+                    crate::tray_icon::update(&app, s.battery_percent);
+                }
                 if lost_sent {
                     lost_sent = false;
                     let _ = app.emit("device-found", ());

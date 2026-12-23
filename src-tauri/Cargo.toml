@@ -1,6 +1,6 @@
 [package]
 name = "open-ahub"
-version = "0.3.1"
+version = "0.3.2"
 description = "Native configurator for VT3 Gen-2 mice"
 license = "GPL-3.0-only"
 edition = "2021"
