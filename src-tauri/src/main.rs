@@ -727,7 +727,7 @@ mod tests {
     fn probe_smp_interface() {
         let api = hidapi::HidApi::new().expect("HID init");
         let mut found9: Vec<u16> = Vec::new();
-        let mut found11: Vec<u16> = Vec::new();
+        let found11: Vec<u16> = Vec::new();
         for d in api.device_list() {
             if d.vendor_id() != 0x24AE || d.product_id() != 0x1412 {
                 continue;
@@ -920,6 +920,268 @@ mod tests {
             }
         }
         println!("WARNING: no status after reset — power-cycle the mouse (switch off/on).");
+    }
+
+    /// Diagnostic (read-only, NORMAL mode): map every HID interface and the
+    /// feature report IDs it declares. HidD_GetFeature validates the report
+    /// ID against the interface's preparsed descriptor BEFORE any USB
+    /// traffic, and descriptors do not change with device mode — so
+    /// INVALID_FUNCTION here means "this interface does not declare feature
+    /// report <id>", safely, without entering SMP mode. Answers: where does
+    /// SMP feature 9 actually live, and does the usage-based mapping in
+    /// hid.rs (0x000E out / 0x000F feat / 0x0010 smp / 0x0011+0x0012 reads)
+    /// match reality? Run with the mouse awake and NOT in SMP mode.
+    #[test]
+    fn probe_smp_channel_map() {
+        let api = hidapi::HidApi::new().expect("HID init");
+        let mut count = 0;
+        for info in api
+            .device_list()
+            .filter(|d| d.vendor_id() == 0x24AE && d.product_id() == 0x1412)
+        {
+            count += 1;
+            let usage = info.usage();
+            let page = info.usage_page();
+            let h = match info.open_device(&api) {
+                Ok(h) => h,
+                Err(e) => {
+                    println!("page=0x{page:04X} usage=0x{usage:04X} OPEN FAILED: {e}");
+                    continue;
+                }
+            };
+            let mut declared = Vec::new();
+            let mut other = Vec::new();
+            for id in 1u8..=12 {
+                let mut buf = vec![0u8; 65];
+                buf[0] = id;
+                match h.get_feature_report(&mut buf) {
+                    Ok(n) => declared.push(format!("{id}(n={n},b1={})", buf[1])),
+                    Err(e) => {
+                        let s = format!("{e}");
+                        // 0x00000001 = ERROR_INVALID_FUNCTION: the report ID
+                        // is not in this interface's feature descriptor —
+                        // host-side rejection, no device traffic. Anything
+                        // else means "declared, device responded oddly".
+                        if !s.contains("0x00000001") {
+                            other.push(format!("{id}:{s}"));
+                        }
+                    }
+                }
+            }
+            println!(
+                "page=0x{page:04X} usage=0x{usage:04X} declared=[{}] other=[{}]",
+                declared.join(" "),
+                other.join(" "),
+            );
+        }
+        println!("total vendor+std interfaces: {count}");
+    }
+
+    /// Diagnostic: wire-level evidence for the SMP handshake failure.
+    ///
+    /// The per-handle probe showed SetFeature(9) on usage 0x0010 IS
+    /// accepted (the write reaches the device) while the ACK read via
+    /// GetFeature(9) fails. Two hypotheses remain:
+    ///   A) the device never entered SMP mode — enter_bootloader's
+    ///      feature-8 confirmation is a stale-cache false positive — and
+    ///      ignores SMP writes;
+    ///   B) SMP mode IS active but the device answers on input report 11
+    ///      (read interfaces) instead of feature-ACKing each chunk, so the
+    ///      blocking ACK wait never observes the answer.
+    /// This probe enters SMP mode, fires the image-info request WITHOUT
+    /// waiting for the ACK, then dumps every input report seen on all
+    /// handles plus raw GetFeature(9) results, and compares feature-8
+    /// before/after enterUpdateMode (stale-cache check). Ends with
+    /// start_reset + recovery check; the SMP bootloader self-heals on
+    /// timeout even if the reset is ignored.
+    #[test]
+    fn probe_smp_wire_evidence() {
+        let dev = RapooDevice::open().expect("Device not found");
+
+        // 1. Wake check — the mouse must be awake (status heartbeat).
+        println!("wake check: move/click the mouse if it is asleep...");
+        let t0 = std::time::Instant::now();
+        let mut status = None;
+        while t0.elapsed().as_secs() < 10 {
+            if let Some(s) = dev.read_status() {
+                status = Some(s);
+                break;
+            }
+        }
+        let status = match status {
+            Some(s) => {
+                println!(
+                    "awake: conn={} batt={}% prof={}",
+                    s.connection, s.battery_percent, s.active_profile
+                );
+                s
+            }
+            None => {
+                println!("ABORT: device not responding (asleep?). Move the mouse and re-run.");
+                return;
+            }
+        };
+        let smp = match &dev.smp {
+            Some(s) => s,
+            None => {
+                println!("ABORT: no SMP interface (usage 0x0010).");
+                return;
+            }
+        };
+
+        // 2. Handles — SMP write interface (0x0010) first.
+        let mut handles: Vec<&hidapi::HidDevice> = Vec::new();
+        handles.push(smp);
+        handles.push(&dev.out);
+        handles.push(&dev.feat);
+        if let Some(st) = &dev.status {
+            handles.push(st);
+        }
+        for r in &dev.smp_reads {
+            handles.push(r);
+        }
+
+        // 3. Raw enterUpdateMode write + response capture. Feature reads
+        //    only answer while a response is pending (idle reads time out
+        //    with 0x79 — verified), and enter_bootloader consumes the
+        //    confirmation read internally. Here we print the response BYTES:
+        //    they show whether the device really answers the mode switch.
+        let wireless = status.connection != 2;
+        let variant: &[u8] = if wireless { &[0xB1, 0x01] } else { &[0xFF, 0xA8, 0x01] };
+        println!(
+            "entering SMP mode ({} variant {:02X?})...",
+            if wireless { "wireless" } else { "wired" },
+            variant
+        );
+        let mut frame = vec![0u8; 33];
+        frame[0] = 6; // REPORT_OUT — fixed 33-byte command report
+        for (i, b) in variant.iter().enumerate() {
+            frame[1 + i] = *b;
+        }
+        if let Err(e) = dev.out.write(&frame) {
+            println!("enterUpdateMode write FAILED: {e} — device untouched.");
+            return;
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        let mut confirmed: Option<u8> = None;
+        while std::time::Instant::now() < deadline {
+            let mut buf = [0u8; 33];
+            buf[0] = 8; // REPORT_FEAT
+            match dev.feat.get_feature_report(&mut buf) {
+                Ok(n) if n >= 2 => {
+                    let len = n.min(20);
+                    let status_byte = if buf[0] == 8 { buf[1] } else { buf[0] };
+                    println!(
+                        "enterUpdateMode response (n={n}): {:02X?} — status={status_byte}{}",
+                        &buf[..len],
+                        if status_byte == 2 { " (BUSY)" } else { "" }
+                    );
+                    if status_byte != 2 {
+                        confirmed = Some(status_byte);
+                        break;
+                    }
+                }
+                Ok(n) => println!("short feature read n={n}"),
+                Err(e) => println!("GetFeature(8) poll ERR {e}"),
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        match confirmed {
+            Some(s) => println!("enterUpdateMode CONFIRMED (status={s} != 2)"),
+            None => {
+                println!(
+                    "enterUpdateMode NOT confirmed (no response in 3 s) — aborting before SMP writes."
+                );
+                return;
+            }
+        }
+        // The official driver waits enumerationWaitMs (2000 ms) after
+        // enterUpdateMode before it touches the SMP channels.
+        std::thread::sleep(std::time::Duration::from_millis(2000));
+
+        // 4. Fire-and-forget image-info request (no ACK wait).
+        let packet: [u8; 9] = [0x08, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xA0];
+        let mut transport = firmware::SmpTransport::new(handles.clone());
+        match transport.send_packet_no_ack(&packet) {
+            Ok(()) => println!("image-info request written fire-and-forget (SetFeature(9), no ACK wait)"),
+            Err(e) => println!("image-info send FAILED: {e}"),
+        }
+
+        // 5. Listen: PURE input-11 reads — no GetFeature(9) polling. The
+        //    wireless SMP device never feature-ACKs (GetFeature(9) blocks
+        //    ~1-3 s per timeout and starves the input reads — the first
+        //    capture got 2 of ~15 response reports). Feed every payload
+        //    into the receiver; dump raw + assembled messages.
+        println!("listening 12 s for the SMP response on input report 11...");
+        let mut receiver = firmware::SmpReceiver::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
+        let mut raw = 0usize;
+        let mut slot: Option<u8> = None;
+        while std::time::Instant::now() < deadline && slot.is_none() {
+            for (i, h) in handles.iter().enumerate() {
+                let mut buf = [0u8; 512];
+                // h0 (0x0010) / h2 (0x000F) have no input endpoint —
+                // their ReadFile errors are expected noise; ignore them.
+                let Ok(n) = h.read_timeout(&mut buf, 30) else {
+                    continue;
+                };
+                if n >= 2 && buf[0] == 0x0B {
+                    raw += 1;
+                    let count = buf[1] as usize;
+                    let avail = (n - 2).min(count);
+                    println!(
+                        "  RAW h{i} input-11 ({avail} B): {:02X?}",
+                        &buf[2..2 + avail.min(24)]
+                    );
+                    if avail > 0 {
+                        for body in receiver.feed(&buf[2..2 + avail]) {
+                            // Full dump — the image-info response is ~324 B
+                            // and we need every byte to verify the CBOR fix.
+                            println!("  SMP MESSAGE ({} B): {:02X?}", body.len(), &body[..]);
+                            if let Some(s) = firmware::parse_image_info(&body) {
+                                slot = Some(s);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        println!("raw input-11 reports: {raw}");
+        match slot {
+            Some(s) => println!("*** IMAGE-INFO PARSED — ACTIVE SLOT = {s} ***"),
+            None => println!("no image-info message completed in 12 s"),
+        }
+
+        // 6. Recovery: start_reset. The packet is byte-identical to the
+        //    driver's (header _seq is ALWAYS 0 — verified in the bundle;
+        //    only the wire chunk seq varies, and the driver continues it
+        //    across messages, so we keep the session sequence). Fire-and-
+        //    forget — no feature ACK exists in wireless SMP mode.
+        //    Then wait UP TO 60 s: the receiver's SMP session may linger
+        //    for minutes after the mouse reboots (the observed self-heal
+        //    took "a long time"), so a short window can miss a working
+        //    reset.
+        let body = firmware::encode_reset_msg();
+        let n = body.len() as u16;
+        let mut pkt = vec![0x0A, 0x00, (n >> 8) as u8, (n & 0xFF) as u8, 0x00, 0x00, 0x00, 0x05];
+        pkt.extend_from_slice(&body);
+        println!("start_reset (session seq, fire-and-forget)...");
+        let _ = transport.send_packet_no_ack(&pkt);
+        let t0 = std::time::Instant::now();
+        loop {
+            if t0.elapsed().as_secs() >= 60 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            if let Some(s) = dev.read_status() {
+                println!(
+                    "RECOVERED after {:.1} s: conn={} batt={}% prof={} — mouse is back on normal firmware",
+                    t0.elapsed().as_secs_f64(), s.connection, s.battery_percent, s.active_profile
+                );
+                return;
+            }
+        }
+        println!("no heartbeat within 60 s — bootloader/receiver timeout should self-heal in a few minutes.");
     }
 
     /// Read-only probe of the firmware versions via command 0xA3

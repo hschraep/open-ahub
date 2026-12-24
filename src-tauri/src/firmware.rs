@@ -351,8 +351,11 @@ impl Cbor {
     }
 }
 
-/// Minimal recursive-descent CBOR decoder (definite lengths; tags skipped;
-/// unsupported constructs degrade to `Cbor::Other`).
+/// Minimal recursive-descent CBOR decoder (definite AND indefinite
+/// lengths; tags skipped; unsupported constructs degrade to `Cbor::Other`).
+/// The Nordic SMP firmware encodes ALL its CBOR with indefinite lengths
+/// (0x5F/0x7F/0x9F/0xBF + 0xFF break) — verified live 24.12.2026 on the
+/// image-info response, which the definite-length-only decoder rejected.
 pub fn cbor_decode(data: &[u8]) -> Option<Cbor> {
     fn rd(data: &[u8], pos: &mut usize) -> Option<Cbor> {
         if *pos >= data.len() {
@@ -362,6 +365,68 @@ pub fn cbor_decode(data: &[u8]) -> Option<Cbor> {
         *pos += 1;
         let major = ib >> 5;
         let low = ib & 0x1F;
+        // Indefinite-length constructs (additional info 31): byte/text
+        // strings (0x5F/0x7F) accumulate chunks, arrays/maps (0x9F/0xBF)
+        // collect items — each runs until a 0xFF break byte.
+        if low == 31 {
+            return match major {
+                2 | 3 => {
+                    let mut acc: Vec<u8> = Vec::new();
+                    loop {
+                        if *pos >= data.len() {
+                            return None;
+                        }
+                        if data[*pos] == 0xFF {
+                            *pos += 1;
+                            break;
+                        }
+                        match rd(data, pos)? {
+                            Cbor::Bytes(b) => acc.extend_from_slice(&b),
+                            Cbor::Text(t) => acc.extend_from_slice(t.as_bytes()),
+                            _ => return None,
+                        }
+                    }
+                    Some(if major == 2 {
+                        Cbor::Bytes(acc)
+                    } else {
+                        Cbor::Text(String::from_utf8_lossy(&acc).into_owned())
+                    })
+                }
+                4 => {
+                    let mut items = Vec::new();
+                    loop {
+                        if *pos >= data.len() {
+                            return None;
+                        }
+                        if data[*pos] == 0xFF {
+                            *pos += 1;
+                            break;
+                        }
+                        items.push(rd(data, pos)?);
+                    }
+                    Some(Cbor::Array(items))
+                }
+                5 => {
+                    let mut entries = Vec::new();
+                    loop {
+                        if *pos >= data.len() {
+                            return None;
+                        }
+                        if data[*pos] == 0xFF {
+                            *pos += 1;
+                            break;
+                        }
+                        let k = rd(data, pos)?;
+                        let v = rd(data, pos)?;
+                        entries.push((k, v));
+                    }
+                    Some(Cbor::Map(entries))
+                }
+                // 0xFF outside a container (major 7, low 31) or other
+                // major-7/6 indefinite forms: malformed for our purposes.
+                _ => None,
+            };
+        }
         let arg = if low < 24 {
             Some(low as u64)
         } else if low == 24 {
@@ -917,6 +982,16 @@ impl AckPolicy {
             attempts: 2,
         }
     }
+    /// Fire-and-forget: write without waiting for the feature ACK. The
+    /// wireless-SMP hypothesis says the device answers on input report 11
+    /// instead of ACKing via GetFeature(9), so a blocking ACK wait would
+    /// never observe the response.
+    fn no_ack() -> Self {
+        Self {
+            timeout: Duration::ZERO,
+            attempts: 1,
+        }
+    }
 }
 
 /// SMP transport on top of the device's existing handles (the official
@@ -956,14 +1031,20 @@ impl<'a> SmpTransport<'a> {
         let packet: [u8; 9] = [0x08, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xA0];
         self.force_seq_zero = true;
         self.policy = AckPolicy::probing();
-        let mut last_err = String::from("no interface answered");
+        // Per-handle results: tracking only the LAST error hid which
+        // interface actually accepted the SMP write — the 24.12.2026 live
+        // run reported an error from the final handle (a read-only
+        // interface that declares no feature reports at all), masking what
+        // the real SMP interface (0x0010) did.
+        let mut results: Vec<String> = Vec::new();
         for hi in 0..self.handles.len() {
             self.smp = hi;
             self.send_index = 0;
             if let Err(e) = self.send_packet(&packet) {
-                last_err = e;
+                results.push(format!("h{hi}:send-err[{e}]"));
                 continue;
             }
+            results.push(format!("h{hi}:sent-ok"));
             // Listen for the image-info response on all handles.
             let deadline = Instant::now() + Duration::from_secs(3);
             while Instant::now() < deadline {
@@ -976,11 +1057,12 @@ impl<'a> SmpTransport<'a> {
                     }
                 }
             }
-            last_err = format!("handle {hi} accepted the packet but sent no image info");
+            results.push(format!("h{hi}:no-image-info"));
         }
         Err(format!(
-            "Device did not answer the SMP image-info request ({last_err}). \
-             It may not be in bootloader mode."
+            "Device did not answer the SMP image-info request ({}). \
+             It may not be in bootloader mode.",
+            results.join(" | ")
         ))
     }
 
@@ -993,6 +1075,19 @@ impl<'a> SmpTransport<'a> {
             self.send_record_with_policy(marker, rec, self.policy)?;
         }
         Ok(())
+    }
+
+    /// Fire-and-forget send: write all wire chunks via SetFeature(9)
+    /// WITHOUT waiting for the feature ACK (AckPolicy::no_ack). Keeps the
+    /// current force_seq_zero/send_index semantics. For the wireless-SMP
+    /// hypothesis the device answers on input report 11 instead of
+    /// feature-ACKing, so a blocking ACK wait would never see the answer.
+    pub fn send_packet_no_ack(&mut self, packet: &[u8]) -> Result<(), String> {
+        let saved = self.policy;
+        self.policy = AckPolicy::no_ack();
+        let r = self.send_packet(packet);
+        self.policy = saved;
+        r
     }
 
     /// Wire one record: marker + base64(payload) + 0x0A, chunked into
@@ -1079,6 +1174,10 @@ impl<'a> SmpTransport<'a> {
         self.handles[self.smp]
             .send_feature_report(report)
             .map_err(|e| format!("send_feature_report(9): {e}"))?;
+        if policy.timeout.is_zero() {
+            // Fire-and-forget (AckPolicy::no_ack): the write IS the message.
+            return Ok(());
+        }
         std::thread::sleep(Duration::from_millis(3));
         let deadline = Instant::now() + policy.timeout;
         let mut r = 0u32;
@@ -1103,10 +1202,19 @@ impl<'a> SmpTransport<'a> {
                     std::thread::sleep(Duration::from_millis(3));
                     r += 1;
                 }
-                _ => {
-                    // Read error: the driver lets it propagate to the
-                    // outer retry (which re-sends the chunk).
-                    return Err("feature read failed".into());
+                Ok(n) => {
+                    // Short read: show what came back instead of swallowing
+                    // it — the byte pattern identifies the responder.
+                    return Err(format!(
+                        "short feature read (n={n}: {:02X?})",
+                        &buf[..n.min(8)]
+                    ));
+                }
+                Err(e) => {
+                    // Include the underlying hidapi error: timeout (device
+                    // busy in SMP / not relaying) vs other failures matters
+                    // for diagnosis — the bare "feature read failed" hid it.
+                    return Err(format!("feature read failed: {e}"));
                 }
             }
         }
@@ -1168,7 +1276,7 @@ impl<'a> SmpTransport<'a> {
 
 /// Parse an image-info response body (8-byte SMP header + CBOR map with
 /// "images": [{slot, active, ...}]) → the ACTIVE slot number.
-fn parse_image_info(body: &[u8]) -> Option<u8> {
+pub(crate) fn parse_image_info(body: &[u8]) -> Option<u8> {
     if body.len() <= 8 {
         return None;
     }
@@ -1554,6 +1662,55 @@ mod tests {
         // Known vector.
         assert_eq!(b64_encode(b"hello"), "aGVsbG8=");
         assert_eq!(b64_decode(b"aGVsbG8=").unwrap(), b"hello");
+    }
+
+    #[test]
+    fn cbor_indefinite_lengths() {
+        // The Nordic SMP firmware encodes ALL CBOR with indefinite
+        // lengths (0xBF/0x9F/0x5F/0x7F + 0xFF break) — verified live
+        // 24.12.2026 on the image-info response, which the old
+        // definite-length-only decoder rejected. Synthesized from the
+        // captured message structure: {"images":[{"slot":0,"active":true}]}.
+        let data: [u8; 27] = [
+            0xBF, 0x66, b'i', b'm', b'a', b'g', b'e', b's', // map(inf) "images"
+            0x9F,                                           // array(inf)
+            0xBF,                                           // map(inf) item
+            0x64, b's', b'l', b'o', b't', 0x00,             // "slot": 0
+            0x66, b'a', b'c', b't', b'i', b'v', b'e', 0xF5, // "active": true
+            0xFF, 0xFF, 0xFF,                               // break item/array/map
+        ];
+        let v = cbor_decode(&data).expect("indefinite map decodes");
+        let images = v.get("images").expect("images key");
+        let Cbor::Array(list) = images else {
+            panic!("images must be an array");
+        };
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].get("slot").and_then(|s| s.as_u64()), Some(0));
+        assert_eq!(list[0].get("active").and_then(|a| a.as_bool()), Some(true));
+
+        // Indefinite-length byte and text strings (chunks until break).
+        let bytes: [u8; 8] = [0x5F, 0x42, 0x01, 0x02, 0x42, 0x03, 0x04, 0xFF];
+        assert_eq!(cbor_decode(&bytes), Some(Cbor::Bytes(vec![1, 2, 3, 4])));
+        let text: [u8; 8] = [0x7F, 0x62, b'A', b'B', 0x62, b'C', b'D', 0xFF];
+        assert_eq!(cbor_decode(&text), Some(Cbor::Text("ABCD".to_string())));
+    }
+
+    #[test]
+    fn parse_image_info_indefinite_cbor() {
+        // End-to-end: 8-byte SMP header + indefinite-length image-info
+        // response — the exact shape captured live 24.12.2026, with two
+        // image entries (slot 0 inactive, slot 1 active).
+        let mut body = vec![0x09, 0x00, 0x00, 0x19, 0x00, 0x01, 0x00, 0x00];
+        body.extend_from_slice(&[
+            0xBF, 0x66, b'i', b'm', b'a', b'g', b'e', b's', 0x9F, // map(inf) "images" array(inf)
+            0xBF, 0x64, b's', b'l', b'o', b't', 0x00, // item: "slot": 0
+            0x66, b'a', b'c', b't', b'i', b'v', b'e', 0xF4, // "active": false
+            0xFF,                                       // break item
+            0xBF, 0x64, b's', b'l', b'o', b't', 0x01, // item: "slot": 1
+            0x66, b'a', b'c', b't', b'i', b'v', b'e', 0xF5, // "active": true
+            0xFF, 0xFF, 0xFF, // break item/array/map
+        ]);
+        assert_eq!(parse_image_info(&body), Some(1));
     }
 
     #[test]
