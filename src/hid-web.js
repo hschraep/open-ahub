@@ -470,7 +470,7 @@ async function readSettings(profile) {
   return {
     profile, polling_hz: hz, polling_code: code,
     scan_index: perf[1], scan_hz: SCAN_HZ[perf[1]] ?? 0,
-    lod_index: sensor[0], lod_mm: sensor[0] ? 0.6 + sensor[0] * 0.1 : 0,
+    lod_index: sensor[0], lod_mm: sensor[0] ? 0.9 + sensor[0] * 0.1 : 0,
     motion_sync: sensor[1] === 1, dpi_x: dpiX, dpi_y: dpiY,
     dpi_count: dpiX.filter((d) => d > 0 && d !== 0xffff).length,
     active_stage: activeRaw[0],

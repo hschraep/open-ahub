@@ -5,8 +5,11 @@ mod dock;
 mod firmware;
 mod hid;
 mod live;
+mod pointer;
 mod settings;
 mod steam;
+mod tray_icon;
+mod wheel;
 
 use hid::{DeviceInfoDto, KeyAction, KeyDto, MacroStepDto, RapooDevice};
 use live::{spawn_live, stop_live, validate_config, AutoSwitchConfig, Shared, load_config, save_config};
@@ -1494,6 +1497,15 @@ mod tests {
 // Autostart (at Windows start) — set from the tray menu and the UI
 // ---------------------------------------------------------------------------
 
+/// Argument the autostart entry passes to the exe. When present, the app
+/// starts in the background (tray only, no window) instead of popping up.
+const HIDDEN_ARG: &str = "--hidden";
+
+/// True when this process was started via the autostart entry.
+fn launched_in_background() -> bool {
+    std::env::args().any(|a| a == HIDDEN_ARG)
+}
+
 /// Builds the tray menu with the current autostart checkbox state.
 fn build_tray_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{CheckMenuItem, Menu, MenuItem};
@@ -1542,6 +1554,45 @@ fn autostart_set(app: AppHandle, enabled: bool) -> Result<bool, String> {
     refresh_tray_menu(&app);
     let _ = app.emit("autostart-changed", enabled);
     Ok(enabled)
+}
+
+/// App version (sidebar label + update panel).
+#[tauri::command]
+fn app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+// ---------------------------------------------------------------------------
+// Scroll speed (Windows host setting — see wheel.rs). Not a device
+// register: the mouse firmware has no scroll-speed capability, the same
+// way the official AHUB 2.0 drives "Windows Scroll Speed" through the OS.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn wheel_speed_get() -> Result<i32, String> {
+    wheel::get_wheel_lines()
+}
+
+#[tauri::command]
+fn wheel_speed_set(lines: i32) -> Result<i32, String> {
+    wheel::set_wheel_lines(lines)
+}
+
+// ---------------------------------------------------------------------------
+// Pointer speed (Windows host setting — see pointer.rs). Same family as the
+// scroll speed: a system parameter (SPI_SETMOUSESPEED, 1..=20, default 10),
+// not a device register. The official AHUB 2.0 exposes the same slider as
+// "Windows Pointer Speed".
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn pointer_speed_get() -> Result<i32, String> {
+    pointer::get_pointer_speed()
+}
+
+#[tauri::command]
+fn pointer_speed_set(speed: i32) -> Result<i32, String> {
+    pointer::set_pointer_speed(speed)
 }
 
 // ---------------------------------------------------------------------------
@@ -1607,13 +1658,31 @@ fn main() {
         }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None,
+            // The autostart entry launches with --hidden so the app starts
+            // in the background (tray only) instead of showing its window.
+            Some(vec![HIDDEN_ARG]),
         ))
+        // In-app updates from GitHub Releases (signed, see scripts/release.mjs).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState {
             shared,
         })
         .setup(|app| {
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+            // Self-heal stale autostart entries: versions before 0.2.0
+            // registered the Run key without the --hidden argument, so
+            // after an update the app still started visibly. Re-enabling
+            // rewrites the command line with the args; enable() is
+            // idempotent and does not touch the Task-Manager
+            // startup-approved state, so a user-disabled entry stays off.
+            {
+                use tauri_plugin_autostart::ManagerExt;
+                let m = app.autolaunch();
+                if m.is_enabled().unwrap_or(false) {
+                    let _ = m.enable();
+                }
+            }
 
             let menu = build_tray_menu(app.handle())?;
 
@@ -1655,18 +1724,35 @@ fn main() {
                 });
 
             // Tray icon: dedicated mouse graphic (icons/tray.png), not the
-            // generic window icon.
+            // generic window icon — with a battery strip overlay (tray_icon):
+            // at 100 % only a thin green border shows, the strip grows and
+            // turns orange/red as the battery drains.
             if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))
             {
                 tray = tray.icon(icon);
             }
             let tray = tray.build(app)?;
             app.manage(tray);
+            // Seed the strip from the last persisted battery level so the
+            // tray is correct right at start (before the first report).
+            {
+                let state = app.state::<AppState>();
+                let snap = state.shared.battery.lock().unwrap().snapshot(battery::now_secs());
+                if snap.first_seen != 0 {
+                    tray_icon::update(app.handle(), snap.last_pct);
+                }
+            }
 
             // Closing the window only hides it: auto-switch and status
             // monitoring keep running in the tray. Quitting is available
             // via the tray menu.
             if let Some(win) = app.get_webview_window("main") {
+                // Normal start: show the window. Autostart start (--hidden):
+                // stay in the background, tray only.
+                if !launched_in_background() {
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
                 let win2 = win.clone();
                 win.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -1702,6 +1788,11 @@ fn main() {
             steam_scan,
             autostart_get,
             autostart_set,
+            app_version,
+            wheel_speed_get,
+            wheel_speed_set,
+            pointer_speed_get,
+            pointer_speed_set,
             dock_status,
             dock_apply_effect,
             dock_set_power,

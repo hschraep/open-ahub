@@ -329,7 +329,7 @@ function renderSettings() {
   $("#infoScan").textContent = `${s.scan_hz} Hz`;
   $("#infoSensorMode").textContent = s.sensor_mode ?? "—";
   $("#infoDebounce").textContent = `${s.debounce_press} / ${s.debounce_release} ms`;
-  $("#infoSleep").textContent = `${s.sleep_minutes} min`;
+  $("#infoSleep").textContent = s.sleep_minutes === 255 ? "No Sleep" : `${s.sleep_minutes} min`;
   $("#infoRf").textContent = s.rf_protocol === 0 ? "Turbo" : s.rf_protocol === 2 ? "Initial" : `0x${s.rf_protocol.toString(16)}`;
   $("#infoAngle").textContent = `${s.sensor_angle}°`;
 
@@ -355,11 +355,16 @@ function renderSettings() {
   $("#lodSlider").value = s.lod_index;
   $("#debPress").value = s.debounce_press;
   $("#debRelease").value = s.debounce_release;
-  $("#sleepSlider").value = s.sleep_minutes;
+  // Sleep: 255 = "No Sleep" (official AHUB encoding) — slider disabled,
+  // toggle on; otherwise the slider holds the minute value (2..120).
+  const noSleep = s.sleep_minutes === 255;
+  setToggle("#sleepNone", noSleep);
+  $("#sleepSlider").disabled = noSleep;
+  if (!noSleep) $("#sleepSlider").value = s.sleep_minutes;
   $("#angleSlider").value = s.sensor_angle;
   $("#debPressValue").textContent = `${s.debounce_press} ms`;
   $("#debReleaseValue").textContent = `${s.debounce_release} ms`;
-  $("#sleepValue").textContent = `${s.sleep_minutes} min`;
+  $("#sleepValue").textContent = noSleep ? "No Sleep" : `${s.sleep_minutes} min`;
   $("#angleValue").textContent = `${s.sensor_angle}°`;
 
   renderPresets();
@@ -423,6 +428,15 @@ Object.entries(toggleMap).forEach(([id, [key, special]]) => {
   });
 });
 
+// No Sleep toggle: SleepMinutes = 255 disables the sleep timer entirely
+// (official AHUB encoding). The slider keeps the value to restore when
+// sleep is re-enabled.
+$("#sleepNone").addEventListener("click", () => {
+  const next = $("#sleepNone").dataset.on !== "true";
+  const v = next ? 255 : Number($("#sleepSlider").value) || 10;
+  setSetting("SleepMinutes", v, next ? "No Sleep" : `Sleep ${v} min`);
+});
+
 // ---------- Sliders ----------
 const sliderMap = {
   lodSlider: ["LodIndex", "lod"],
@@ -435,7 +449,7 @@ Object.entries(sliderMap).forEach(([id, [key, kind]]) => {
   $(`#${id}`).addEventListener("change", (e) => {
     const v = Number(e.target.value);
     const label = {
-      lod: `LOD ${(0.6 + v * 0.1).toFixed(1)} mm`,
+      lod: `LOD ${(0.9 + v * 0.1).toFixed(1)} mm`,
       debPress: `Debounce Press ${v} ms`,
       debRelease: `Debounce Release ${v} ms`,
       sleep: `Sleep ${v} min`,
@@ -450,7 +464,7 @@ Object.entries(sliderMap).forEach(([id, [key, kind]]) => {
       sleepSlider: "#sleepValue", angleSlider: "#angleValue",
     }[id];
     const txt = {
-      lod: `${(0.6 + v * 0.1).toFixed(1)} mm`,
+      lod: `${(0.9 + v * 0.1).toFixed(1)} mm`,
       debPress: `${v} ms`, debRelease: `${v} ms`, sleep: `${v} min`, angle: `${v}°`,
     }[kind];
     $(out).textContent = txt;
@@ -1893,6 +1907,182 @@ if (isTauri) {
   });
   // Mirror tray menu changes in the UI.
   onAutostartChanged((on) => { toggle.dataset.on = String(!!on); });
+}
+
+// ---------- Scroll speed (desktop mode only — Windows host setting) ----------
+// The wheel speed is a Windows system parameter (SPI_SETWHEELSCROLLLINES),
+// not a device register — same approach as the official AHUB 2.0.
+if (isTauri) {
+  const panel = $("#wheelPanel");
+  const slider = $("#wheelSlider");
+  const valueBadge = $("#wheelValue");
+  const modeBadge = $("#wheelModeValue");
+  const modeButtons = $$("#wheelMode button");
+  panel.hidden = false;
+
+  // lines: -1 = one page per notch, otherwise 1..=100 lines per notch.
+  function renderWheel(lines) {
+    const mode = lines < 0 ? "page" : "line";
+    modeButtons.forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+    modeBadge.textContent = mode === "page" ? "One page" : `${lines} lines`;
+    if (mode === "line") slider.value = lines;
+    slider.disabled = mode === "page";
+    valueBadge.textContent = mode === "page" ? "—" : `${slider.value} lines`;
+  }
+
+  async function applyWheel(lines) {
+    try {
+      const applied = await invoke("wheel_speed_set", { lines });
+      renderWheel(applied);
+      toast(`Scroll speed: ${applied < 0 ? "one page" : `${applied} lines`}`, "info");
+    } catch (e) {
+      toast(`Scroll speed failed: ${e}`, "error");
+    }
+  }
+
+  invoke("wheel_speed_get").then(renderWheel).catch(() => {});
+
+  slider.addEventListener("input", () => {
+    valueBadge.textContent = `${slider.value} lines`;
+  });
+  slider.addEventListener("change", () => applyWheel(Number(slider.value)));
+  modeButtons.forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.dataset.mode === "page") applyWheel(-1);
+      else applyWheel(Number(slider.value) || 3);
+    })
+  );
+}
+
+// ---------- Pointer speed (desktop mode only — Windows host setting) ----------
+// Same family as the scroll speed: a Windows system parameter
+// (SPI_SETMOUSESPEED, 1..20, default 10), not a device register — the
+// official AHUB 2.0 exposes the same slider as "Windows Pointer Speed".
+if (isTauri) {
+  const panel = $("#pointerPanel");
+  const slider = $("#pointerSlider");
+  const valueBadge = $("#pointerValue");
+  panel.hidden = false;
+
+  const renderPointer = (speed) => {
+    slider.value = speed;
+    valueBadge.textContent = String(speed);
+  };
+
+  async function applyPointer(speed) {
+    try {
+      const applied = await invoke("pointer_speed_set", { speed });
+      renderPointer(applied);
+      toast(`Pointer speed: ${applied}`, "info");
+    } catch (e) {
+      toast(`Pointer speed failed: ${e}`, "error");
+    }
+  }
+
+  invoke("pointer_speed_get").then(renderPointer).catch(() => {});
+
+  slider.addEventListener("input", () => {
+    valueBadge.textContent = slider.value;
+  });
+  slider.addEventListener("change", () => applyPointer(Number(slider.value)));
+}
+
+// ---------- App update (desktop mode only — GitHub Releases) ----------
+let pendingUpdate = null;
+
+async function initUpdater() {
+  const { check } = await import("@tauri-apps/plugin-updater");
+  $("#updatePanel").hidden = false;
+
+  const statusEl = $("#updateStatus");
+  const checkBtn = $("#updateCheckBtn");
+  const installBtn = $("#updateInstallBtn");
+  const progress = $("#updateProgress");
+  const progressFill = $("#updateProgressFill");
+  const progressText = $("#updateProgressText");
+
+  async function refreshVersion() {
+    try {
+      const v = await invoke("app_version");
+      $("#appVersion").textContent = v;
+      $("#updateVersion").textContent = `v${v}`;
+    } catch (_) {
+      /* keep placeholders */
+    }
+  }
+
+  async function checkForUpdate(manual) {
+    checkBtn.disabled = true;
+    statusEl.textContent = "Checking…";
+    try {
+      const update = await check();
+      if (update) {
+        pendingUpdate = update;
+        statusEl.textContent = `New version ${update.version} available`;
+        installBtn.hidden = false;
+        toast(`Update v${update.version} available — see Advanced → App Update`, "info");
+      } else {
+        pendingUpdate = null;
+        installBtn.hidden = true;
+        statusEl.textContent = "Up to date";
+        if (manual) toast("No update — you are up to date", "success");
+      }
+    } catch (e) {
+      statusEl.textContent = `Check failed: ${e}`;
+      if (manual) toast(`Update check failed: ${e}`, "error");
+    } finally {
+      checkBtn.disabled = false;
+    }
+  }
+
+  async function installUpdate() {
+    if (!pendingUpdate) return;
+    installBtn.disabled = true;
+    checkBtn.disabled = true;
+    progress.hidden = false;
+    progressFill.style.width = "0%";
+    let downloaded = 0;
+    let total = 0;
+    try {
+      await pendingUpdate.downloadAndInstall((event) => {
+        switch (event.event) {
+          case "Started":
+            total = event.data.contentLength || 0;
+            progressText.textContent = "Downloading…";
+            break;
+          case "Progress":
+            downloaded += event.data.chunkLength;
+            if (total > 0) {
+              const pct = Math.min(100, Math.round((downloaded / total) * 100));
+              progressFill.style.width = `${pct}%`;
+              progressText.textContent = `${pct} % · ${(downloaded / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
+            }
+            break;
+          case "Finished":
+            progressFill.style.width = "100%";
+            progressText.textContent = "Download finished — installing…";
+            break;
+        }
+      });
+      // On Windows the app exits here and the installer takes over.
+    } catch (e) {
+      progressText.textContent = `Install failed: ${e}`;
+      installBtn.disabled = false;
+      checkBtn.disabled = false;
+    }
+  }
+
+  checkBtn.addEventListener("click", () => checkForUpdate(true));
+  installBtn.addEventListener("click", installUpdate);
+  await refreshVersion();
+  // Silent startup check, delayed so it never competes with device connect.
+  setTimeout(() => checkForUpdate(false), 4000);
+}
+
+if (isTauri) {
+  initUpdater().catch((e) => console.error("updater init failed", e));
+} else {
+  $("#appVersion").textContent = "—";
 }
 
 // ---------- CPU: pause endless animations while the window is

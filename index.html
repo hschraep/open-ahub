@@ -66,7 +66,7 @@
             <span class="dot"></span>
             <span class="label">Not connected</span>
           </div>
-          <small>v0.1.0 · <span id="modeLabel">—</span></small>
+          <small>v<span id="appVersion">—</span> · <span id="modeLabel">—</span></small>
         </div>
       </aside>
 
@@ -239,9 +239,9 @@
               <div class="panel">
                 <div class="panel-header"><h3>Lift-Off Distance</h3></div>
                 <div class="panel-body">
-                  <div class="field-head"><label>Silent Height</label><span class="value-badge" id="lodValue">0.8 mm</span></div>
+                  <div class="field-head"><label>Silent Height</label><span class="value-badge" id="lodValue">1.1 mm</span></div>
                   <input type="range" id="lodSlider" min="1" max="11" value="2" class="slider" />
-                  <div class="range-labels"><span>0.7mm</span><span>1.7mm</span></div>
+                  <div class="range-labels"><span>1.0mm</span><span>2.0mm</span></div>
                   <div class="toggle-row"><label>Motion Sync</label><button class="toggle" id="perfMotion" data-on="false"><span></span></button></div>
                 </div>
               </div>
@@ -253,7 +253,8 @@
                   <div class="field-head"><label>Click Debounce · Release</label><span class="value-badge" id="debReleaseValue">16 ms</span></div>
                   <input type="range" id="debRelease" min="0" max="32" value="16" class="slider" />
                   <div class="field-head"><label>Wireless Sleep</label><span class="value-badge" id="sleepValue">10 min</span></div>
-                  <input type="range" id="sleepSlider" min="1" max="60" value="10" class="slider" />
+                  <input type="range" id="sleepSlider" min="2" max="120" value="10" class="slider" />
+                  <div class="toggle-row"><label>No Sleep</label><button class="toggle" id="sleepNone" data-on="false"><span></span></button></div>
                   <div class="field-head"><label>Sensor Angle</label><span class="value-badge" id="angleValue">0°</span></div>
                   <input type="range" id="angleSlider" min="-30" max="30" value="0" class="slider" />
                 </div>
@@ -271,6 +272,39 @@
                   <div class="toggle-row"><div><label>Low-Battery LED</label><small>Blinks at low battery level</small></div><button class="toggle" id="flagLowBatt" data-on="false"><span></span></button></div>
                   <div class="toggle-row"><div><label>Maximum RF</label><small>Instead of adaptive RF strategy</small></div><button class="toggle" id="flagRf" data-on="false"><span></span></button></div>
                 </div>
+              </div>
+            </div>
+
+            <!-- Windows pointer speed: system setting like the official AHUB's
+                 "Windows Pointer Speed" (1-20, default 10); desktop-only -->
+            <div class="panel wide" id="pointerPanel" hidden>
+              <div class="panel-header"><h3>Pointer Speed</h3><span class="panel-badge">WINDOWS</span></div>
+              <div class="panel-body">
+                <div class="field">
+                  <div class="field-head"><label>Windows Pointer Speed</label><span class="value-badge" id="pointerValue">10</span></div>
+                  <input type="range" id="pointerSlider" min="1" max="20" value="10" class="slider" />
+                  <div class="range-labels"><span>1 (slow)</span><span>20 (fast)</span></div>
+                </div>
+                <p class="hint">Windows system setting — applies system-wide, not just this mouse (same control as the official AHUB's "Windows Pointer Speed"). Changes take effect immediately.</p>
+              </div>
+            </div>
+
+            <div class="panel wide" id="wheelPanel" hidden>
+              <div class="panel-header"><h3>Scroll Speed</h3><span class="panel-badge">WINDOWS</span></div>
+              <div class="panel-body">
+                <div class="field">
+                  <div class="field-head"><label>Scroll Mode</label><span class="value-badge" id="wheelModeValue">—</span></div>
+                  <div class="segmented" id="wheelMode">
+                    <button data-mode="line">Lines</button><button data-mode="page">Page</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <div class="field-head"><label>Lines per Scroll</label><span class="value-badge" id="wheelValue">3</span></div>
+                  <input type="range" id="wheelSlider" min="1" max="100" value="3" class="slider" />
+                  <div class="range-labels"><span>1</span><span>100</span></div>
+                </div>
+                <p class="hint">Windows system setting — not stored in the mouse. It applies to all mice and apps
+                (same control as the official AHUB's "Windows Scroll Speed"). Changes take effect immediately.</p>
               </div>
             </div>
           </section>
@@ -426,6 +460,23 @@
                 slot, then the mouse reboots into it — your profiles and settings are kept. Requirements: battery
                 ≥ 30 %, mouse awake (move it once), receiver nearby. <strong>Do not disconnect anything during the
                 update.</strong> Only available in desktop mode.</p>
+              </div>
+            </div>
+
+            <div class="panel wide" id="updatePanel" hidden>
+              <div class="panel-header"><h3>App Update</h3><span class="panel-badge">GITHUB RELEASES</span></div>
+              <div class="panel-body">
+                <div class="info-row"><span>Installed version</span><strong id="updateVersion">—</strong></div>
+                <div class="info-row"><span>Status</span><strong id="updateStatus">Not checked yet</strong></div>
+                <div class="update-progress" id="updateProgress" hidden>
+                  <div class="update-progress-fill" id="updateProgressFill"></div>
+                  <span class="update-progress-text" id="updateProgressText"></span>
+                </div>
+                <div class="action-row">
+                  <button class="btn btn-primary" id="updateCheckBtn">Check for updates</button>
+                  <button class="btn btn-primary" id="updateInstallBtn" hidden>Install update</button>
+                </div>
+                <p class="hint">Checks GitHub Releases at startup and on demand. Updates are signature-verified before installation; after the download the installer takes over and restarts the app (Windows).</p>
               </div>
             </div>
             <div class="panel wide">

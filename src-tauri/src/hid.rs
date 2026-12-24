@@ -967,11 +967,15 @@ pub fn scan_index_to_hz(index: u8) -> u16 {
     }
 }
 
+/// LOD register index -> millimetres, on the official VT3 scale (AHUB 2.0
+/// manifest `liftoffHeight`: 1.0 .. 2.0 mm, 11 steps; register = step+1,
+/// verified against the official driver's nearest-step snapping).
+/// Index 0 = unused/invalid.
 pub fn lod_index_to_mm(index: u8) -> f32 {
     if index == 0 {
         return 0.0;
     }
-    0.6 + index as f32 * 0.1
+    0.9 + index as f32 * 0.1
 }
 
 pub const SENSOR_MODES: [&str; 6] = [
