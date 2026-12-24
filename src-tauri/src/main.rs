@@ -4,9 +4,11 @@ mod battery;
 mod dock;
 mod hid;
 mod live;
+mod pointer;
 mod settings;
 mod steam;
 mod tray_icon;
+mod wheel;
 
 use hid::{DeviceInfoDto, KeyAction, KeyDto, MacroStepDto, RapooDevice};
 use live::{spawn_live, stop_live, validate_config, AutoSwitchConfig, Shared, load_config, save_config};
@@ -881,6 +883,39 @@ fn app_version(app: AppHandle) -> String {
 }
 
 // ---------------------------------------------------------------------------
+// Scroll speed (Windows host setting — see wheel.rs). Not a device
+// register: the mouse firmware has no scroll-speed capability, the same
+// way the official AHUB 2.0 drives "Windows Scroll Speed" through the OS.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn wheel_speed_get() -> Result<i32, String> {
+    wheel::get_wheel_lines()
+}
+
+#[tauri::command]
+fn wheel_speed_set(lines: i32) -> Result<i32, String> {
+    wheel::set_wheel_lines(lines)
+}
+
+// ---------------------------------------------------------------------------
+// Pointer speed (Windows host setting — see pointer.rs). Same family as the
+// scroll speed: a system parameter (SPI_SETMOUSESPEED, 1..=20, default 10),
+// not a device register. The official AHUB 2.0 exposes the same slider as
+// "Windows Pointer Speed".
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn pointer_speed_get() -> Result<i32, String> {
+    pointer::get_pointer_speed()
+}
+
+#[tauri::command]
+fn pointer_speed_set(speed: i32) -> Result<i32, String> {
+    pointer::set_pointer_speed(speed)
+}
+
+// ---------------------------------------------------------------------------
 // RGB charging dock (P5 PLUS / P6 PLUS) — Telink_Base protocol, see dock.rs.
 // Commands are deliberately thin (writes only); the frontend calls
 // dock_status after every action to show the real device state.
@@ -1074,6 +1109,10 @@ fn main() {
             autostart_get,
             autostart_set,
             app_version,
+            wheel_speed_get,
+            wheel_speed_set,
+            pointer_speed_get,
+            pointer_speed_set,
             dock_status,
             dock_apply_effect,
             dock_set_power,

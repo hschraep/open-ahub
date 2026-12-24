@@ -201,8 +201,10 @@ pub fn apply_setting(
             dev.write_eeprom(b + OFF_DEBOUNCE_RELEASE, &[*ms])?;
         }
         SettingValue::SleepMinutes(min) => {
-            if *min > 60 {
-                return Err("Sleep max 60 min".into());
+            // Official AHUB range: 2..=120 minutes; 255 = "No Sleep"
+            // (the device then never powers down the radio).
+            if *min != 255 && !(*min >= 2 && *min <= 120) {
+                return Err("Sleep minutes must be 2..120 (or 255 = No Sleep)".into());
             }
             dev.write_eeprom(b + OFF_SLEEP, &[*min])?;
         }
