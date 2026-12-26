@@ -24,6 +24,12 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* The `hidden` attribute must always win. Author `display` rules (e.g.
+   `.update-banner { display: flex }`, `.btn { display: inline-flex }`,
+   `.autostart-row { display: flex }`) override the UA `[hidden]{display:none}`
+   rule, which would otherwise leave such elements permanently visible. */
+[hidden] { display: none !important; }
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg);
