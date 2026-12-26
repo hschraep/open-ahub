@@ -98,6 +98,9 @@ async function afterConnect() {
   await loadProfileNames();
   await loadAutoSwitch();
   refreshBatteryHistory();
+  // Check for a mouse firmware update in the background; it drives the
+  // dashboard banner + tray blink together with the app update check.
+  checkMouseFirmware();
 }
 
 function updateConnectionUI() {
@@ -124,6 +127,8 @@ $("#connectBtn").addEventListener("click", async () => {
     updateConnectionUI();
     renderProfileLive();
     renderBatteryLive(null);
+    mouseUpdate = null;
+    refreshUpdateNotification();
     toast("Device disconnected", "info");
   } else {
     await connect();
@@ -1841,6 +1846,78 @@ if (isTauri) {
 }
 
 // ---------- App update (desktop mode only — GitHub Releases) ----------
+// ---------- Update notifications (mouse firmware + app) ----------
+// Two independent checks feed one notification: the mouse firmware (backend
+// check_firmware_update) and the app itself (Tauri updater). Either one
+// shows the dashboard banner and makes the tray icon blink.
+let mouseUpdate = null; // {device_version, server_version, update_available} | null
+let appUpdate = null; // updater update object | null
+let currentAppVersion = null;
+
+// Debug hook (dev builds only): run with VITE_FAKE_UPDATE=1 to preview the
+// dashboard banner + tray blink without a real update being available.
+// Never active in a normal build (the env var is unset -> false).
+const DEBUG_FAKE_UPDATE = import.meta.env.VITE_FAKE_UPDATE === "1";
+function applyDebugFakeUpdate() {
+  mouseUpdate = { device_version: "1.45", server_version: "99.0", update_available: true };
+  appUpdate = { version: "99.0.0" };
+  currentAppVersion = "0.3.3";
+  refreshUpdateNotification();
+}
+
+function refreshUpdateNotification() {
+  const banner = $("#updateBanner");
+  if (!banner) return;
+  const parts = [];
+  if (mouseUpdate && mouseUpdate.update_available) {
+    parts.push(`Mouse firmware v${mouseUpdate.server_version} — you have v${mouseUpdate.device_version}`);
+  }
+  if (appUpdate) {
+    const cur = currentAppVersion ? ` (you have v${currentAppVersion})` : "";
+    parts.push(`App v${appUpdate.version}${cur}`);
+  }
+  const hasUpdate = parts.length > 0;
+  if (hasUpdate) {
+    $("#updateBannerTitle").textContent =
+      parts.length > 1 ? "Updates available" : "Update available";
+    $("#updateBannerDetail").textContent = parts.join("   ·   ");
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+  }
+  // Keep the tray in sync: blink while an update is pending.
+  if (isTauri) invoke("set_update_blink", { active: hasUpdate }).catch(() => {});
+}
+
+async function checkMouseFirmware() {
+  if (DEBUG_FAKE_UPDATE) {
+    applyDebugFakeUpdate();
+    return;
+  }
+  if (!isTauri || !connected) {
+    mouseUpdate = null;
+    refreshUpdateNotification();
+    return;
+  }
+  try {
+    mouseUpdate = await invoke("check_firmware_update");
+  } catch (e) {
+    // No device response or no network — stay quiet rather than nag.
+    mouseUpdate = null;
+    console.warn("Mouse firmware check failed:", e);
+  }
+  refreshUpdateNotification();
+}
+
+// Banner "View" button: jump to the Advanced view (app update panel).
+const _updateBannerBtn = $("#updateBannerBtn");
+if (_updateBannerBtn) {
+  _updateBannerBtn.addEventListener("click", () => {
+    const nav = document.querySelector('.nav-item[data-view="advanced"]');
+    if (nav) nav.click();
+  });
+}
+
 let pendingUpdate = null;
 
 async function initUpdater() {
@@ -1857,6 +1934,7 @@ async function initUpdater() {
   async function refreshVersion() {
     try {
       const v = await invoke("app_version");
+      currentAppVersion = v;
       $("#appVersion").textContent = v;
       $("#updateVersion").textContent = `v${v}`;
     } catch (_) {
@@ -1865,17 +1943,23 @@ async function initUpdater() {
   }
 
   async function checkForUpdate(manual) {
+    if (DEBUG_FAKE_UPDATE) {
+      applyDebugFakeUpdate();
+      return;
+    }
     checkBtn.disabled = true;
     statusEl.textContent = "Checking…";
     try {
       const update = await check();
       if (update) {
         pendingUpdate = update;
+        appUpdate = update;
         statusEl.textContent = `New version ${update.version} available`;
         installBtn.hidden = false;
         toast(`Update v${update.version} available — see Advanced → App Update`, "info");
       } else {
         pendingUpdate = null;
+        appUpdate = null;
         installBtn.hidden = true;
         statusEl.textContent = "Up to date";
         if (manual) toast("No update — you are up to date", "success");
@@ -1885,6 +1969,7 @@ async function initUpdater() {
       if (manual) toast(`Update check failed: ${e}`, "error");
     } finally {
       checkBtn.disabled = false;
+      refreshUpdateNotification();
     }
   }
 
@@ -1932,6 +2017,7 @@ async function initUpdater() {
   setTimeout(() => checkForUpdate(false), 4000);
 }
 
+if (DEBUG_FAKE_UPDATE) applyDebugFakeUpdate();
 if (isTauri) {
   initUpdater().catch((e) => console.error("updater init failed", e));
 } else {

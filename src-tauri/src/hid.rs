@@ -9,6 +9,8 @@ const REPORT_FEAT: u8 = 0x08;
 const CMD_READ: u8 = 0xA4;
 const CMD_WRITE: u8 = 0xA5;
 const CONN_WIRELESS: u8 = 0xA5;
+/// MCU firmware version query (0xA3, arg 1 = Nordic main MCU).
+const FW_VERSION_CMD: u8 = 0xA3;
 
 const USAGE_OUT: u16 = 0x000E;
 const USAGE_FEAT: u16 = 0x000F;
@@ -866,6 +868,47 @@ impl RapooDevice {
         }
         Some(buf[..n].to_vec())
     }
+
+    /// Read the MCU firmware version (Nordic main MCU, command 0xA3 arg 1).
+    /// Returns (version_raw, chip_id); `format_version()` turns the raw u32
+    /// into e.g. "1.45". Mirrors the official driver's version query — the
+    /// raw value is what the update manifest comparison uses.
+    pub fn read_firmware_version(&self) -> Option<(u32, u8)> {
+        // Baseline: current feature report content (likely stale from a
+        // previous command), so the response is detected by its change.
+        let mut baseline = [0u8; 40];
+        let baseline_len = {
+            baseline[0] = REPORT_FEAT;
+            match self.feat.get_feature_report(&mut baseline) {
+                Ok(n) => n.min(40),
+                Err(_) => 0,
+            }
+        };
+
+        // Full 33-byte frame like send_command — the HID output report
+        // expects the fixed size (a short write is rejected by the Windows
+        // HID driver). Layout: [id, conn, cmd=0xA3, arg, zeros...].
+        let mut packet = [0u8; 33];
+        packet[0] = REPORT_OUT;
+        packet[1] = CONN_WIRELESS;
+        packet[2] = FW_VERSION_CMD;
+        packet[3] = 1; // arg 1 = Nordic main MCU
+        self.out.write(&packet).ok()?;
+        std::thread::sleep(std::time::Duration::from_millis(10));
+
+        let mut buf = [0u8; 40];
+        for _ in 0..100 {
+            buf[0] = REPORT_FEAT;
+            let read = self.feat.get_feature_report(&mut buf).ok()?;
+            let len = read.min(40);
+            if len >= 9 && buf[0] == 0x01 && buf[..len] != baseline[..baseline_len] {
+                let version = u32::from_le_bytes([buf[1], buf[2], buf[3], buf[4]]);
+                return Some((version, buf[7]));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        }
+        None
+    }
 }
 
 /// Is the mouse (VID/PID) currently enumerated in Windows?
@@ -878,6 +921,37 @@ pub fn device_enumerated() -> bool {
                 .any(|d| d.vendor_id() == VID && d.product_id() == PID)
         })
         .unwrap_or(false)
+}
+
+/// Format a raw firmware version u32 as "major.minor" (145 -> "1.45").
+/// Same scheme the official driver and the update manifest use.
+pub fn format_version(v: u32) -> String {
+    format!("{}.{}", v / 100, v % 100)
+}
+
+/// True if `server` (e.g. "1.46") is newer than the device's raw firmware
+/// value. Component-wise comparison after formatting the device value
+/// identically to the manifest string.
+pub fn version_newer(server: &str, device_raw: u32) -> bool {
+    let dev_parts: Vec<u32> = format_version(device_raw)
+        .split('.')
+        .map(|p| p.parse().unwrap_or(0))
+        .collect();
+    let srv_parts: Vec<u32> = server
+        .trim()
+        .trim_start_matches(['v', 'V'])
+        .split('.')
+        .map(|p| p.parse().unwrap_or(0))
+        .collect();
+    let n = dev_parts.len().max(srv_parts.len());
+    for i in 0..n {
+        let d = dev_parts.get(i).copied().unwrap_or(0);
+        let s = srv_parts.get(i).copied().unwrap_or(0);
+        if s != d {
+            return s > d;
+        }
+    }
+    false
 }
 
 pub fn profile_base(index: u8) -> u32 {
@@ -1104,5 +1178,24 @@ mod tests {
         let mut named = [0u8; 16];
         named[..6].copy_from_slice(b"Combo1");
         assert_eq!(decode_macro_name(&named).as_deref(), Some("Combo1"));
+    }
+
+    #[test]
+    fn format_version_splits_major_minor() {
+        assert_eq!(format_version(145), "1.45");
+        assert_eq!(format_version(105), "1.5");
+        assert_eq!(format_version(207), "2.7");
+        assert_eq!(format_version(0), "0.0");
+    }
+
+    #[test]
+    fn version_newer_compares_components() {
+        // Device at 1.45 (raw 145).
+        assert!(version_newer("1.46", 145));
+        assert!(version_newer("2.0", 145));
+        assert!(version_newer("v1.46", 145)); // v-prefix tolerated
+        assert!(!version_newer("1.45", 145)); // equal
+        assert!(!version_newer("1.44", 145)); // server older
+        assert!(!version_newer("1.44", 200)); // device (2.0) newer than server
     }
 }

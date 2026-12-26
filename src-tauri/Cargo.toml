@@ -1,6 +1,6 @@
 [package]
 name = "open-ahub"
-version = "0.3.3"
+version = "0.3.4"
 description = "Native configurator for VT3 Gen-2 mice"
 license = "GPL-3.0-only"
 edition = "2021"
@@ -15,5 +15,6 @@ tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ureq = "2"
 hidapi = "2.6"
 

@@ -9,7 +9,9 @@
 // the transparent corners are left untouched.
 // ---------------------------------------------------------------------------
 
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
 use tauri::image::Image;
 use tauri::{AppHandle, Manager};
 
@@ -21,6 +23,16 @@ const RED: [u8; 3] = [0xEF, 0x44, 0x44];
 /// Smallest strip height in px, so a full battery still shows a thin
 /// green border at the top.
 const MIN_STRIP_PX: u32 = 2;
+
+/// Current battery level — the icon's source of truth. `update()` keeps it
+/// current so the blink thread can always re-render with the live level.
+static CURRENT_PCT: AtomicU8 = AtomicU8::new(100);
+/// True while the "update available" blink is active.
+static BLINK_ACTIVE: AtomicBool = AtomicBool::new(false);
+/// Guard ensuring exactly one blink thread runs at a time.
+static BLINK_THREAD_RUNNING: Mutex<bool> = Mutex::new(false);
+/// Pause between blink toggles (ms).
+const BLINK_INTERVAL_MS: u64 = 1200;
 
 /// Decoded base icon (RGBA, row-major), decoded once.
 fn base_icon() -> Option<&'static (Vec<u8>, u32, u32)> {
@@ -79,14 +91,101 @@ pub fn render(pct: u8) -> Option<Image<'static>> {
     Some(Image::new_owned(rgba, *w, *h))
 }
 
+/// Normal icon plus an orange notification badge (top-right, white ring) —
+/// the "update available" alert variant the blink toggles to.
+pub fn render_alert(pct: u8) -> Option<Image<'static>> {
+    let img = render(pct)?;
+    let w = img.width() as usize;
+    let h = img.height() as usize;
+    let mut rgba = img.rgba().to_vec();
+    let radius = ((w.min(h) as f32) * 0.26).round() as isize;
+    let cx = w as isize - radius - 1;
+    let cy = radius + 1;
+    let inner_r2 = radius * radius;
+    let outer_r2 = (radius + 1) * (radius + 1);
+    for y in 0..h {
+        for x in 0..w {
+            let dx = x as isize - cx;
+            let dy = y as isize - cy;
+            let d2 = dx * dx + dy * dy;
+            if d2 > outer_r2 {
+                continue;
+            }
+            let i = (y * w + x) * 4;
+            if d2 <= inner_r2 {
+                rgba[i] = ORANGE[0];
+                rgba[i + 1] = ORANGE[1];
+                rgba[i + 2] = ORANGE[2];
+            } else {
+                rgba[i] = 255;
+                rgba[i + 1] = 255;
+                rgba[i + 2] = 255;
+            }
+            rgba[i + 3] = 255;
+        }
+    }
+    Some(Image::new_owned(rgba, w as u32, h as u32))
+}
+
 /// Push a battery-level icon to the managed tray (no-op without tray or
 /// base icon). Safe from background threads: TrayIcon::set_icon dispatches
-/// to the main thread internally.
+/// to the main thread internally. While the update blink is active the
+/// blink thread owns the icon; this only records the new level.
 pub fn update(app: &AppHandle, pct: u8) {
+    CURRENT_PCT.store(pct, Ordering::SeqCst);
+    if BLINK_ACTIVE.load(Ordering::SeqCst) {
+        return;
+    }
     let Some(img) = render(pct) else { return };
     if let Some(tray) = app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>() {
         let _ = tray.set_icon(Some(img));
     }
+}
+
+/// Start or stop the "update available" tray blink. When active, a
+/// background thread toggles the tray icon between the normal battery icon
+/// and the orange-badge alert variant every BLINK_INTERVAL_MS; when
+/// inactive the normal icon is restored. Idempotent — safe to call on
+/// every check.
+pub fn set_blink(app: &AppHandle, active: bool) {
+    BLINK_ACTIVE.store(active, Ordering::SeqCst);
+    if !active {
+        return; // a running thread restores the icon and exits
+    }
+    let mut running = BLINK_THREAD_RUNNING.lock().unwrap();
+    if *running {
+        return; // already blinking
+    }
+    *running = true;
+    drop(running);
+
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let mut alert = false;
+        while BLINK_ACTIVE.load(Ordering::SeqCst) {
+            alert = !alert;
+            let pct = CURRENT_PCT.load(Ordering::SeqCst);
+            let img = if alert {
+                render_alert(pct)
+            } else {
+                render(pct)
+            };
+            if let (Some(img), Some(tray)) =
+                (img, app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>())
+            {
+                let _ = tray.set_icon(Some(img));
+            }
+            std::thread::sleep(Duration::from_millis(BLINK_INTERVAL_MS));
+        }
+        // Blinking stopped — restore the normal icon.
+        let pct = CURRENT_PCT.load(Ordering::SeqCst);
+        if let (Some(img), Some(tray)) =
+            (render(pct), app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>())
+        {
+            let _ = tray.set_icon(Some(img));
+        }
+        *BLINK_THREAD_RUNNING.lock().unwrap() = false;
+    });
 }
 
 #[cfg(test)]
@@ -137,5 +236,23 @@ mod tests {
         assert!(glyph[2] > glyph[0].saturating_add(25) && glyph[2] > 70);
         // Transparent corner stays transparent.
         assert_eq!(at(0, 0)[3], 0);
+    }
+
+    #[test]
+    fn alert_badge_marks_top_right() {
+        let img = render_alert(100).expect("render_alert");
+        let normal = render(100).expect("render");
+        // Same dimensions as the normal icon.
+        assert_eq!((img.width(), img.height()), (normal.width(), normal.height()));
+        let w = img.width() as usize;
+        let h = img.height() as usize;
+        let px = img.rgba();
+        // Badge centre (top-right) is the orange fill.
+        let radius = ((w.min(h) as f32) * 0.26).round() as isize;
+        let cx = (w as isize - radius - 1) as usize;
+        let cy = (radius + 1) as usize;
+        let i = (cy * w + cx) * 4;
+        assert_eq!(&px[i..i + 3], &ORANGE[..]);
+        assert_eq!(px[i + 3], 255);
     }
 }

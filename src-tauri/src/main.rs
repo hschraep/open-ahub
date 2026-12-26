@@ -10,7 +10,7 @@ mod steam;
 mod tray_icon;
 mod wheel;
 
-use hid::{DeviceInfoDto, KeyAction, KeyDto, MacroStepDto, RapooDevice};
+use hid::{format_version, version_newer, DeviceInfoDto, KeyAction, KeyDto, MacroStepDto, RapooDevice};
 use live::{spawn_live, stop_live, validate_config, AutoSwitchConfig, Shared, load_config, save_config};
 use settings::{apply_setting, read_settings, SettingValue, Settings};
 use std::sync::atomic::{AtomicBool, AtomicU64};
@@ -882,6 +882,79 @@ fn app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
+/// Result of the mouse firmware update check (drives the dashboard
+/// notification and the tray blink).
+#[derive(serde::Serialize)]
+struct FirmwareUpdateStatus {
+    /// Version currently on the mouse, e.g. "1.45".
+    device_version: String,
+    /// Latest version from the vendor manifest, e.g. "1.46".
+    server_version: String,
+    /// True when server_version is newer than device_version.
+    update_available: bool,
+}
+
+/// Base URL of the vendor firmware manifest — the same server the official
+/// driver polls for VT3 firmware.
+const FW_BASE_URL: &str = "https://soft.rapoo.com/RapooDriver/Firmware/VT3";
+
+/// Fetch the vendor firmware manifest (version.json) and return the latest
+/// VT3 mouse firmware version + download URL. Blocking HTTP (ureq) — call
+/// it without holding the device lock.
+fn fetch_firmware_manifest() -> Result<(String, String), String> {
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let url = format!("{FW_BASE_URL}/version.json?t={ts}");
+    let body = ureq::get(&url)
+        .call()
+        .map_err(|e| format!("Firmware manifest download failed: {e}"))?
+        .into_string()
+        .map_err(|e| format!("Firmware manifest not readable: {e}"))?;
+    let json: serde_json::Value =
+        serde_json::from_str(&body).map_err(|e| format!("Manifest JSON invalid: {e}"))?;
+    let dev = &json["Device"][0];
+    let version = dev["TransparentVersion"]
+        .as_str()
+        .ok_or("Manifest has no TransparentVersion")?
+        .to_string();
+    let file = dev["TransparentURL"]
+        .as_str()
+        .ok_or("Manifest has no TransparentURL")?;
+    Ok((version, format!("{FW_BASE_URL}/{file}")))
+}
+
+/// Check whether a newer mouse firmware exists: reads the device MCU version
+/// (command 0xA3) and compares it against the vendor manifest. The frontend
+/// drives the dashboard notification and tray blink from this result.
+#[tauri::command]
+fn check_firmware_update(state: State<'_, AppState>) -> Result<FirmwareUpdateStatus, String> {
+    let device_raw = {
+        let guard = state.shared.device.lock().unwrap();
+        let dev = guard.as_ref().ok_or("No device connected")?;
+        dev.read_firmware_version()
+            .map(|(v, _)| v)
+            .ok_or("Could not read device firmware version")?
+    };
+    // Device lock is released here: the manifest fetch is a blocking HTTP
+    // call and must not hold the device lock while it runs.
+    let (server_version, _url) = fetch_firmware_manifest()?;
+    Ok(FirmwareUpdateStatus {
+        device_version: format_version(device_raw),
+        server_version: server_version.clone(),
+        update_available: version_newer(&server_version, device_raw),
+    })
+}
+
+/// Start/stop the tray "update available" blink. The frontend calls this
+/// after it detects a mouse-firmware or app update (and with `false` once
+/// none is pending anymore).
+#[tauri::command]
+fn set_update_blink(app: AppHandle, active: bool) {
+    tray_icon::set_blink(&app, active);
+}
+
 // ---------------------------------------------------------------------------
 // Scroll speed (Windows host setting — see wheel.rs). Not a device
 // register: the mouse firmware has no scroll-speed capability, the same
@@ -1109,6 +1182,8 @@ fn main() {
             autostart_get,
             autostart_set,
             app_version,
+            check_firmware_update,
+            set_update_blink,
             wheel_speed_get,
             wheel_speed_set,
             pointer_speed_get,
