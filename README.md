@@ -2,6 +2,16 @@
 
 Native desktop configurator for the **Rapoo VT3 Gen-2 (True 8K Wireless)** mouse and the **Rapoo P5 PLUS / P6 PLUS RGB charging dock** — without official drivers, directly over HID (A-HUB protocol). Runs as a Windows desktop app (Tauri 2 + Rust) or entirely in the browser (WebHID).
 
+## Highlights
+
+- **True 8K wireless** — up to 8000 Hz polling rate and 26,000 DPI (PAW3398 sensor), no official driver needed
+- **Runs in the browser** — full Windows desktop app or straight in Chrome/Edge via WebHID, same UI
+- **Auto-profile switching** — detects the foreground app/game (incl. Steam) and switches to the matching profile, then back when the game ends
+- **Deep button mapping** — 15 slots per profile: keys, combos, media, DPI and wheel actions
+- **RGB charging-dock control** — 6 lighting effects, colors, brightness and speed for the P5 PLUS / P6 PLUS dock
+- **Live device status** — battery, 2.4G link, RSSI, active profile and DPI refresh every ~3 s
+- **Tinkerer-friendly** — EEPROM backup/restore, raw register access, DPI/LOD/motion-sync editor
+
 ## Screenshots
 
 ![Dashboard](docs/screenshots/dashboard.png)
