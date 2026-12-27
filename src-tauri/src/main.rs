@@ -3,6 +3,7 @@
 mod battery;
 mod dock;
 mod hid;
+mod kbdlayout;
 mod live;
 mod pointer;
 mod settings;
@@ -135,6 +136,18 @@ fn write_button(
     let guard = state.shared.device.lock().unwrap();
     let dev = guard.as_ref().ok_or("No device connected")?;
     dev.write_key(profile, slot, &action)
+}
+
+/// Layout-aware key labels: for every layout-dependent catalog usage (letters,
+/// digits, symbols), the character and VK it produces under the user's CURRENT
+/// keyboard layout. The US-based catalog alone misleads on e.g. German QWERTZ:
+/// usage 0x1D (labeled "Z") is the US bottom-left position = the Y key there,
+/// so a button mapped to it types Y (diagnosed 27.12.2026, PUBG profile).
+/// The UI labels keys by their effective character and stores the matching
+/// usage — see kbdlayout.rs.
+#[tauri::command]
+fn keyboard_layout_map() -> Result<Vec<kbdlayout::LayoutKeyDto>, String> {
+    kbdlayout::layout_key_map()
 }
 
 // ---------------------------------------------------------------------------
@@ -811,6 +824,139 @@ mod tests {
             }
         }
     }
+
+    /// Read-only: dump the raw 4-byte keymap entries of all 8 profiles
+    /// (button-mapping diagnostics — what is ACTUALLY stored, no writes).
+    #[test]
+    fn probe_keymap_dump() {
+        let dev = RapooDevice::open().expect("Device not found");
+        println!("Current profile: {:?}", dev.get_current_profile());
+        for p in 0..8u8 {
+            let keys = dev.read_key_map(p).expect("read keymap");
+            let row: Vec<String> = keys
+                .iter()
+                .map(|k| {
+                    format!(
+                        "{}:{:02x}{:02x}{:02x}{:02x}",
+                        k.index, k.raw[0], k.raw[1], k.raw[2], k.raw[3]
+                    )
+                })
+                .collect();
+            println!("profile {}: {}", p, row.join(" "));
+        }
+    }
+
+    /// Global key-event observer: polls GetAsyncKeyState for ALL virtual keys
+    /// (keyboard AND mouse buttons) every ~4 ms and logs down/up transitions
+    /// with timestamps for N seconds (env OPENAHUB_KEYEVENT_SECS, default 90).
+    /// Shows exactly what Windows receives when the mapped button is pressed —
+    /// including stuck modifiers, double events, or simultaneous mouse buttons.
+    /// (Reading the device's keyboard collections directly yields NOTHING on
+    /// Windows — the system keyboard driver consumes those input reports,
+    /// verified 27.12.2026 with probe_keyboard_sniff: 0 reports captured.)
+    /// Read-only.
+    #[test]
+    fn probe_key_events() {
+        use std::time::{Duration, Instant};
+
+        extern "system" {
+            fn GetAsyncKeyState(vKey: i32) -> i16;
+        }
+
+        fn vk_name(vk: u8) -> String {
+            match vk {
+                0x01 => "LBUTTON".into(),
+                0x02 => "RBUTTON".into(),
+                0x04 => "MBUTTON".into(),
+                0x05 => "XBUTTON1(back)".into(),
+                0x06 => "XBUTTON2(fwd)".into(),
+                0x08 => "BACKSPACE".into(),
+                0x09 => "TAB".into(),
+                0x0D => "ENTER".into(),
+                0x1B => "ESC".into(),
+                0x20 => "SPACE".into(),
+                0x5B | 0x5C => "WIN".into(),
+                0xA0 => "LSHIFT".into(),
+                0xA1 => "RSHIFT".into(),
+                0xA2 => "LCTRL".into(),
+                0xA3 => "RCTRL".into(),
+                0xA4 => "LALT".into(),
+                0xA5 => "RALT".into(),
+                0x70..=0x7B => format!("F{}", vk - 0x70 + 1),
+                0x41..=0x5A => (vk as char).to_string(),
+                0x30..=0x39 => (vk as char).to_string(),
+                _ => format!("VK{:02X}", vk),
+            }
+        }
+
+        let secs: u64 = std::env::var("OPENAHUB_KEYEVENT_SECS")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(90);
+        println!("OBSERVING all keys for {}s — press the buttons as instructed!", secs);
+        let start = Instant::now();
+        let deadline = start + Duration::from_secs(secs);
+        let mut prev = vec![false; 256];
+        let mut events = 0usize;
+        while Instant::now() < deadline {
+            for vk in 1..=254u8 {
+                let down = unsafe { GetAsyncKeyState(vk as i32) } < 0;
+                if down != prev[vk as usize] {
+                    prev[vk as usize] = down;
+                    events += 1;
+                    println!(
+                        "t={:>6}ms {} {}",
+                        start.elapsed().as_millis(),
+                        if down { "DOWN" } else { "UP  " },
+                        vk_name(vk)
+                    );
+                }
+            }
+            std::thread::sleep(Duration::from_millis(4));
+        }
+        println!("Done — {} transitions observed.", events);
+    }
+
+    /// Generic write probe: writes 4 raw bytes to a keymap slot of a profile.
+    /// Env-driven on purpose — it MUTATES the device, run only deliberately.
+    /// Env: OPENAHUB_WRITE_PROFILE (0-7), OPENAHUB_WRITE_SLOT (0-14),
+    ///      OPENAHUB_WRITE_BYTES (exactly 8 hex chars).
+    /// Example — PUBG forward button (profile 1, slot 5) → usage 0x1C, which
+    /// types Z on German QWERTZ (0x1D would type Y there):
+    ///   OPENAHUB_WRITE_PROFILE=1 OPENAHUB_WRITE_SLOT=5 \
+    ///   OPENAHUB_WRITE_BYTES=00001c00 cargo test probe_write_key_slot -- --nocapture
+    #[test]
+    fn probe_write_key_slot() {
+        let profile: u8 = std::env::var("OPENAHUB_WRITE_PROFILE")
+            .expect("OPENAHUB_WRITE_PROFILE missing (0-7)")
+            .parse()
+            .expect("profile must be a number 0-7");
+        let slot: u8 = std::env::var("OPENAHUB_WRITE_SLOT")
+            .expect("OPENAHUB_WRITE_SLOT missing (0-14)")
+            .parse()
+            .expect("slot must be a number 0-14");
+        let hex =
+            std::env::var("OPENAHUB_WRITE_BYTES").expect("OPENAHUB_WRITE_BYTES missing (8 hex chars)");
+        let bytes: Vec<u8> = hex
+            .as_bytes()
+            .chunks(2)
+            .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
+            .collect();
+        assert_eq!(bytes.len(), 4, "OPENAHUB_WRITE_BYTES must be exactly 8 hex chars");
+        let dev = RapooDevice::open().expect("Device not found");
+        let dto = dev
+            .write_key(
+                profile,
+                slot,
+                &KeyAction::Raw([bytes[0], bytes[1], bytes[2], bytes[3]]),
+            )
+            .expect("write failed");
+        println!(
+            "profile {} slot {} now: {:02x?} (kind {:?})",
+            profile, slot, dto.raw, dto.kind
+        );
+        assert_eq!(dto.raw, [bytes[0], bytes[1], bytes[2], bytes[3]]);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1167,6 +1313,7 @@ fn main() {
             write_raw,
             read_buttons,
             write_button,
+            keyboard_layout_map,
             read_macro_list,
             read_macro,
             write_macro,

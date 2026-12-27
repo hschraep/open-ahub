@@ -20,6 +20,9 @@ let backupData = null;
 let profileNames = [];
 let autoCfg = null;
 let keyData = [];
+// Layout-aware key labels: usage -> character the key produces on the ACTIVE
+// keyboard layout (from backend keyboard_layout_map; null = US fallback).
+let kbLayout = null;
 let macroNames = [];
 let lastStatus = null;
 let settingsLoading = false;
@@ -612,8 +615,14 @@ const MOUSE_BITS = [
 ];
 
 // Keyboard keys (type 0) — HID usage codes as in the official AHUB catalog
-// (F5 = 0x3E etc.). Labels follow the US layout; the OS maps the physical
-// key according to the active keyboard layout. Modifiers for combinations (type 2):
+// (F5 = 0x3E etc.). The catalog itself is US-layout based: a usage names a
+// PHYSICAL key position (0x1D = bottom-left = US "Z"). Windows maps that
+// position through the ACTIVE keyboard layout — on German QWERTZ the
+// bottom-left position is the Y key, so a button stored as usage 0x1D types Y
+// there (diagnosed 27.12.2026: the PUBG "Z" button opened the map with Y).
+// kbLabel() below therefore shows the character each key actually produces on
+// the current layout (backend: keyboard_layout_map), and the stored usage
+// follows that choice. Modifiers for combinations (type 2):
 // bit i = HID usage 0xE0+i (Ctrl L, Shift L, Alt L, Win L, Ctrl R, …).
 const KB_GROUPS = [
   {
@@ -670,9 +679,18 @@ const KB_GROUPS = [
 const KB_FLAT = KB_GROUPS.flatMap((g) => g.keys.map(([name, code]) => ({ name, code })));
 const MOD_LABELS = ["Ctrl", "Shift", "Alt", "Win"];
 
+// Character a catalog usage produces on the CURRENT keyboard layout (from the
+// backend); falls back to the US catalog name when unavailable (WebHID mode,
+// dead keys). Letters are shown upper-case like the static catalog.
+function kbLabel(code, fallback) {
+  const ch = kbLayout && kbLayout.get(code);
+  if (!ch) return fallback;
+  return ch.length === 1 && /[a-z]/i.test(ch) ? ch.toUpperCase() : ch;
+}
+
 function kbName(code) {
   const hit = KB_FLAT.find((k) => k.code === code);
-  return hit ? hit.name : `Key 0x${code.toString(16).padStart(2, "0")}`;
+  return kbLabel(code, hit ? hit.name : `Key 0x${code.toString(16).padStart(2, "0")}`);
 }
 
 function modNames(bits) {
@@ -693,6 +711,14 @@ async function loadButtonMapping() {
   if (!wrap) return;
   wrap.innerHTML = '<p class="hint">Reading button map…</p>';
   try {
+    // Layout-aware key labels (what each key actually types on the user's
+    // keyboard layout). Non-fatal: without it the UI falls back to US labels.
+    try {
+      const layoutKeys = await invoke("keyboard_layout_map");
+      kbLayout = new Map(layoutKeys.filter((x) => x.ch).map((x) => [x.usage, x.ch]));
+    } catch (_) {
+      kbLayout = null;
+    }
     keyData = await invoke("read_buttons", { profile: currentProfile });
     $("#btnProfileBadge").textContent = `PROFILE ${currentProfile + 1}`;
     // Macro names are global (shared by all profiles) — load once per refresh,
@@ -761,7 +787,7 @@ function keyOptions(k) {
         .map(([name, code]) => {
           const sel = k.kind === "keyboard" && k.kb_code === code;
           if (sel) anySel = true;
-          return opt(esc("keyboard", { code }), name, sel);
+          return opt(esc("keyboard", { code }), escHtml(kbLabel(code, name)), sel);
         })
         .join("");
       return `<optgroup label="Keyboard: ${g.label}">${opts}</optgroup>`;
@@ -818,7 +844,7 @@ function renderButtonEditor() {
     const hex = k ? k.raw.map((b) => b.toString(16).padStart(2, "0")).join(" ") : "— — — —";
     const kbSelect = KB_FLAT.map(
       ({ name, code }) =>
-        `<option value="${code}"${k && k.kind === "combined" && k.kb_code1 === code ? " selected" : ""}>${name}</option>`
+        `<option value="${code}"${k && k.kind === "combined" && k.kb_code1 === code ? " selected" : ""}>${escHtml(kbLabel(code, name))}</option>`
     ).join("");
     row.innerHTML = `
       <span class="key-label">${label} <em>S${slot}</em></span>
