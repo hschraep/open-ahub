@@ -1,0 +1,102 @@
+// ---------------------------------------------------------------------------
+// Profile OSD (G HUB style): a small always-on-top overlay in the top-right
+// corner of the screen that briefly shows the newly active profile whenever
+// it changes (device button, auto-switch or app command). Created hidden in
+// setup; the status loop (live.rs) triggers show(). The window never steals
+// focus (WS_EX_NOACTIVATE via focusable(false)) and never intercepts clicks
+// (WS_EX_TRANSPARENT via set_ignore_cursor_events) — safe during gaming.
+// ---------------------------------------------------------------------------
+
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
+
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow};
+
+/// Logical card size in px (the window scales with the monitor's DPI).
+const OSD_W: f64 = 360.0;
+const OSD_H: f64 = 96.0;
+/// Distance from the screen edge (logical px, scaled by the monitor DPI).
+const OSD_MARGIN: f64 = 24.0;
+/// How long the OSD stays visible; the CSS fade-out completes just before.
+const OSD_VISIBLE_MS: u64 = 2800;
+
+/// Monotonic show counter: the hide thread only hides the window if no
+/// newer OSD appeared in the meantime (rapid consecutive switches).
+static SHOW_ID: AtomicU32 = AtomicU32::new(0);
+
+/// Creates the hidden, click-through OSD window. Call once during setup.
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    let win = tauri::WebviewWindowBuilder::new(
+        app,
+        "osd",
+        tauri::WebviewUrl::App("osd.html".into()),
+    )
+    .decorations(false)
+    .always_on_top(true)
+    .transparent(true)
+    .shadow(false)
+    .skip_taskbar(true)
+    .resizable(false)
+    // WS_EX_NOACTIVATE: never steals focus — the user might be gaming.
+    .focusable(false)
+    .focused(false)
+    .visible(false)
+    .inner_size(OSD_W, OSD_H)
+    .build()?;
+    // Click-through: the overlay must never intercept mouse input.
+    let _ = win.set_ignore_cursor_events(true);
+    Ok(())
+}
+
+/// Positions the OSD at the top-right of the monitor the cursor is on
+/// (fallback: primary monitor), emits "profile-osd" with the profile index
+/// and name, shows it, and hides it again after OSD_VISIBLE_MS.
+pub fn show(app: &AppHandle, profile: u8, name: &str) {
+    let Some(win) = app.get_webview_window("osd") else {
+        return;
+    };
+    place(&win);
+    let _ = win.emit(
+        "profile-osd",
+        serde_json::json!({ "profile": profile, "name": name }),
+    );
+    let _ = win.show();
+
+    let id = SHOW_ID.fetch_add(1, Ordering::SeqCst) + 1;
+    let win2 = win.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(OSD_VISIBLE_MS));
+        if SHOW_ID.load(Ordering::SeqCst) == id {
+            let _ = win2.hide();
+        }
+    });
+}
+
+/// Moves the window to the top-right corner of the monitor to use.
+fn place(win: &WebviewWindow) {
+    let place_on = |m: &tauri::Monitor| {
+        let scale = m.scale_factor();
+        let win_w = (OSD_W * scale) as i32;
+        let margin = (OSD_MARGIN * scale) as i32;
+        let x = m.position().x + m.size().width as i32 - win_w - margin;
+        let y = m.position().y + margin;
+        let _ = win.set_position(PhysicalPosition::new(x, y));
+    };
+
+    let monitors = win.available_monitors().unwrap_or_default();
+    // Prefer the monitor under the cursor — that is where the user looks.
+    if let Ok(cur) = win.cursor_position() {
+        let (cx, cy) = (cur.x as i32, cur.y as i32);
+        if let Some(m) = monitors.iter().find(|m| {
+            let p = m.position();
+            let s = m.size();
+            cx >= p.x && cx < p.x + s.width as i32 && cy >= p.y && cy < p.y + s.height as i32
+        }) {
+            place_on(m);
+            return;
+        }
+    }
+    if let Ok(Some(m)) = win.primary_monitor() {
+        place_on(&m);
+    }
+}

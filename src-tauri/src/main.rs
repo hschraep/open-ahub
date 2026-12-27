@@ -5,6 +5,7 @@ mod dock;
 mod hid;
 mod kbdlayout;
 mod live;
+mod osd;
 mod pointer;
 mod settings;
 mod steam;
@@ -214,6 +215,31 @@ fn set_current_profile(state: State<'_, AppState>, profile: u8) -> Result<u8, St
     let guard = state.shared.device.lock().unwrap();
     let dev = guard.as_ref().ok_or("No device connected")?;
     dev.set_current_profile(profile)
+}
+
+/// Diagnostic hook: shows the profile OSD immediately (current profile with
+/// its device name, or a numbered fallback) — lets the user check position
+/// and appearance without switching profiles on the device.
+#[tauri::command]
+fn osd_test(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let profile = state
+        .shared
+        .last_status
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|s| s.active_profile.min(7))
+        .unwrap_or(0);
+    let name = {
+        let guard = state.shared.device.lock().unwrap();
+        guard
+            .as_ref()
+            .and_then(|dev| dev.get_profile_name(profile).ok())
+            .filter(|n| !n.trim().is_empty())
+            .unwrap_or_else(|| format!("Profile {}", profile.saturating_add(1)))
+    };
+    crate::osd::show(&app, profile, &name);
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -1282,6 +1308,11 @@ fn main() {
                 }
             }
 
+            // Profile OSD (G HUB style): small top-right overlay shown
+            // briefly on every profile change. Created hidden and
+            // click-through; the status loop (live.rs) triggers osd::show().
+            osd::create(app.handle())?;
+
             // Closing the window only hides it: auto-switch and status
             // monitoring keep running in the tray. Quitting is available
             // via the tray menu.
@@ -1321,6 +1352,7 @@ fn main() {
             set_profile_name,
             get_current_profile,
             set_current_profile,
+            osd_test,
             autoswitch_get_config,
             autoswitch_set_config,
             disconnect_device,

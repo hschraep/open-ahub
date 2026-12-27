@@ -210,6 +210,9 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
     // Last battery level drawn into the tray icon (tray_icon.rs) — only
     // re-render when the level actually changes.
     let mut last_tray_pct: Option<u8> = None;
+    // Last active profile (osd.rs trigger): the first report after
+    // connect/reconnect only establishes the baseline — no OSD for it.
+    let mut last_profile: Option<u8> = None;
 
     while shared.running.load(Ordering::SeqCst) && shared.generation.load(Ordering::SeqCst) == gen {
         let st = {
@@ -236,6 +239,25 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                     lost_sent = false;
                     let _ = app.emit("device-found", ());
                 }
+                // Profile OSD (G HUB style, top-right): fire on a real
+                // profile change from ANY source (device button, auto-switch,
+                // app command). Name from the device, numbered fallback.
+                if let Some(prev) = last_profile {
+                    if prev != s.active_profile && s.active_profile <= 7 {
+                        let name = {
+                            let guard = shared.device.lock().unwrap();
+                            guard
+                                .as_ref()
+                                .and_then(|dev| dev.get_profile_name(s.active_profile).ok())
+                                .filter(|n| !n.trim().is_empty())
+                                .unwrap_or_else(|| {
+                                    format!("Profile {}", s.active_profile.saturating_add(1))
+                                })
+                        };
+                        crate::osd::show(&app, s.active_profile, &name);
+                    }
+                }
+                last_profile = Some(s.active_profile);
                 let changed = last.as_ref() != Some(&s);
                 if changed {
                     last = Some(s.clone());

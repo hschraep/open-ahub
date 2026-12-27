@@ -784,6 +784,16 @@ impl RapooDevice {
             .collect()
     }
 
+    /// Reads a single profile name (used by the profile OSD). Returns an
+    /// empty string when the profile has no name set.
+    pub fn get_profile_name(&self, index: u8) -> Result<String, String> {
+        if index > 7 {
+            return Err("Profile index must be 0-7".into());
+        }
+        let raw = self.read_eeprom(profile_base(index) + NAME_OFFSET, 16)?;
+        Ok(decode_name(&raw))
+    }
+
     pub fn set_profile_name(&self, index: u8, name: &str) -> Result<String, String> {
         if index > 7 {
             return Err("Profile index must be 0-7".into());
