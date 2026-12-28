@@ -121,6 +121,38 @@ function updateConnectionUI() {
     : `<svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2v20M2 12h20"/></svg> Connect`;
   $("#heroFw").textContent = deviceInfo?.firmware ?? "—";
   $("#heroSerial").textContent = deviceInfo?.serial ?? "—";
+  // Multi-model: hero title/tagline/PID + unverified-model banner
+  // (model fields come from the device-models.json registry — DTO in
+  // desktop mode, modelDto() in WebHID mode, demo mode fills them too).
+  const heroName = $("#heroModelName");
+  if (heroName) {
+    const m = deviceInfo?.model || "";
+    if (!deviceInfo || m === "VT3") heroName.innerHTML = "Rapoo VT3 <span>Gen-2</span>";
+    else if (m) heroName.innerHTML = `Rapoo <span>${m}</span>`;
+    else heroName.textContent = `${deviceInfo.manufacturer} ${deviceInfo.product}`.trim() || "Rapoo Device";
+  }
+  const heroTagline = $("#heroTagline");
+  if (heroTagline) {
+    heroTagline.textContent = deviceInfo?.sensor
+      ? `${deviceInfo.sensor} Sensor · Wireless`
+      : "True 8K Wireless · PAW3398 Sensor · 26,000 DPI";
+  }
+  const heroPid = $("#heroPid");
+  if (heroPid) {
+    heroPid.textContent = deviceInfo
+      ? `24AE : ${deviceInfo.pid.replace(/^0x/i, "")}`
+      : "24AE : 1412";
+  }
+  const modelBanner = $("#modelBanner");
+  if (modelBanner) {
+    const unverified = !!(deviceInfo && deviceInfo.model && deviceInfo.verified === false);
+    modelBanner.hidden = !unverified;
+    if (unverified) {
+      $("#modelBannerTitle").textContent = `Unverified model: ${deviceInfo.model}`;
+      $("#modelBannerDetail").textContent =
+        "Register layout not verified on real hardware — reads are safe, writes ask for expert-mode confirmation first.";
+    }
+  }
 }
 
 $("#connectBtn").addEventListener("click", async () => {
@@ -1827,6 +1859,7 @@ $("#demoBtn").addEventListener("click", () => {
   deviceInfo = {
     vid: "0x24AE", pid: "0x1412", firmware: "0x0105", serial: "2607-54L",
     manufacturer: "Rapoo", product: "Gaming Device (Demo)", connected: false,
+    model: "VT3", model_id: "vt3", family: "nrf54l", verified: true, sensor: "PAW3398",
   };
   settings = {
     profile: 0, polling_hz: 1000, polling_code: 1, scan_index: 3, scan_hz: 1000,

@@ -118,14 +118,23 @@
               </div>
               <button class="btn btn-ghost btn-sm" id="updateBannerBtn">View</button>
             </div>
+            <div class="update-banner" id="modelBanner" hidden>
+              <div class="update-banner-icon">
+                <svg viewBox="0 0 24 24"><path d="M10.3 3.9L1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+              </div>
+              <div class="update-banner-body">
+                <strong id="modelBannerTitle">Unverified model</strong>
+                <span id="modelBannerDetail"></span>
+              </div>
+            </div>
             <div class="hero-card" id="heroCard">
               <div class="hero-glow"></div>
               <div class="hero-content">
                 <div class="hero-badge"><span class="pulse"></span> CONNECTED</div>
-                <h2>Rapoo VT3 <span>Gen-2</span></h2>
-                <p>True 8K Wireless · PAW3398 Sensor · 26,000 DPI</p>
+                <h2 id="heroModelName">Rapoo VT3 <span>Gen-2</span></h2>
+                <p id="heroTagline">True 8K Wireless · PAW3398 Sensor · 26,000 DPI</p>
                 <div class="hero-specs">
-                  <div><small>VID / PID</small><strong>24AE : 1412</strong></div>
+                  <div><small>VID / PID</small><strong id="heroPid">24AE : 1412</strong></div>
                   <div><small>Firmware</small><strong id="heroFw">0x0105</strong></div>
                   <div><small>Serial</small><strong id="heroSerial">—</strong></div>
                 </div>

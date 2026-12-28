@@ -1,0 +1,5025 @@
+{
+ "generated": "2026-12-28",
+ "source": "hub.rapoo.com -> AHUB_WEB bundle index-Cb1PF5vF.js (Stand 28.12.2026)",
+ "notes": "Geräte-Registry für Multi-Model-Support. Extraktion: model:-Manifeste mit type:\"mouse\". supported=true: Protokollfamilie wie VT3 (nrf54l/lm20rt: VID 0x24AE, Config-Usage 2, Report 0x06/0x08, A4/A5-EEPROM). verified=true: an echter Hardware verifiziert (Writes frei). Bei supported && !verified: Read-only safe, Writes hinter Expert-Mode-Gate (Register-Layout könnte sich von VT3 unterscheiden). buttons: nur wenn Layout inline im Manifest (die meisten teilen sich eine hoisted Variable -> leer = generische 15 Slots).",
+ "models": [
+  {
+   "id": "esm612ace",
+   "name": "ESM612ACE",
+   "family": "nrf54l",
+   "pids": [
+    17997
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "13K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "esm612max",
+   "name": "ESM612MAX",
+   "family": "nrf54l",
+   "pids": [
+    18049
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "13K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "esm612pro",
+   "name": "ESM612PRO",
+   "family": "nrf54l",
+   "pids": [
+    17969
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "10K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "esm622max",
+   "name": "ESM622MAX",
+   "family": "nrf54l",
+   "pids": [
+    17975
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "13K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "esm622pro",
+   "name": "ESM622PRO",
+   "family": "nrf54l",
+   "pids": [
+    17970
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "10K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "esm652pro",
+   "name": "ESM652PRO",
+   "family": "nrf54l",
+   "pids": [
+    17971
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "10K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "esm672max",
+   "name": "ESM672MAX",
+   "family": "nrf54l",
+   "pids": [
+    17984
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "13K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "esm672pro",
+   "name": "ESM672PRO",
+   "family": "nrf54l",
+   "pids": [
+    17973
+   ],
+   "mcu": "N54L05",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "",
+   "tier": "cybercafe",
+   "scanRateLabel": "10K",
+   "rfType": null,
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "mt560",
+   "name": "MT560",
+   "family": "telink8273",
+   "pids": [
+    6258,
+    17668
+   ],
+   "mcu": "TL8273",
+   "sensor": "",
+   "microSwitch": "",
+   "encoder": "",
+   "battery": 0,
+   "dongle": "Dongle_Telink82",
+   "tier": null,
+   "scanRateLabel": null,
+   "rfType": null,
+   "supported": false,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 4,
+     "url": "dpi"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 7,
+     "url": "roller2 left"
+    },
+    {
+     "key": 8,
+     "url": "roller2 right"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    }
+   ]
+  },
+  {
+   "id": "mt770l",
+   "name": "MT770L",
+   "family": "telink8273",
+   "pids": [
+    7168,
+    19456
+   ],
+   "mcu": "TL8273",
+   "sensor": "",
+   "microSwitch": "",
+   "encoder": "",
+   "battery": 0,
+   "dongle": "Dongle_Telink82",
+   "tier": null,
+   "scanRateLabel": null,
+   "rfType": null,
+   "supported": false,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 4,
+     "url": "dpi"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 7,
+     "url": "roller2 left"
+    },
+    {
+     "key": 8,
+     "url": "roller2 right"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    }
+   ]
+  },
+  {
+   "id": "vt0",
+   "name": "VT0",
+   "family": "nrf54l",
+   "pids": [
+    5136,
+    17936
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt0-air-max",
+   "name": "VT0 Air MAX",
+   "family": "nrf54l",
+   "pids": [
+    5281,
+    18081
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt0-max",
+   "name": "VT0 MAX",
+   "family": "nrf54l",
+   "pids": [
+    5152,
+    17952
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt0-max-master",
+   "name": "VT0 MAX MASTER",
+   "family": "nrf54l",
+   "pids": [
+    5194,
+    17994
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt1",
+   "name": "VT1",
+   "family": "nrf54l",
+   "pids": [
+    5141,
+    17941
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt1-max",
+   "name": "VT1 MAX",
+   "family": "nrf54l",
+   "pids": [
+    5188,
+    17988
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt1-se",
+   "name": "VT1 SE",
+   "family": "ch584",
+   "pids": [
+    6673,
+    18961
+   ],
+   "mcu": "CH584",
+   "sensor": "PAW3311",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 300,
+   "dongle": "Dongle_CH591",
+   "tier": "paw3311",
+   "scanRateLabel": null,
+   "rfType": null,
+   "supported": false,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt1s-max-v2",
+   "name": "VT1S MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6922,
+    19210
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt1s-v2",
+   "name": "VT1S V2",
+   "family": "nrf54l",
+   "pids": [
+    5226,
+    18026
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2",
+   "name": "VT2",
+   "family": "nrf54l",
+   "pids": [
+    5154,
+    17954
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-air-max-v2",
+   "name": "VT2 Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6930,
+    19218
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-max",
+   "name": "VT2 MAX",
+   "family": "nrf54l",
+   "pids": [
+    5155,
+    17955
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-max-gen-3",
+   "name": "VT2 MAX GEN-3",
+   "family": "nrf54l",
+   "pids": [
+    6935,
+    19223
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-max-master-v2",
+   "name": "VT2 MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5237,
+    18037
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-max-v2",
+   "name": "VT2 MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6921,
+    19209
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-rt-master-v2",
+   "name": "VT2 RT MASTER V2",
+   "family": "lm20rt",
+   "pids": [
+    6945,
+    19233
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-rt-v2",
+   "name": "VT2 RT V2",
+   "family": "lm20rt",
+   "pids": [
+    6944,
+    19232
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-ultra-v2",
+   "name": "VT2 ULTRA V2",
+   "family": "telink3228c",
+   "pids": [
+    5234,
+    18034
+   ],
+   "mcu": "TL3228C",
+   "sensor": "",
+   "microSwitch": "",
+   "encoder": "",
+   "battery": 0,
+   "dongle": "Dongle_Telink3228C",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": null,
+   "supported": false,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2-v2",
+   "name": "VT2 V2",
+   "family": "nrf54l",
+   "pids": [
+    5224,
+    18024
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2k-max",
+   "name": "VT2K MAX",
+   "family": "nrf54l",
+   "pids": [
+    5284,
+    18084
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL15",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2s-air-max-v2",
+   "name": "VT2S Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6931,
+    19219
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2s-max-master-v2",
+   "name": "VT2S MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5238,
+    18038
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2s-max-v2",
+   "name": "VT2S MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6916,
+    19204
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt2s-v2",
+   "name": "VT2S V2",
+   "family": "nrf54l",
+   "pids": [
+    5213,
+    18013
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3",
+   "name": "VT3",
+   "family": "nrf54l",
+   "pids": [
+    5138,
+    17938
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": true,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3-air-max-v2",
+   "name": "VT3 Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6924,
+    19212
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3-max",
+   "name": "VT3 MAX",
+   "family": "nrf54l",
+   "pids": [
+    5143,
+    17943
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3-max-gen-3",
+   "name": "VT3 MAX GEN-3",
+   "family": "nrf54l",
+   "pids": [
+    6936,
+    19224
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3-max-master-v2",
+   "name": "VT3 MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5229,
+    18029
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3-max-v2",
+   "name": "VT3 MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6918,
+    19206
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3-pro-v2",
+   "name": "VT3 PRO V2",
+   "family": "nrf54l",
+   "pids": [
+    5285,
+    18085
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3-v2",
+   "name": "VT3 V2",
+   "family": "nrf54l",
+   "pids": [
+    5218,
+    18018
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s",
+   "name": "VT3S",
+   "family": "nrf54l",
+   "pids": [
+    5137,
+    17937
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-air-max-v2",
+   "name": "VT3S Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6925,
+    19213
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-air-max",
+   "name": "VT3S Air Max",
+   "family": "nrf54l",
+   "pids": [
+    5282,
+    18082
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-max",
+   "name": "VT3S MAX",
+   "family": "nrf54l",
+   "pids": [
+    5153,
+    17953
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-max-master",
+   "name": "VT3S MAX MASTER",
+   "family": "nrf54l",
+   "pids": [
+    5195,
+    17995
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-max-master-v2",
+   "name": "VT3S MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5230,
+    18030
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-max-v2",
+   "name": "VT3S MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6919,
+    19207
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-pro-v2",
+   "name": "VT3S PRO V2",
+   "family": "nrf54l",
+   "pids": [
+    5286,
+    18086
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt3s-v2",
+   "name": "VT3S V2",
+   "family": "nrf54l",
+   "pids": [
+    5220,
+    18020
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt4-air-max-v2",
+   "name": "VT4 Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6932,
+    19220
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt4-max-master-v2",
+   "name": "VT4 MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5239,
+    18039
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt4-max-v2",
+   "name": "VT4 MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6915,
+    19203
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt4-v2",
+   "name": "VT4 V2",
+   "family": "nrf54l",
+   "pids": [
+    5211,
+    18011
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt6",
+   "name": "VT6",
+   "family": "nrf54l",
+   "pids": [
+    5201,
+    18001
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt6-max",
+   "name": "VT6 MAX",
+   "family": "nrf54l",
+   "pids": [
+    5202,
+    18002
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7",
+   "name": "VT7",
+   "family": "nrf54l",
+   "pids": [
+    5139,
+    17939
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-air-max-v2",
+   "name": "VT7 Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6926,
+    19214
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-max",
+   "name": "VT7 MAX",
+   "family": "nrf54l",
+   "pids": [
+    5142,
+    17942
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-max-gen-3",
+   "name": "VT7 MAX GEN-3",
+   "family": "nrf54l",
+   "pids": [
+    6937,
+    19225
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-max-master-v2",
+   "name": "VT7 MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5232,
+    18032
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-max-v2",
+   "name": "VT7 MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6917,
+    19205
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-pro-v2",
+   "name": "VT7 PRO V2",
+   "family": "nrf54l",
+   "pids": [
+    5287,
+    18087
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-se",
+   "name": "VT7 SE",
+   "family": "ch584",
+   "pids": [
+    6656,
+    18944
+   ],
+   "mcu": "CH584",
+   "sensor": "PAW3311",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 300,
+   "dongle": "Dongle_CH591",
+   "tier": "paw3311",
+   "scanRateLabel": null,
+   "rfType": null,
+   "supported": false,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7-v2",
+   "name": "VT7 V2",
+   "family": "nrf54l",
+   "pids": [
+    5216,
+    18016
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7s-air-max-v2",
+   "name": "VT7S Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6927,
+    19215
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7s-max-master-v2",
+   "name": "VT7S MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5233,
+    18033
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7s-max-v2",
+   "name": "VT7S MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6914,
+    19202
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7s-pro-v2",
+   "name": "VT7S PRO V2",
+   "family": "nrf54l",
+   "pids": [
+    5288,
+    18088
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt7s-v2",
+   "name": "VT7S V2",
+   "family": "nrf54l",
+   "pids": [
+    5209,
+    18009
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt8-air-max-v2",
+   "name": "VT8 Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6933,
+    19221
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt8-max-master-v2",
+   "name": "VT8 MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5240,
+    18040
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt8-max-v2",
+   "name": "VT8 MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6923,
+    19211
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt8-v2",
+   "name": "VT8 V2",
+   "family": "nrf54l",
+   "pids": [
+    5228,
+    18028
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9",
+   "name": "VT9",
+   "family": "nrf54l",
+   "pids": [
+    5140,
+    17940
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3398",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "10K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9-air-max-v2",
+   "name": "VT9 Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6928,
+    19216
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9-max",
+   "name": "VT9 MAX",
+   "family": "nrf54l",
+   "pids": [
+    5144,
+    17944
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "optical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9-max-master-v2",
+   "name": "VT9 MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5235,
+    18035
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9-max-v2",
+   "name": "VT9 MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6920,
+    19208
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9-pro-v2",
+   "name": "VT9 PRO V2",
+   "family": "nrf54l",
+   "pids": [
+    5289,
+    18089
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9-v2",
+   "name": "VT9 V2",
+   "family": "nrf54l",
+   "pids": [
+    5222,
+    18022
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 3,
+     "url": "dpi+"
+    },
+    {
+     "key": 4,
+     "url": "dpi-"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9s-air-max-v2",
+   "name": "VT9S Air MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6929,
+    19217
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 300,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9s-max-master-v2",
+   "name": "VT9S MAX MASTER V2",
+   "family": "nrf54l",
+   "pids": [
+    5236,
+    18036
+   ],
+   "mcu": "N54H20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicH20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9s-max-v2",
+   "name": "VT9S MAX V2",
+   "family": "nrf54l",
+   "pids": [
+    6913,
+    19201
+   ],
+   "mcu": "N54LM20",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicLM20",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9s-pro-v2",
+   "name": "VT9S PRO V2",
+   "family": "nrf54l",
+   "pids": [
+    5290,
+    18090
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3955U",
+   "microSwitch": "optical",
+   "encoder": "optical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "always",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  },
+  {
+   "id": "vt9s-v2",
+   "name": "VT9S V2",
+   "family": "nrf54l",
+   "pids": [
+    5203,
+    18003
+   ],
+   "mcu": "N54L15",
+   "sensor": "PAW3950U",
+   "microSwitch": "mechanical",
+   "encoder": "mechanical",
+   "battery": 800,
+   "dongle": "Dongle_NordicL5",
+   "tier": "retail",
+   "scanRateLabel": "13K",
+   "rfType": "wirelessOnly",
+   "supported": true,
+   "verified": false,
+   "buttons": [
+    {
+     "key": 0,
+     "url": "mouse left"
+    },
+    {
+     "key": 1,
+     "url": "roller middle"
+    },
+    {
+     "key": 2,
+     "url": "mouse right"
+    },
+    {
+     "key": 5,
+     "url": "mouse forward"
+    },
+    {
+     "key": 6,
+     "url": "mouse back"
+    },
+    {
+     "key": 9,
+     "url": "roller up"
+    },
+    {
+     "key": 10,
+     "url": "roller down"
+    },
+    {
+     "key": 13,
+     "url": "diy"
+    }
+   ]
+  }
+ ]
+}

@@ -1,6 +1,25 @@
 // WebHID fallback – November 2026: Chrome/Edge. Mirrors the Tauri commands.
+import deviceModels from "../device-models.json";
+
 const VID = 0x24ae;
-const PID = 0x1412;
+// Multi-model: all PIDs of the supported protocol families (shared registry
+// device-models.json — the Rust backend embeds the same file via include_str!).
+const SUPPORTED_MODELS = deviceModels.models.filter((m) => m.supported);
+const MOUSE_PIDS = SUPPORTED_MODELS.flatMap((m) => m.pids);
+let currentModel = null;  // model registry entry of the connected device
+let expertWrites = false; // session flag (mirrors backend set_expert_writes)
+
+function modelForPid(pid) {
+  return SUPPORTED_MODELS.find((m) => m.pids.includes(pid)) || null;
+}
+function modelDto(m) {
+  return m
+    ? { model: m.name, model_id: m.id, family: m.family, verified: m.verified, sensor: m.sensor }
+    : { model: "", model_id: "", family: "", verified: false, sensor: "" };
+}
+function pidHex(pid) {
+  return "0x" + pid.toString(16).toUpperCase().padStart(4, "0");
+}
 const REPORT_OUT = 0x06;
 const REPORT_FEAT = 0x08;
 const CMD_READ = 0xa4;
@@ -40,14 +59,15 @@ const base = (p) => PROFILE_BASE + p * PROFILE_STEP;
 async function ensureOpen() {
   if (device && device.opened) return;
   let devices = await navigator.hid.getDevices();
-  devices = devices.filter((d) => d.vendorId === VID && d.productId === PID);
+  devices = devices.filter((d) => d.vendorId === VID && MOUSE_PIDS.includes(d.productId));
   if (!devices.length) {
     devices = await navigator.hid.requestDevice({
-      filters: [{ vendorId: VID, productId: PID }],
+      filters: MOUSE_PIDS.map((pid) => ({ vendorId: VID, productId: pid })),
     });
   }
-  if (!devices.length) throw new Error("No VT3 Gen-2 found");
+  if (!devices.length) throw new Error("No supported Rapoo device found (24AE family)");
   device = devices[0];
+  currentModel = modelForPid(device.productId);
   await device.open();
 
   for (const c of device.collections) {
@@ -108,6 +128,18 @@ export function registerLostListener(cb) {
 
 async function sendCommand(cmd, addr, data) {
   await ensureOpen();
+  // Multi-model write gate (mirrors the backend send_command gate):
+  // unverified models need expert mode; the confirmation happens right
+  // here, so no backend round-trip is needed in WebHID mode.
+  if (cmd === CMD_WRITE && currentModel && !currentModel.verified && !expertWrites) {
+    const ok = confirm(
+      `"${currentModel.name}" is an unverified model — its register layout ` +
+      `was not verified on real hardware and may differ from the VT3. ` +
+      `Writing can corrupt device memory.\n\nEnable expert mode and continue?`
+    );
+    if (!ok) throw new Error("UNVERIFIED_MODEL: write canceled by user");
+    expertWrites = true;
+  }
   const packet = new Uint8Array(32);
   packet[0] = CONN;
   packet[1] = cmd;
@@ -657,11 +689,12 @@ export async function invoke(cmd, args = {}) {
     case "connect_device":
       await ensureOpen();
       return {
-        vid: "0x24AE", pid: "0x1412", firmware: "0x0105",
+        vid: "0x24AE", pid: pidHex(device.productId), firmware: "0x0105",
         serial: device.serialNumber ?? "unbekannt",
         manufacturer: device.manufacturerName ?? "Rapoo",
         product: device.productName ?? "Rapoo Gaming Device",
         connected: true,
+        ...modelDto(currentModel),
       };
     case "disconnect_device":
       if (device?.opened) await device.close();
@@ -669,7 +702,9 @@ export async function invoke(cmd, args = {}) {
       return null;
     case "get_device_info":
       if (!device) throw new Error("No device connected");
-      return { vid: "0x24AE", pid: "0x1412", firmware: "0x0105", serial: device.serialNumber ?? "", manufacturer: "Rapoo", product: device.productName ?? "", connected: true };
+      return { vid: "0x24AE", pid: pidHex(device.productId), firmware: "0x0105", serial: device.serialNumber ?? "", manufacturer: "Rapoo", product: device.productName ?? "", connected: true, ...modelDto(currentModel) };
+    case "models_list": return deviceModels.models;
+    case "set_expert_writes": expertWrites = !!args.enabled; return expertWrites;
     case "read_all_settings": return readSettings(args.profile);
     case "set_setting": await applySetting(args.profile, args.value); return readSettings(args.profile);
     case "backup_eeprom": return backup();

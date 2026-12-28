@@ -1,7 +1,12 @@
 use hidapi::{DeviceInfo, HidApi, HidDevice};
 use serde::{Deserialize, Serialize};
 
+use crate::models;
+
 pub const VID: u16 = 0x24AE;
+/// VT3 Gen-2 wireless PID — reference model only. The actual device filter
+/// uses models::supported_pids() (all PIDs from device-models.json).
+#[allow(dead_code)]
 pub const PID: u16 = 0x1412;
 
 const REPORT_OUT: u8 = 0x06;
@@ -445,6 +450,13 @@ pub struct DeviceInfoDto {
     pub manufacturer: String,
     pub product: String,
     pub connected: bool,
+    /// Detected model name from device-models.json ("" = unknown).
+    pub model: String,
+    pub model_id: String,
+    pub family: String,
+    /// true = register layout verified on real hardware (writes unrestricted).
+    pub verified: bool,
+    pub sensor: String,
 }
 
 pub struct RapooDevice {
@@ -452,6 +464,8 @@ pub struct RapooDevice {
     pub(crate) feat: HidDevice,
     pub(crate) status: Option<HidDevice>,
     info: DeviceInfo,
+    /// Model registry entry detected from the USB PID at open time.
+    pub model: models::DeviceModel,
 }
 
 // SAFETY: Access is serialized through a Mutex in Tauri state.
@@ -464,12 +478,12 @@ impl RapooDevice {
 
         let devices: Vec<DeviceInfo> = api
             .device_list()
-            .filter(|d| d.vendor_id() == VID && d.product_id() == PID)
+            .filter(|d| d.vendor_id() == VID && models::supported_pids().contains(&d.product_id()))
             .cloned()
             .collect();
 
         if devices.is_empty() {
-            return Err("No Rapoo VT3 Gen-2 found (24AE:1412).".into());
+            return Err("No supported Rapoo device found (24AE family — see device-models.json).".into());
         }
 
         let out_info = devices
@@ -502,11 +516,16 @@ impl RapooDevice {
             None => None,
         };
 
+        let model = models::detect(out_info.product_id())
+            .cloned()
+            .ok_or_else(|| format!("Unknown device PID 0x{:04X}", out_info.product_id()))?;
+
         Ok(Self {
             out,
             feat,
             status,
             info: out_info.clone(),
+            model,
         })
     }
 
@@ -527,10 +546,23 @@ impl RapooDevice {
                 .unwrap_or("Rapoo Gaming Device")
                 .to_string(),
             connected: true,
+            model: self.model.name.clone(),
+            model_id: self.model.id.clone(),
+            family: self.model.family.clone(),
+            verified: self.model.verified,
+            sensor: self.model.sensor.clone(),
         }
     }
 
     fn send_command(&self, cmd: u8, addr: u32, data: &[u8]) -> Result<Vec<u8>, String> {
+        // Multi-model write gate: models whose register layout was not
+        // verified on real hardware (registry flag `verified`, currently
+        // VT3 only) reject writes unless expert mode is on. Reads are
+        // never gated. The "UNVERIFIED_MODEL:" prefix is recognized by
+        // the frontend, which offers the expert-mode confirmation.
+        if cmd == CMD_WRITE {
+            models::check_write_allowed(&self.model)?;
+        }
         let mut packet = vec![0u8; 33];
         packet[0] = REPORT_OUT;
         packet[1] = CONN_WIRELESS;
@@ -928,7 +960,7 @@ pub fn device_enumerated() -> bool {
     hidapi::HidApi::new()
         .map(|api| {
             api.device_list()
-                .any(|d| d.vendor_id() == VID && d.product_id() == PID)
+                .any(|d| d.vendor_id() == VID && models::supported_pids().contains(&d.product_id()))
         })
         .unwrap_or(false)
 }

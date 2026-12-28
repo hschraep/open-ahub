@@ -5,6 +5,7 @@ mod dock;
 mod hid;
 mod kbdlayout;
 mod live;
+mod models;
 mod osd;
 mod pointer;
 mod settings;
@@ -100,6 +101,25 @@ fn get_device_info(state: State<'_, AppState>) -> Result<DeviceInfoDto, String> 
     let guard = state.shared.device.lock().unwrap();
     let dev = guard.as_ref().ok_or("No device connected")?;
     Ok(dev.info_dto())
+}
+
+// ---------------------------------------------------------------------------
+// Device model registry (multi-model support — device-models.json at the
+// repo root, embedded via include_str! in models.rs)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn models_list() -> Vec<models::DeviceModel> {
+    models::all().to_vec()
+}
+
+/// Expert mode (session-only): allows writes to models whose protocol
+/// layout is not verified on real hardware. The UI confirms before
+/// enabling; the flag resets when the app closes.
+#[tauri::command]
+fn set_expert_writes(enabled: bool) -> bool {
+    models::set_expert_writes(enabled);
+    models::expert_writes()
 }
 
 // ---------------------------------------------------------------------------
@@ -1354,6 +1374,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             connect_device,
             get_device_info,
+            models_list,
+            set_expert_writes,
             read_all_settings,
             set_setting,
             backup_eeprom,

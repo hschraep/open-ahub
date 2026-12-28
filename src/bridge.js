@@ -9,7 +9,19 @@ import {
 const isTauri = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
 
 export async function invoke(cmd, args = {}) {
-  return isTauri ? tauriInvoke(cmd, args) : webInvoke(cmd, args);
+  if (!isTauri) return webInvoke(cmd, args);
+  try {
+    return await tauriInvoke(cmd, args);
+  } catch (e) {
+    // Multi-model write gate (backend): unverified model -> confirm expert
+    // mode, then retry once. WebHID mode handles this inside hid-web.js.
+    if (typeof e === "string" && e.startsWith("UNVERIFIED_MODEL:")) {
+      if (!confirm(e.slice("UNVERIFIED_MODEL:".length).trim())) throw e;
+      await tauriInvoke("set_expert_writes", { enabled: true });
+      return await tauriInvoke(cmd, args);
+    }
+    throw e;
+  }
 }
 
 // Live event bridge: each call returns an unsubscribe function.
