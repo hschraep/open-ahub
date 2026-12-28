@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <!-- VT3 Gen2 Hub: matrix-theme ambient backdrop (code-rain streaks, abstract). -->
+  <path d="M19 45V294" stroke="#00ff41" stroke-opacity="0.05" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <path d="M28 578V660" stroke="#00ff41" stroke-opacity="0.067" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <rect x="27" y="660" width="3.5" height="10" fill="#00ff41" fill-opacity="0.167"/>
+  <path d="M68 47V250" stroke="#00ff41" stroke-opacity="0.046" stroke-width="3" stroke-dasharray="9 8"/>
+  <path d="M62 479V689" stroke="#00ff41" stroke-opacity="0.05" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <path d="M105 240V495" stroke="#00ff41" stroke-opacity="0.054" stroke-width="2.5" stroke-dasharray="9 7"/>
+  <rect x="104" y="495" width="3.5" height="10" fill="#00ff41" fill-opacity="0.154"/>
+  <path d="M152 64V310" stroke="#00ff41" stroke-opacity="0.06" stroke-width="2.5" stroke-dasharray="9 7"/>
+  <rect x="151" y="310" width="3.5" height="10" fill="#00ff41" fill-opacity="0.16"/>
+  <path d="M152 390V597" stroke="#00ff41" stroke-opacity="0.046" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <path d="M194 123V280" stroke="#00ff41" stroke-opacity="0.05" stroke-width="3" stroke-dasharray="9 7"/>
+  <rect x="193" y="280" width="4" height="10" fill="#00ff41" fill-opacity="0.15"/>
+  <path d="M246 293V532" stroke="#00ff41" stroke-opacity="0.087" stroke-width="3" stroke-dasharray="9 6"/>
+  <path d="M286 270V371" stroke="#00ff41" stroke-opacity="0.06" stroke-width="3" stroke-dasharray="9 8"/>
+  <path d="M278 352V627" stroke="#00ff41" stroke-opacity="0.077" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <path d="M323 87V201" stroke="#00ff41" stroke-opacity="0.085" stroke-width="3" stroke-dasharray="9 8"/>
+  <rect x="322" y="201" width="4" height="10" fill="#00ff41" fill-opacity="0.185"/>
+  <path d="M378 489V585" stroke="#00ff41" stroke-opacity="0.05" stroke-width="2.5" stroke-dasharray="9 8"/>
+  <path d="M419 458V747" stroke="#00ff41" stroke-opacity="0.067" stroke-width="3" stroke-dasharray="9 6"/>
+  <path d="M412 541V727" stroke="#00ff41" stroke-opacity="0.04" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <rect x="411" y="727" width="3.5" height="10" fill="#00ff41" fill-opacity="0.14"/>
+  <path d="M455 85V243" stroke="#00ff41" stroke-opacity="0.056" stroke-width="3" stroke-dasharray="9 8"/>
+  <rect x="454" y="243" width="4" height="10" fill="#00ff41" fill-opacity="0.156"/>
+  <path d="M457 31V265" stroke="#00ff41" stroke-opacity="0.075" stroke-width="3" stroke-dasharray="9 8"/>
+  <path d="M497 465V565" stroke="#00ff41" stroke-opacity="0.06" stroke-width="3" stroke-dasharray="9 8"/>
+  <rect x="496" y="565" width="4" height="10" fill="#00ff41" fill-opacity="0.16"/>
+  <path d="M551 128V410" stroke="#00ff41" stroke-opacity="0.069" stroke-width="3" stroke-dasharray="9 8"/>
+  <path d="M593 185V383" stroke="#00ff41" stroke-opacity="0.087" stroke-width="3" stroke-dasharray="9 6"/>
+  <path d="M631 391V675" stroke="#00ff41" stroke-opacity="0.089" stroke-width="3" stroke-dasharray="9 6"/>
+  <rect x="630" y="675" width="4" height="10" fill="#00ff41" fill-opacity="0.189"/>
+  <path d="M683 517V785" stroke="#00ff41" stroke-opacity="0.039" stroke-width="3" stroke-dasharray="9 6"/>
+  <rect x="682" y="785" width="4" height="10" fill="#00ff41" fill-opacity="0.139"/>
+  <path d="M733 291V486" stroke="#00ff41" stroke-opacity="0.083" stroke-width="3" stroke-dasharray="9 6"/>
+  <path d="M743 225V467" stroke="#00ff41" stroke-opacity="0.052" stroke-width="3" stroke-dasharray="9 8"/>
+  <rect x="742" y="467" width="4" height="10" fill="#00ff41" fill-opacity="0.152"/>
+  <path d="M782 273V390" stroke="#00ff41" stroke-opacity="0.039" stroke-width="2.5" stroke-dasharray="9 8"/>
+  <path d="M833 92V333" stroke="#00ff41" stroke-opacity="0.07" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <path d="M885 263V394" stroke="#00ff41" stroke-opacity="0.072" stroke-width="2.5" stroke-dasharray="9 8"/>
+  <rect x="884" y="394" width="3.5" height="10" fill="#00ff41" fill-opacity="0.172"/>
+  <path d="M936 268V528" stroke="#00ff41" stroke-opacity="0.061" stroke-width="3" stroke-dasharray="9 6"/>
+  <rect x="935" y="528" width="4" height="10" fill="#00ff41" fill-opacity="0.161"/>
+  <path d="M939 461V611" stroke="#00ff41" stroke-opacity="0.058" stroke-width="3" stroke-dasharray="9 8"/>
+  <rect x="938" y="611" width="4" height="10" fill="#00ff41" fill-opacity="0.158"/>
+  <path d="M972 367V631" stroke="#00ff41" stroke-opacity="0.082" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <rect x="971" y="631" width="3.5" height="10" fill="#00ff41" fill-opacity="0.182"/>
+  <path d="M1020 207V338" stroke="#00ff41" stroke-opacity="0.06" stroke-width="2.5" stroke-dasharray="9 7"/>
+  <path d="M1065 573V847" stroke="#00ff41" stroke-opacity="0.036" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <rect x="1064" y="847" width="3.5" height="10" fill="#00ff41" fill-opacity="0.136"/>
+  <path d="M1117 430V721" stroke="#00ff41" stroke-opacity="0.038" stroke-width="3" stroke-dasharray="9 6"/>
+  <path d="M1160 453V691" stroke="#00ff41" stroke-opacity="0.088" stroke-width="3" stroke-dasharray="9 8"/>
+  <path d="M1198 242V316" stroke="#00ff41" stroke-opacity="0.067" stroke-width="3" stroke-dasharray="9 6"/>
+  <path d="M1238 508V696" stroke="#00ff41" stroke-opacity="0.086" stroke-width="3" stroke-dasharray="9 6"/>
+  <rect x="1237" y="696" width="4" height="10" fill="#00ff41" fill-opacity="0.186"/>
+  <path d="M1281 90V302" stroke="#00ff41" stroke-opacity="0.039" stroke-width="2.5" stroke-dasharray="9 7"/>
+  <rect x="1280" y="302" width="3.5" height="10" fill="#00ff41" fill-opacity="0.139"/>
+  <path d="M1340 60V278" stroke="#00ff41" stroke-opacity="0.04" stroke-width="3" stroke-dasharray="9 8"/>
+  <path d="M1378 341V462" stroke="#00ff41" stroke-opacity="0.05" stroke-width="2.5" stroke-dasharray="9 8"/>
+  <path d="M1435 94V156" stroke="#00ff41" stroke-opacity="0.06" stroke-width="3" stroke-dasharray="9 6"/>
+  <rect x="1434" y="156" width="4" height="10" fill="#00ff41" fill-opacity="0.16"/>
+  <path d="M1467 155V453" stroke="#00ff41" stroke-opacity="0.054" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <rect x="1466" y="453" width="3.5" height="10" fill="#00ff41" fill-opacity="0.154"/>
+  <path d="M1465 468V741" stroke="#00ff41" stroke-opacity="0.065" stroke-width="3" stroke-dasharray="9 8"/>
+  <path d="M1523 587V723" stroke="#00ff41" stroke-opacity="0.086" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <rect x="1522" y="723" width="3.5" height="10" fill="#00ff41" fill-opacity="0.186"/>
+  <path d="M1558 179V308" stroke="#00ff41" stroke-opacity="0.05" stroke-width="2.5" stroke-dasharray="9 8"/>
+  <rect x="1557" y="308" width="3.5" height="10" fill="#00ff41" fill-opacity="0.15"/>
+  <path d="M1560 290V479" stroke="#00ff41" stroke-opacity="0.062" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <path d="M130 0V900" stroke="#00ff41" stroke-opacity="0.02" stroke-width="2.5" stroke-dasharray="4 14"/>
+  <path d="M47 0V900" stroke="#00ff41" stroke-opacity="0.02" stroke-width="2.5" stroke-dasharray="4 14"/>
+  <path d="M723 0V900" stroke="#00ff41" stroke-opacity="0.02" stroke-width="2.5" stroke-dasharray="4 14"/>
+  <path d="M307 0V900" stroke="#00ff41" stroke-opacity="0.02" stroke-width="2.5" stroke-dasharray="4 14"/>
+  <path d="M1344 0V900" stroke="#00ff41" stroke-opacity="0.02" stroke-width="2.5" stroke-dasharray="4 14"/>
+  <path d="M576 0V900" stroke="#00ff41" stroke-opacity="0.02" stroke-width="2.5" stroke-dasharray="4 14"/>
+</svg>

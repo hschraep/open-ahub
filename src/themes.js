@@ -24,6 +24,24 @@ export const THEMES = [
     desc: "Neon pink on deep purple",
     swatch: ["#0d0217", "#ff2e97"],
   },
+  {
+    id: "matrix",
+    name: "Matrix",
+    desc: "Neon-green code-rain terminal",
+    swatch: ["#050a07", "#00ff41"],
+  },
+  {
+    id: "retro",
+    name: "Retro LCD",
+    desc: "1989 handheld, four shades of green",
+    swatch: ["#9bbc0f", "#0f380f"],
+  },
+  {
+    id: "solarized",
+    name: "Solarized",
+    desc: "Warm parchment light theme",
+    swatch: ["#fdf6e3", "#268bd2"],
+  },
 ];
 
 export function themeById(id) {

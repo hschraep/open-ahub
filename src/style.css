@@ -102,6 +102,113 @@ html[data-theme="synthwave"] {
   --map-b: #10021c;
 }
 
+/* Matrix: neon-green code-rain terminal. JetBrains Mono is already loaded
+   (it doubles as the numeric font), so no extra font weight. */
+html[data-theme="matrix"] {
+  --bg: #050a07;
+  --sidebar: #07120b;
+  --card: #0a1a10;
+  --card-hover: #0d2415;
+  --border: #163d22;
+  --border-light: #1f5730;
+  --text: #d7f5de;
+  --text-dim: #84b892;
+  --text-muted: #557f60;
+  --cyan: #00ff41;
+  --cyan-dim: rgba(0, 255, 65, 0.12);
+  --purple: #00e57a;
+  --purple-dim: rgba(0, 229, 122, 0.12);
+  --green: #00ff41;
+  --orange: #ffb000;
+  --red: #ff4d4d;
+  --accent-rgb: 0, 255, 65;
+  --bg-rgb: 5, 10, 7;
+  --accent-2: #00c433;
+  --accent-3: #009926;
+  --inset: #061009;
+  --inset-deep: #040b06;
+  --on-accent: #02120a;
+  --hero-bg: linear-gradient(135deg, #0a1f10 0%, #061208 60%, #081a0d 100%);
+  --illus-a: #0f2c17;
+  --illus-b: #06120a;
+  --illus-edge: #1f5730;
+  --illus-deep: #040b06;
+  --map-a: #0c2413;
+  --map-b: #071409;
+}
+
+/* Retro LCD: a 1989 handheld — four shades of green, flat surfaces, no
+   glow. Named "Retro LCD" on purpose (no console trademark). */
+html[data-theme="retro"] {
+  --bg: #9bbc0f;
+  --sidebar: #8bac0f;
+  --card: #8bac0f;
+  --card-hover: #9bbc0f;
+  --border: #306230;
+  --border-light: #0f380f;
+  --text: #0f380f;
+  --text-dim: #306230;
+  --text-muted: #306230;
+  --cyan: #0f380f;
+  --cyan-dim: rgba(15, 56, 15, 0.12);
+  --purple: #306230;
+  --purple-dim: rgba(48, 98, 48, 0.14);
+  --green: #306230;
+  --orange: #306230;
+  --red: #0f380f;
+  --shadow: 0 8px 24px rgba(15, 56, 15, 0.25);
+  --accent-rgb: 15, 56, 15;
+  --bg-rgb: 155, 188, 15;
+  --accent-2: #306230;
+  --accent-3: #0f380f;
+  --inset: #8bac0f;
+  --inset-deep: #8bac0f;
+  --on-accent: #9bbc0f;
+  --hero-bg: linear-gradient(135deg, #8bac0f 0%, #9bbc0f 60%, #8bac0f 100%);
+  --illus-a: #306230;
+  --illus-b: #9bbc0f;
+  --illus-edge: #0f380f;
+  --illus-deep: #0f380f;
+  --map-a: #8bac0f;
+  --map-b: #9bbc0f;
+}
+
+/* Solarized: the one LIGHT theme — warm parchment with solarized blue.
+   Classic Solarized shades (colors themselves are not copyrightable). */
+html[data-theme="solarized"] {
+  --bg: #fdf6e3;
+  --sidebar: #f2ebd6;
+  --card: #fffdf4;
+  --card-hover: #fff9e8;
+  --border: #e3dabc;
+  --border-light: #cfc4a2;
+  --text: #073642;
+  --text-dim: #586e75;
+  --text-muted: #93a1a1;
+  --cyan: #268bd2;
+  --cyan-dim: rgba(38, 139, 210, 0.12);
+  --purple: #6c71c4;
+  --purple-dim: rgba(108, 113, 196, 0.12);
+  --green: #859900;
+  --orange: #cb4b16;
+  --red: #dc322f;
+  --shadow: 0 8px 24px rgba(7, 54, 66, 0.14);
+  --accent-rgb: 38, 139, 210;
+  --bg-rgb: 253, 246, 227;
+  --accent-2: #1a6fb5;
+  --accent-3: #0f5a96;
+  --inset: #f4edd8;
+  --inset-deep: #eee5cb;
+  --on-accent: #fdf6e3;
+  --hero-bg: linear-gradient(135deg, #f7efda 0%, #efe6cc 60%, #f4ecd4 100%);
+  --illus-a: #e8dfc4;
+  --illus-b: #d9ceac;
+  --illus-edge: #c4b78f;
+  --illus-deep: #b0a37c;
+  --map-a: #ece3c9;
+  --map-b: #e0d6b6;
+}
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 /* The `hidden` attribute must always win. Author `display` rules (e.g.
@@ -532,15 +639,25 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 /* Display font per theme; body text stays on the default UI font. */
 :root { --font-display: 'Inter', sans-serif; }
 html[data-theme="pubg"] { --font-display: 'Oswald', 'Inter', sans-serif; }
+html[data-theme="matrix"] { --font-display: 'JetBrains Mono', monospace; }
+html[data-theme="retro"] { --font-display: 'JetBrains Mono', monospace; }
 
 .brand-text strong, .topbar-left h1, .hero-card h2, .panel-header h3 {
   font-family: var(--font-display);
 }
 html[data-theme="pubg"] .topbar-left h1,
 html[data-theme="pubg"] .hero-card h2,
-html[data-theme="pubg"] .brand-text strong { text-transform: uppercase; letter-spacing: 1px; }
-/* Oswald + uppercase is wider than Inter — keep the hero title on one line. */
-html[data-theme="pubg"] .hero-card h2 { white-space: nowrap; }
+html[data-theme="pubg"] .brand-text strong,
+html[data-theme="matrix"] .topbar-left h1,
+html[data-theme="matrix"] .hero-card h2,
+html[data-theme="matrix"] .brand-text strong,
+html[data-theme="retro"] .topbar-left h1,
+html[data-theme="retro"] .hero-card h2,
+html[data-theme="retro"] .brand-text strong { text-transform: uppercase; letter-spacing: 1px; }
+/* Display fonts + uppercase are wider than Inter — keep the hero title on one line. */
+html[data-theme="pubg"] .hero-card h2,
+html[data-theme="matrix"] .hero-card h2,
+html[data-theme="retro"] .hero-card h2 { white-space: nowrap; }
 
 /* Theme picker (Profiles view) */
 .theme-chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -596,3 +713,26 @@ html[data-theme="pubg"] .hero-card {
 .brand-icon .bi-pan { display: none; }
 html[data-theme="pubg"] .brand-icon .bi-mouse { display: none; }
 html[data-theme="pubg"] .brand-icon .bi-pan { display: block; }
+
+/* ---------- Matrix / Retro LCD / Solarized: backdrops ---------- */
+/* Matrix: code-rain streaks (src/assets/matrix-bg.svg) under faint CRT
+   scanlines. Retro LCD: pixel scanlines over the flat green (body AND hero
+   card, so the whole app reads as one handheld screen). Solarized stays
+   clean parchment — no texture. All static paints, no animation (CPU rule). */
+html[data-theme="matrix"] body {
+  background-color: var(--bg);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 255, 65, 0.025) 0 1px, transparent 1px 3px),
+    url('./assets/matrix-bg.svg');
+  background-repeat: repeat, no-repeat;
+  background-position: 0 0, center;
+  background-size: auto, cover;
+  background-attachment: fixed;
+}
+html[data-theme="retro"] body {
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(0deg, rgba(15, 56, 15, 0.055) 0 1px, transparent 1px 3px);
+}
+html[data-theme="retro"] .hero-card {
+  background-image: repeating-linear-gradient(0deg, rgba(15, 56, 15, 0.05) 0 1px, transparent 1px 3px), var(--hero-bg);
+}

@@ -5,7 +5,7 @@
     <title>Profile OSD</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
     <style>
       /* Theme tokens: osd.js sets html[data-theme] from the "profile-osd"
          payload (backend resolves it from theme.json). Palettes mirror
@@ -44,6 +44,41 @@
         --osd-accent-edge: rgba(255, 46, 151, 0.3);
         --osd-glow: rgba(255, 46, 151, 0.45);
         --osd-meta: #b39ddb;
+      }
+      html[data-theme="matrix"] {
+        --osd-bg1: rgba(10, 26, 16, 0.96);
+        --osd-bg2: rgba(5, 10, 7, 0.96);
+        --osd-edge: rgba(0, 255, 65, 0.35);
+        --osd-text: #d7f5de;
+        --osd-accent: #00ff41;
+        --osd-accent-soft: rgba(0, 255, 65, 0.12);
+        --osd-accent-edge: rgba(0, 255, 65, 0.3);
+        --osd-glow: rgba(0, 255, 65, 0.45);
+        --osd-meta: #84b892;
+        --osd-font: "JetBrains Mono", "Consolas", monospace;
+      }
+      html[data-theme="retro"] {
+        --osd-bg1: rgba(155, 188, 15, 0.97);
+        --osd-bg2: rgba(139, 172, 15, 0.97);
+        --osd-edge: rgba(15, 56, 15, 0.55);
+        --osd-text: #0f380f;
+        --osd-accent: #0f380f;
+        --osd-accent-soft: rgba(15, 56, 15, 0.08);
+        --osd-accent-edge: rgba(15, 56, 15, 0.3);
+        --osd-glow: rgba(15, 56, 15, 0.2);
+        --osd-meta: #306230;
+        --osd-font: "JetBrains Mono", "Consolas", monospace;
+      }
+      html[data-theme="solarized"] {
+        --osd-bg1: rgba(255, 253, 244, 0.97);
+        --osd-bg2: rgba(238, 232, 213, 0.97);
+        --osd-edge: rgba(38, 139, 210, 0.4);
+        --osd-text: #073642;
+        --osd-accent: #268bd2;
+        --osd-accent-soft: rgba(38, 139, 210, 0.1);
+        --osd-accent-edge: rgba(38, 139, 210, 0.3);
+        --osd-glow: rgba(38, 139, 210, 0.25);
+        --osd-meta: #586e75;
       }
       html,
       body {
