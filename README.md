@@ -1,9 +1,10 @@
 # VT3 Gen2 Hub
 
-Native desktop configurator for the **Rapoo VT3 Gen-2 (True 8K Wireless)** mouse and the **Rapoo P5 PLUS / P6 PLUS RGB charging dock** — without official drivers, directly over HID (A-HUB protocol). Runs as a Windows desktop app (Tauri 2 + Rust) or entirely in the browser (WebHID).
+Native desktop configurator for Rapoo VT-series gaming mice — **82 models auto-detected** (VT0–VT9S family; fully verified: VT3 Gen-2 True 8K Wireless) plus the **Rapoo P5 PLUS / P6 PLUS RGB charging dock** — without official drivers, directly over HID (A-HUB protocol). Runs as a Windows desktop app (Tauri 2 + Rust) or entirely in the browser (WebHID).
 
 ## Highlights
 
+- **Multi-model support** — one app, 82 Rapoo mice (VT0–VT9S, all generations): automatic detection by USB PID. The VT3 Gen-2 is fully verified; the other models work read-safe, writes behind an expert-mode confirmation
 - **True 8K wireless** — up to 8000 Hz polling rate and 26,000 DPI (PAW3398 sensor), no official driver needed
 - **Runs in the browser** — full Windows desktop app or straight in Chrome/Edge via WebHID, same UI
 - **Auto-profile switching** — detects the foreground app/game (incl. Steam) and switches to the matching profile, then back when the game ends
@@ -29,6 +30,10 @@ Copyright (c) 2026 zizyfuzz
 
 ## Supported Hardware
 
+The app carries a device registry ([`device-models.json`](device-models.json), extracted from the official AHUB 2.0 driver) and detects the connected mouse automatically by its USB PID. **87 models in the registry, 82 supported** (80 × nRF54L + 2 × LM20RT rapid-trigger).
+
+### Verified — full support, all writes unrestricted
+
 | Device | VID:PID | Support |
 |---|---|---|
 | Rapoo VT3 Gen 2 mouse (wired) | `24AE:1412` | Full: all settings, profiles, button mapping, live status |
@@ -36,17 +41,32 @@ Copyright (c) 2026 zizyfuzz
 | Rapoo **P5 PLUS** charging dock | `24AE:4827` | RGB control: 6 effects, brightness, speed, colors, gradient, on/off |
 | Rapoo **P6 PLUS** charging dock | `24AE:4825` | Same as P5 PLUS |
 
-**Not supported:**
+### Supported — 81 more mice (reads unrestricted, writes need expert-mode confirmation)
+
+These share the VT3's protocol family (same register map expected), but their layout was not verified on real hardware yet — so every write asks for an explicit confirmation (expert mode, session-scoped) and an "unverified model" banner is shown. Reads (status, DPI, profiles, button map, macros, battery) work without restrictions. Every model and its PIDs: [`device-models.json`](device-models.json).
+
+- **VT0 / VT1 / VT2 / VT3-S / VT4 / VT6 / VT7 / VT7-S / VT8 / VT9 / VT9-S** — every generation and variant: MAX, MAX MASTER, PRO, Air MAX, V2, GEN-3, S-series, plus VT2K MAX
+- **VT2 RT V2 / VT2 RT MASTER V2** — rapid-trigger models (LM20RT driver)
+- **ESM612 / ESM622 / ESM652 / ESM672** — café/office line (ACE, MAX, PRO variants)
+
+### Known, but not supported (different protocol family)
+
+- **VT1 SE / VT7 SE** — CH584 MCU, configuration interface on usage 15 (not 2)
+- **MT560 / MT770L** — Telink TL8273, output report `0xBA` (like the docks)
+- **VT2 ULTRA V2** — Telink TL3228C
+
+**Further not supported:**
 
 - **Regular P5 charging dock** (without PLUS): has no USB interface for RGB control — the RGB mode is only switched via the button on the dock (4 modes). Cable/passthrough port still work normally.
-- **RGB on the mouse itself**: the VT3 Gen 2 has no lighting (verified against the official driver manifest; the only light feature is the low-battery LED).
-- Other Rapoo mice/keyboards: only the VT3 Gen 2 is implemented.
+- **RGB on the mice**: none of the supported mice has lighting (verified against the official driver manifests — no VT manifest carries a lighting capability; the only light feature is the low-battery LED).
+- **Rapoo keyboards**: not implemented (the registry covers mice only).
 
 ## Features
 
-**Mouse (VT3 Gen 2):**
+**Mouse (82 supported models — feature set verified on the VT3 Gen 2):**
 
-- Device detection, firmware info, live status (battery, 2.4G link, RSSI, active profile, DPI — status report ~3 s)
+- Device detection with **model auto-detection** (USB PID → registry), firmware info, live status (battery, 2.4G link, RSSI, active profile, DPI — status report ~3 s)
+- Unverified models: "unverified model" banner + writes gated behind an expert-mode confirmation (reads unrestricted)
 - Polling rate (125 Hz – 8K), key scan rate, sensor performance presets
 - DPI editor (7 levels, up to 26000 DPI / PAW3398), LOD, motion sync, debounce, sleep, angle snapping, ripple correction, glass tracking, RF strategy
 - 8 profiles, renameable (16 characters), host-side profile switching (pointer register `0x010C`, bank `0x01`)
@@ -63,7 +83,7 @@ Copyright (c) 2026 zizyfuzz
 **App:**
 
 - Tray icon with quick menu, autostart option (starts in the background, tray only), closing the window = minimize to tray
-- **Themes**: default, PUBG (tactical amber) and synthwave (neon pink) palettes; each of the 8 profiles can carry its own theme, and the app + profile overlay restyle automatically whenever the active profile changes (mouse button, auto-switch or app). Assignments persist per machine (`theme.json` in desktop mode, localStorage in browser mode); new themes are pure frontend additions (registry in `src/themes.js`, palette in `src/style.css`)
+- **Themes**: six palettes — default (dark carbon/cyan), PUBG (tactical amber), synthwave (neon pink), matrix (code-rain green), retro LCD (1989 handheld) and solarized (warm light); each of the 8 profiles can carry its own theme, and the app + profile overlay restyle automatically whenever the active profile changes (mouse button, auto-switch or app). Assignments persist per machine (`theme.json` in desktop mode, localStorage in browser mode); new themes are pure frontend additions (registry in `src/themes.js`, palette in `src/style.css`)
 - Automatic updates from GitHub Releases: silent check at startup + manual "Check for updates" (Advanced view), signature-verified in-app install
 - Desktop mode (Tauri) and browser mode (WebHID, Chrome/Edge) with the same UI
 
@@ -93,8 +113,8 @@ npm run tauri build
 | Artifact | Path |
 |---|---|
 | Portable EXE | `src-tauri/target/release/open-ahub.exe` |
-| MSI installer | `src-tauri/target/release/bundle/msi/open-ahub_0.1.0_x64_en-US.msi` |
-| NSIS setup | `src-tauri/target/release/bundle/nsis/open-ahub_0.1.0_x64-setup.exe` |
+| MSI installer | `src-tauri/target/release/bundle/msi/open-ahub_<version>_x64_en-US.msi` |
+| NSIS setup | `src-tauri/target/release/bundle/nsis/open-ahub_<version>_x64-setup.exe` |
 
 Tips:
 
@@ -147,5 +167,7 @@ Reference: [Thirt927/rapoo-vt3s-autoswitch — docs/PROTOCOL.md](https://github.
 ## Status
 
 ⚠️ **Alpha** — write support is experimental. Create a backup before every write.
+
+Multi-model support is staged: only the **VT3 Gen-2 is hardware-verified**. The other 81 supported models share its protocol family (same register map expected), but their writes are gated behind an expert-mode confirmation until verified on real hardware — read-only probe dumps from owners can flip a model to `verified` in `device-models.json`.
 
 The dock RGB control follows the official driver protocol but has not yet been verified on real P5 PLUS/P6 PLUS hardware (the regular P5 has no USB interface). If something doesn't respond: compare the protocol bytes in `src-tauri/src/dock.rs`.
