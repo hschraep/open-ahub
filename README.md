@@ -7,6 +7,7 @@ Native desktop configurator for the **Rapoo VT3 Gen-2 (True 8K Wireless)** mouse
 - **True 8K wireless** — up to 8000 Hz polling rate and 26,000 DPI (PAW3398 sensor), no official driver needed
 - **Runs in the browser** — full Windows desktop app or straight in Chrome/Edge via WebHID, same UI
 - **Auto-profile switching** — detects the foreground app/game (incl. Steam) and switches to the matching profile, then back when the game ends
+- **Themes per profile** — the whole app restyles with the active profile: ship a dark default, a tactical PUBG and a neon synthwave look (or add your own), assigned per profile and applied automatically on every profile switch (incl. the on-screen profile overlay)
 - **Deep button mapping** — 15 slots per profile: keys, combos, media, DPI and wheel actions
 - **RGB charging-dock control** — 6 lighting effects, colors, brightness and speed for the P5 PLUS / P6 PLUS dock
 - **Live device status** — battery, 2.4G link, RSSI, active profile and DPI refresh every ~3 s
@@ -62,6 +63,7 @@ Copyright (c) 2026 zizyfuzz
 **App:**
 
 - Tray icon with quick menu, autostart option (starts in the background, tray only), closing the window = minimize to tray
+- **Themes**: default, PUBG (tactical amber) and synthwave (neon pink) palettes; each of the 8 profiles can carry its own theme, and the app + profile overlay restyle automatically whenever the active profile changes (mouse button, auto-switch or app). Assignments persist per machine (`theme.json` in desktop mode, localStorage in browser mode); new themes are pure frontend additions (registry in `src/themes.js`, palette in `src/style.css`)
 - Automatic updates from GitHub Releases: silent check at startup + manual "Check for updates" (Advanced view), signature-verified in-app install
 - Desktop mode (Tauri) and browser mode (WebHID, Chrome/Edge) with the same UI
 

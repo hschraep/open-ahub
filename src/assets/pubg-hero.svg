@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" fill="none" preserveAspectRatio="xMidYMid slice">
+  <!-- VT3 Gen2 Hub: PUBG-theme hero-card backdrop (wide variant).
+       Generic tactical motifs only; amber strokes on transparent so the
+       card gradient shows through. -->
+  <defs>
+    <pattern id="hgrid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" stroke="#ffa31a" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="900" height="260" fill="url(#hgrid)"/>
+
+  <!-- Contour lines sweeping through the left half -->
+  <g stroke="#ffa31a" stroke-opacity="0.09" stroke-width="2">
+    <path d="M-20 200 C 80 170, 150 220, 260 190 S 420 140, 520 175"/>
+    <path d="M-20 225 C 80 195, 150 245, 260 215 S 430 165, 540 200"/>
+    <path d="M-20 175 C 80 145, 160 195, 270 165 S 410 118, 500 150"/>
+  </g>
+
+  <!-- Small airdrop crate drifting near the top -->
+  <g transform="translate(400,52)" stroke="#ffb84d" stroke-opacity="0.14" stroke-width="2" stroke-linecap="round">
+    <path d="M-26 0 Q0 -28 26 0"/>
+    <path d="M-24 3 L-8 22 M24 3 L8 22 M0 -14 V22"/>
+    <rect x="-9" y="22" width="18" height="14" rx="2"/>
+  </g>
+
+  <!-- Frying-pan watermark, bottom left -->
+  <g transform="translate(90,190) rotate(-15)" stroke="#ffa31a" stroke-opacity="0.08" stroke-width="5" stroke-linecap="round">
+    <circle r="34"/>
+    <path d="M24 -24 L60 -60"/>
+    <path d="M52 -68 L68 -52"/>
+  </g>
+
+  <!-- Scope ring behind the mouse illustration (right side) -->
+  <g transform="translate(680,130)" stroke="#ffa31a">
+    <circle r="104" stroke-opacity="0.16" stroke-width="2"/>
+    <circle r="80" stroke-opacity="0.1" stroke-width="1.5" stroke-dasharray="4 8"/>
+    <path d="M0 -122 V-56 M0 56 V122 M-122 0 H-56 M56 0 H122" stroke-opacity="0.14" stroke-width="2"/>
+    <path d="M0 -80 V-64 M0 64 V80 M-80 0 H-64 M64 0 H80" stroke-opacity="0.18" stroke-width="2"/>
+    <circle r="2.5" fill="#ffa31a" fill-opacity="0.25" stroke="none"/>
+  </g>
+
+  <!-- Hazard ticks, bottom-right corner -->
+  <g stroke="#ffa31a" stroke-opacity="0.1" stroke-width="5">
+    <path d="M820 260 l34 -34 M846 260 l34 -34 M872 260 l28 -28"/>
+  </g>
+</svg>

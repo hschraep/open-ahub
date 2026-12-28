@@ -9,6 +9,7 @@ import {
   onAutoSwitchFailed,
   onAutostartChanged,
 } from "./bridge.js";
+import { THEMES, themeById, resolveThemeId, applyTheme } from "./themes.js";
 
 // ---------- State ----------
 let connected = false;
@@ -26,6 +27,7 @@ let kbLayout = null;
 let macroNames = [];
 let lastStatus = null;
 let settingsLoading = false;
+let themeCfg = null;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -96,6 +98,7 @@ async function afterConnect() {
     /* keep current value */
   }
   renderProfileLive();
+  applyCurrentTheme();
   await loadSettings();
   await loadButtonMapping();
   await loadProfileNames();
@@ -273,6 +276,7 @@ async function switchProfile(i) {
     await invoke("set_current_profile", { profile: i });
     currentProfile = i;
     renderProfileLive();
+    applyCurrentTheme();
     await loadSettings(true);
     await loadButtonMapping();
     toast(`Profile ${i + 1} activated`, "info");
@@ -523,15 +527,27 @@ function drawDpiChart() {
   const w = rect.width, h = 220;
   ctx.clearRect(0, 0, w, h);
 
+  // Theme-aware colors: read the live CSS variables so the chart follows the
+  // active theme (palettes in style.css, registry in themes.js).
+  const cssVars = getComputedStyle(document.documentElement);
+  const cv = (name, fb) => cssVars.getPropertyValue(name).trim() || fb;
+  const cAccent = cv("--cyan", "#00d4ff");
+  const cAccentRgb = cv("--accent-rgb", "0, 212, 255");
+  const cGrid = cv("--border", "#202838");
+  const cMuted = cv("--text-muted", "#5c6678");
+  const cDim = cv("--text-dim", "#8a94a6");
+  const cBg = cv("--bg", "#0a0d13");
+  const cGreen = cv("--green", "#22c55e");
+
   const pad = { l: 50, r: 20, t: 20, b: 30 };
   const cw = w - pad.l - pad.r;
   const ch = h - pad.t - pad.b;
   const max = Math.max(3200, ...dpiDraft) * 1.1;
 
   // Grid
-  ctx.strokeStyle = "#202838"; ctx.lineWidth = 1;
+  ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
   ctx.font = "10px JetBrains Mono";
-  ctx.fillStyle = "#5c6678";
+  ctx.fillStyle = cMuted;
   for (let i = 0; i <= 4; i++) {
     const y = pad.t + (ch / 4) * i;
     ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
@@ -545,8 +561,8 @@ function drawDpiChart() {
 
   // Area
   const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ch);
-  grad.addColorStop(0, "rgba(0,212,255,0.25)");
-  grad.addColorStop(1, "rgba(0,212,255,0)");
+  grad.addColorStop(0, `rgba(${cAccentRgb},0.25)`);
+  grad.addColorStop(1, `rgba(${cAccentRgb},0)`);
   ctx.beginPath();
   ctx.moveTo(pts[0].x, pad.t + ch);
   pts.forEach((p) => ctx.lineTo(p.x, p.y));
@@ -557,19 +573,19 @@ function drawDpiChart() {
   // Line
   ctx.beginPath();
   pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-  ctx.strokeStyle = "#00d4ff"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = cAccent; ctx.lineWidth = 2; ctx.stroke();
 
   // Points
   pts.forEach((p, i) => {
     ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = i === (settings?.active_stage ?? 0) ? "#22c55e" : "#0a0d13";
-    ctx.fill(); ctx.strokeStyle = "#00d4ff"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = "#8a94a6"; ctx.font = "10px JetBrains Mono";
+    ctx.fillStyle = i === (settings?.active_stage ?? 0) ? cGreen : cBg;
+    ctx.fill(); ctx.strokeStyle = cAccent; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = cDim; ctx.font = "10px JetBrains Mono";
     ctx.fillText(String(dpiDraft[i]), p.x - 14, p.y - 10);
   });
 
   // X labels
-  ctx.fillStyle = "#5c6678";
+  ctx.fillStyle = cMuted;
   pts.forEach((p, i) => ctx.fillText(`${i + 1}`, p.x - 3, h - 8));
 }
 
@@ -1177,6 +1193,7 @@ function renderProfiles() {
   const asDef = $("#asDefault");
   if (asDef) asDef.innerHTML = profOptions(autoCfg?.default_profile ?? 0);
   renderAsList();
+  renderThemes();
 }
 
 // ---------- Auto-switch (foreground process → profile) ----------
@@ -1483,6 +1500,7 @@ function handleStatus(st) {
   ) {
     currentProfile = st.active_profile;
     renderProfileLive();
+    applyCurrentTheme();
     loadSettings(true);
     loadButtonMapping();
     return;
@@ -1504,6 +1522,7 @@ onActiveProfile((p) => {
   if (!connected || !p || p.profile == null) return;
   currentProfile = p.profile;
   renderProfileLive();
+  applyCurrentTheme();
   loadSettings(true);
   loadButtonMapping();
   toast(`Auto-switch → ${profileLabel(p.profile)}`, "info");
@@ -1728,6 +1747,79 @@ $("#dockColor2").addEventListener("change", (e) => {
 });
 
 $("#dockApplyBtn").addEventListener("click", applyDock);
+
+// ---------- Themes (per profile; follow the active profile automatically) ----------
+// Config lives in the backend (theme.json, desktop) or localStorage (WebHID);
+// palettes live in style.css / themes.js. See themes.js for the registry.
+async function loadThemeConfig() {
+  try {
+    themeCfg = await invoke("theme_get_config");
+  } catch (e) {
+    themeCfg = { default_theme: "default", profiles: Array(8).fill("") };
+  }
+  applyCurrentTheme();
+  renderThemes();
+}
+
+function applyCurrentTheme() {
+  if (!themeCfg) return;
+  const id = applyTheme(resolveThemeId(themeCfg, currentProfile));
+  const badge = $("#themeActiveBadge");
+  if (badge) badge.textContent = themeById(id)?.name ?? id;
+  if (currentView === "dpi") drawDpiChart(); // canvas colors follow the theme
+}
+
+async function saveThemeConfig() {
+  if (!themeCfg) return;
+  try {
+    themeCfg = await invoke("theme_set_config", { config: themeCfg });
+  } catch (e) {
+    toast(`Theme save failed: ${e}`, "error");
+  }
+  applyCurrentTheme();
+  renderThemes();
+}
+
+function renderThemes() {
+  const chips = $("#themeChips");
+  const rows = $("#themeProfileRows");
+  if (!chips || !rows) return;
+  if (!themeCfg) {
+    chips.innerHTML = `<span class="hint">Theme configuration unavailable.</span>`;
+    rows.innerHTML = "";
+    return;
+  }
+  chips.innerHTML = THEMES.map((t) => `
+    <button class="theme-chip${t.id === themeCfg.default_theme ? " active" : ""}" data-theme-chip="${t.id}" title="${escHtml(t.desc)}">
+      <span class="swatch"><i style="background:${t.swatch[0]}"></i><i style="background:${t.swatch[1]}"></i></span>${escHtml(t.name)}
+    </button>`).join("");
+  chips.querySelectorAll("[data-theme-chip]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (btn.dataset.themeChip === themeCfg.default_theme) return;
+      themeCfg.default_theme = btn.dataset.themeChip;
+      await saveThemeConfig();
+    });
+  });
+  rows.innerHTML = "";
+  for (let i = 0; i < 8; i++) {
+    const row = document.createElement("div");
+    row.className = "theme-prof-row" + (i === currentProfile ? " current" : "");
+    const cur = themeCfg.profiles?.[i] ?? "";
+    row.innerHTML = `<span class="tp-name">${escHtml(profileLabel(i))}</span>`;
+    const sel = document.createElement("select");
+    sel.innerHTML =
+      `<option value=""${cur === "" ? " selected" : ""}>Follow default</option>` +
+      THEMES.map((t) => `<option value="${t.id}"${cur === t.id ? " selected" : ""}>${escHtml(t.name)}</option>`).join("");
+    sel.addEventListener("change", async () => {
+      themeCfg.profiles[i] = sel.value;
+      await saveThemeConfig();
+    });
+    row.appendChild(sel);
+    rows.appendChild(row);
+  }
+}
+
+loadThemeConfig();
 
 // ---------- Demo Mode ----------
 $("#demoBtn").addEventListener("click", () => {

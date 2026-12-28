@@ -629,6 +629,29 @@ function dockValidateMode(mode) {
   if (mode < 1 || mode > 6) throw new Error(`Invalid effect mode ${mode} (allowed 1-6)`);
 }
 
+// Theme config (WebHID mode): localStorage instead of %APPDATA%\theme.json.
+// Normalization mirrors theme.rs: trim ids, cap length, pad/truncate to 8 slots.
+const THEME_STORE_KEY = "vt3-theme-config";
+const THEME_ID_MAX = 32;
+function normalizeThemeCfg(cfg) {
+  const id = (v) => String(v ?? "").trim().slice(0, THEME_ID_MAX);
+  const profiles = (Array.isArray(cfg?.profiles) ? cfg.profiles : []).map(id).slice(0, 8);
+  while (profiles.length < 8) profiles.push("");
+  return { default_theme: id(cfg?.default_theme) || "default", profiles };
+}
+function themeGetConfig() {
+  try {
+    const raw = localStorage.getItem(THEME_STORE_KEY);
+    if (raw) return normalizeThemeCfg(JSON.parse(raw));
+  } catch (_) { /* corrupted entry -> defaults */ }
+  return { default_theme: "default", profiles: Array(8).fill("") };
+}
+function themeSetConfig(cfg) {
+  const norm = normalizeThemeCfg(cfg);
+  try { localStorage.setItem(THEME_STORE_KEY, JSON.stringify(norm)); } catch (_) { /* private mode */ }
+  return norm;
+}
+
 export async function invoke(cmd, args = {}) {
   switch (cmd) {
     case "connect_device":
@@ -664,6 +687,10 @@ export async function invoke(cmd, args = {}) {
     case "set_current_profile": return setCurrentProfile(args.profile);
     case "autoswitch_get_config": throw new Error("Auto-switch is only available in desktop mode");
     case "autoswitch_set_config": throw new Error("Auto-switch is only available in desktop mode");
+    // Themes are pure UI — no device needed — so WebHID mode persists them
+    // in localStorage instead of theme.json (mirrors theme.rs normalization).
+    case "theme_get_config": return themeGetConfig();
+    case "theme_set_config": return themeSetConfig(args.config);
     case "dock_status": return dockStatus();
     case "dock_apply_effect": {
       dockValidateMode(args.mode);

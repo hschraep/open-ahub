@@ -13,6 +13,11 @@ function render(payload) {
   const profile = Number(payload?.profile ?? 0);
   const idx = Math.min(Math.max(profile, 0), 7);
   const name = (payload?.name ?? "").trim() || `Profile ${idx + 1}`;
+  // The backend resolves the theme assigned to this profile (theme.json) and
+  // ships its id with the event; unknown ids match no palette block in
+  // osd.html and simply fall back to the default look.
+  const theme = String(payload?.theme ?? "").trim();
+  document.documentElement.dataset.theme = theme || "default";
   nameEl.textContent = name;
   metaEl.textContent = `${idx + 1} / 8`;
   // Restart the animation: drop the class, force reflow, re-add it.

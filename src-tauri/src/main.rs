@@ -9,6 +9,7 @@ mod osd;
 mod pointer;
 mod settings;
 mod steam;
+mod theme;
 mod tray_icon;
 mod wheel;
 
@@ -238,8 +239,25 @@ fn osd_test(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), Str
             .filter(|n| !n.trim().is_empty())
             .unwrap_or_else(|| format!("Profile {}", profile.saturating_add(1)))
     };
-    crate::osd::show(&app, profile, &name);
+    let theme = theme::resolve(&theme::load_config(), profile);
+    crate::osd::show(&app, profile, &name, &theme);
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Themes (visual theme per profile; registry lives in the frontend)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn theme_get_config() -> Result<theme::ThemeConfig, String> {
+    Ok(theme::load_config())
+}
+
+#[tauri::command]
+fn theme_set_config(config: theme::ThemeConfig) -> Result<theme::ThemeConfig, String> {
+    let cfg = theme::normalize(config);
+    theme::save_config(&cfg)?;
+    Ok(cfg)
 }
 
 // ---------------------------------------------------------------------------
@@ -1355,6 +1373,8 @@ fn main() {
             osd_test,
             autoswitch_get_config,
             autoswitch_set_config,
+            theme_get_config,
+            theme_set_config,
             disconnect_device,
             battery_history,
             steam_scan,

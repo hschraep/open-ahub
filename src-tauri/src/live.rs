@@ -242,6 +242,8 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                 // Profile OSD (G HUB style, top-right): fire on a real
                 // profile change from ANY source (device button, auto-switch,
                 // app command). Name from the device, numbered fallback.
+                // The theme active for the new profile rides along so the
+                // overlay can restyle itself (themes.json, frontend registry).
                 if let Some(prev) = last_profile {
                     if prev != s.active_profile && s.active_profile <= 7 {
                         let name = {
@@ -254,7 +256,9 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                                     format!("Profile {}", s.active_profile.saturating_add(1))
                                 })
                         };
-                        crate::osd::show(&app, s.active_profile, &name);
+                        let theme =
+                            crate::theme::resolve(&crate::theme::load_config(), s.active_profile);
+                        crate::osd::show(&app, s.active_profile, &name, &theme);
                     }
                 }
                 last_profile = Some(s.active_profile);

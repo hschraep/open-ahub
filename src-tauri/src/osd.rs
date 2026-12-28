@@ -49,16 +49,17 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Positions the OSD at the top-right of the monitor the cursor is on
-/// (fallback: primary monitor), emits "profile-osd" with the profile index
-/// and name, shows it, and hides it again after OSD_VISIBLE_MS.
-pub fn show(app: &AppHandle, profile: u8, name: &str) {
+/// (fallback: primary monitor), emits "profile-osd" with the profile index,
+/// name and the theme id active for that profile, shows it, and hides it
+/// again after OSD_VISIBLE_MS.
+pub fn show(app: &AppHandle, profile: u8, name: &str, theme: &str) {
     let Some(win) = app.get_webview_window("osd") else {
         return;
     };
     place(&win);
     let _ = win.emit(
         "profile-osd",
-        serde_json::json!({ "profile": profile, "name": name }),
+        serde_json::json!({ "profile": profile, "name": name, "theme": theme }),
     );
     let _ = win.show();
 

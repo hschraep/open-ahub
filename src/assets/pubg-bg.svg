@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <!-- VT3 Gen2 Hub: PUBG-theme ambient backdrop. Generic tactical/military
+       motifs only (map contours, scope, airdrop, pan, hazard stripes) — no
+       copyrighted logos or lettering. Amber on transparent; body color shows
+       through. Kept very low-opacity so UI text stays readable. -->
+  <defs>
+    <pattern id="pgrid" width="100" height="100" patternUnits="userSpaceOnUse">
+      <path d="M100 0H0V100" stroke="#ffa31a" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+    <pattern id="phazard" width="64" height="44" patternUnits="userSpaceOnUse">
+      <path d="M-10 44 L34 0 M22 44 L66 0 M54 44 L98 0" stroke="#ffa31a" stroke-opacity="0.045" stroke-width="14"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#pgrid)"/>
+
+  <!-- Airdrop flight path (dashed) -->
+  <path d="M60 90 L1540 300" stroke="#ffa31a" stroke-opacity="0.05" stroke-width="2" stroke-dasharray="16 12"/>
+
+  <!-- Airdrop crate under parachute, hanging on the flight path -->
+  <g transform="translate(790,245)" stroke="#ffb84d" stroke-opacity="0.075" stroke-width="3" stroke-linecap="round">
+    <path d="M-46 0 Q0 -52 46 0"/>
+    <path d="M-46 0 Q-23 -26 0 0 Q23 -26 46 0" stroke-opacity="0.05"/>
+    <path d="M-44 4 L-12 40 M44 4 L12 40 M0 -26 V40"/>
+    <rect x="-15" y="40" width="30" height="24" rx="3"/>
+    <path d="M-15 52 H15 M0 40 V64" stroke-opacity="0.05"/>
+  </g>
+
+  <!-- Topographic contour lines (bottom band) -->
+  <g stroke="#ffa31a" stroke-opacity="0.055" stroke-width="2">
+    <path d="M-40 690 C 180 630, 340 750, 580 692 S 980 612, 1230 682 S 1480 752, 1660 692"/>
+    <path d="M-40 730 C 180 670, 340 790, 580 732 S 980 652, 1230 722 S 1480 792, 1660 732"/>
+    <path d="M-40 770 C 180 710, 340 830, 580 772 S 980 692, 1230 762 S 1480 832, 1660 772"/>
+    <path d="M-40 810 C 180 750, 340 870, 580 812 S 980 732, 1230 802 S 1480 872, 1660 812"/>
+  </g>
+  <!-- Topographic contour lines (top-left cluster) -->
+  <g stroke="#ffa31a" stroke-opacity="0.045" stroke-width="2">
+    <path d="M-40 120 C 140 70, 260 170, 420 130 S 640 60, 760 110"/>
+    <path d="M-40 160 C 140 110, 260 210, 420 170 S 640 100, 780 150"/>
+    <path d="M-40 200 C 140 150, 260 250, 420 210 S 640 140, 800 190"/>
+  </g>
+
+  <!-- Sniper scope reticle -->
+  <g transform="translate(1210,560)" stroke="#ffa31a">
+    <circle r="170" stroke-opacity="0.075" stroke-width="2"/>
+    <circle r="128" stroke-opacity="0.05" stroke-width="1.5" stroke-dasharray="5 9"/>
+    <path d="M0 -196 V-60 M0 60 V196 M-196 0 H-60 M60 0 H196" stroke-opacity="0.08" stroke-width="2"/>
+    <path d="M0 -128 V-96 M0 96 V128 M-128 0 H-96 M96 0 H128" stroke-opacity="0.1" stroke-width="2"/>
+    <circle r="3.5" fill="#ffa31a" fill-opacity="0.16" stroke="none"/>
+    <circle cx="0" cy="-84" r="2.5" fill="#ffa31a" fill-opacity="0.12" stroke="none"/>
+    <circle cx="0" cy="84" r="2.5" fill="#ffa31a" fill-opacity="0.12" stroke="none"/>
+    <circle cx="-84" cy="0" r="2.5" fill="#ffa31a" fill-opacity="0.12" stroke="none"/>
+    <circle cx="84" cy="0" r="2.5" fill="#ffa31a" fill-opacity="0.12" stroke="none"/>
+  </g>
+
+  <!-- Frying-pan watermark (the iconic melee weapon) -->
+  <g transform="translate(330,430) rotate(-18)" stroke="#ffa31a" stroke-opacity="0.07" stroke-width="7" stroke-linecap="round">
+    <circle r="64"/>
+    <circle r="46" stroke-opacity="0.045" stroke-width="4"/>
+    <path d="M45 -45 L118 -118"/>
+    <path d="M100 -136 L136 -100"/>
+  </g>
+
+  <!-- Hazard stripes along the bottom edge -->
+  <rect y="856" width="1600" height="44" fill="url(#phazard)"/>
+</svg>

@@ -6,7 +6,7 @@
     <title>VT3 Gen2 Hub</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="app">
@@ -14,10 +14,16 @@
       <aside class="sidebar">
         <div class="brand">
           <div class="brand-icon">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="bi-mouse" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="6" y="2" width="12" height="20" rx="6"/>
               <line x1="12" y1="2" x2="12" y2="10"/>
               <circle cx="12" cy="14" r="1.5" fill="currentColor"/>
+            </svg>
+            <svg class="bi-pan" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9.5" cy="14.5" r="7"/>
+              <path d="M6.8 11.6 a4.6 4.6 0 0 1 3.4 -1.7" opacity="0.65"/>
+              <path d="M14.4 9.6 L19.8 4.2"/>
+              <path d="M18.2 2.6 L21.4 5.8"/>
             </svg>
           </div>
           <div class="brand-text">
@@ -440,6 +446,14 @@
                 <div class="field" style="margin-top:24px">
                   <div class="field-head"><label>Active Profile (device)</label><span class="value-badge" id="activeProfileValue">—</span></div>
                   <p class="hint">Clicking a profile card activates the profile on the device (incl. read-back). ✎ to rename (max. 12 characters).</p>
+                </div>
+                <div class="field" style="margin-top:24px">
+                  <div class="field-head"><label>Themes</label><span class="value-badge" id="themeActiveBadge">—</span></div>
+                  <div class="as-head" style="margin-top:4px"><span>Default theme</span></div>
+                  <div class="theme-chips" id="themeChips"></div>
+                  <div class="as-head"><span>Theme per profile</span></div>
+                  <div class="theme-prof-grid" id="themeProfileRows"></div>
+                  <p class="hint">Every profile can carry its own theme. The app (and the profile overlay) restyles automatically whenever the active profile changes — via the mouse button, auto-switch or this app. "Follow default" uses the default theme above.</p>
                 </div>
                 <div class="field" style="margin-top:24px">
                   <div class="field-head"><label>Auto-Switch (foreground process → profile)</label></div>
