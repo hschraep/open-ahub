@@ -7,6 +7,10 @@
 // thresholds mirror the in-app battery display (battClass() in src/main.js
 // and --green/--orange/--red in src/style.css). The cyan mouse glyph and
 // the transparent corners are left untouched.
+//
+// While the mouse charges (on the P5 dock or cable — status report byte 7
+// bit 1, see hid::parse_status), a yellow lightning bolt is drawn into the
+// bottom-right corner (draw_bolt).
 // ---------------------------------------------------------------------------
 
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -27,6 +31,9 @@ const MIN_STRIP_PX: u32 = 2;
 /// Current battery level — the icon's source of truth. `update()` keeps it
 /// current so the blink thread can always re-render with the live level.
 static CURRENT_PCT: AtomicU8 = AtomicU8::new(100);
+/// Current charging state (mouse on dock / cable) — same source-of-truth
+/// role as CURRENT_PCT for the blink thread.
+static CURRENT_CHARGING: AtomicBool = AtomicBool::new(false);
 /// True while the "update available" blink is active.
 static BLINK_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// Guard ensuring exactly one blink thread runs at a time.
@@ -65,9 +72,81 @@ fn strip_height(pct: u8, icon_h: u32) -> u32 {
     h.clamp(MIN_STRIP_PX, icon_h)
 }
 
+/// Charging bolt: yellow fill (#facc15) + dark outline (icon background
+/// color) for contrast against any battery-strip color.
+const BOLT_FILL: [u8; 3] = [0xFA, 0xCC, 0x15];
+const BOLT_OUTLINE: [u8; 3] = [0x0B, 0x0E, 0x14];
+
+/// Classic lightning bolt polygon, normalized 0..1 coordinates (y down).
+const BOLT_PTS: [(f32, f32); 6] = [
+    (0.62, 0.00),
+    (0.18, 0.58),
+    (0.44, 0.58),
+    (0.30, 1.00),
+    (0.82, 0.38),
+    (0.52, 0.38),
+];
+
+/// Point-in-polygon test (ray casting) — sufficient for the small bolt.
+fn point_inside(x: f32, y: f32, pts: &[(f32, f32)]) -> bool {
+    let mut inside = false;
+    let mut j = pts.len() - 1;
+    for i in 0..pts.len() {
+        let (xi, yi) = pts[i];
+        let (xj, yj) = pts[j];
+        if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
+/// Fills a polygon (ray casting per pixel center) with a flat color — no
+/// graphics dependencies needed for the bolt.
+fn fill_poly(rgba: &mut [u8], w: usize, h: usize, pts: &[(f32, f32)], color: [u8; 3]) {
+    for y in 0..h {
+        for x in 0..w {
+            if point_inside(x as f32 + 0.5, y as f32 + 0.5, pts) {
+                let i = (y * w + x) * 4;
+                rgba[i] = color[0];
+                rgba[i + 1] = color[1];
+                rgba[i + 2] = color[2];
+                rgba[i + 3] = 255;
+            }
+        }
+    }
+}
+
+/// Draws the charging bolt (dark outline, then yellow fill) into the
+/// bottom-right corner of the icon.
+fn draw_bolt(rgba: &mut [u8], w: usize, h: usize) {
+    let side = (((w.min(h)) as f32) * 0.46).round() as usize;
+    if side < 6 || w < side + 4 || h < side + 4 {
+        return; // icon too small for a legible bolt
+    }
+    let x0 = (w - side - 2) as f32;
+    let y0 = (h - side - 2) as f32;
+    let cx = x0 + side as f32 / 2.0;
+    let cy = y0 + side as f32 / 2.0;
+    let to_px = |(px, py): (f32, f32)| (x0 + px * side as f32, y0 + py * side as f32);
+    // Outline: the bolt scaled 1.35× around its own center.
+    let outline: Vec<(f32, f32)> = BOLT_PTS
+        .iter()
+        .map(|&p| {
+            let (x, y) = to_px(p);
+            (cx + (x - cx) * 1.35, cy + (y - cy) * 1.35)
+        })
+        .collect();
+    let fill: Vec<(f32, f32)> = BOLT_PTS.iter().map(|&p| to_px(p)).collect();
+    fill_poly(rgba, w, h, &outline, BOLT_OUTLINE);
+    fill_poly(rgba, w, h, &fill, BOLT_FILL);
+}
+
 /// Render the tray icon for a battery level (None only if the embedded
 /// base PNG cannot be decoded — then callers keep the plain icon).
-pub fn render(pct: u8) -> Option<Image<'static>> {
+/// `charging` adds the bolt badge in the bottom-right corner.
+pub fn render(pct: u8, charging: bool) -> Option<Image<'static>> {
     let (base, w, h) = base_icon()?;
     let mut rgba = base.clone();
     let strip = strip_height(pct, *h) as usize;
@@ -88,13 +167,16 @@ pub fn render(pct: u8) -> Option<Image<'static>> {
             }
         }
     }
+    if charging {
+        draw_bolt(&mut rgba, *w as usize, *h as usize);
+    }
     Some(Image::new_owned(rgba, *w, *h))
 }
 
 /// Normal icon plus an orange notification badge (top-right, white ring) —
 /// the "update available" alert variant the blink toggles to.
-pub fn render_alert(pct: u8) -> Option<Image<'static>> {
-    let img = render(pct)?;
+pub fn render_alert(pct: u8, charging: bool) -> Option<Image<'static>> {
+    let img = render(pct, charging)?;
     let w = img.width() as usize;
     let h = img.height() as usize;
     let mut rgba = img.rgba().to_vec();
@@ -130,13 +212,14 @@ pub fn render_alert(pct: u8) -> Option<Image<'static>> {
 /// Push a battery-level icon to the managed tray (no-op without tray or
 /// base icon). Safe from background threads: TrayIcon::set_icon dispatches
 /// to the main thread internally. While the update blink is active the
-/// blink thread owns the icon; this only records the new level.
-pub fn update(app: &AppHandle, pct: u8) {
+/// blink thread owns the icon; this only records the new state.
+pub fn update(app: &AppHandle, pct: u8, charging: bool) {
     CURRENT_PCT.store(pct, Ordering::SeqCst);
+    CURRENT_CHARGING.store(charging, Ordering::SeqCst);
     if BLINK_ACTIVE.load(Ordering::SeqCst) {
         return;
     }
-    let Some(img) = render(pct) else { return };
+    let Some(img) = render(pct, charging) else { return };
     if let Some(tray) = app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>() {
         let _ = tray.set_icon(Some(img));
     }
@@ -165,10 +248,11 @@ pub fn set_blink(app: &AppHandle, active: bool) {
         while BLINK_ACTIVE.load(Ordering::SeqCst) {
             alert = !alert;
             let pct = CURRENT_PCT.load(Ordering::SeqCst);
+            let charging = CURRENT_CHARGING.load(Ordering::SeqCst);
             let img = if alert {
-                render_alert(pct)
+                render_alert(pct, charging)
             } else {
-                render(pct)
+                render(pct, charging)
             };
             if let (Some(img), Some(tray)) =
                 (img, app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>())
@@ -179,8 +263,9 @@ pub fn set_blink(app: &AppHandle, active: bool) {
         }
         // Blinking stopped — restore the normal icon.
         let pct = CURRENT_PCT.load(Ordering::SeqCst);
+        let charging = CURRENT_CHARGING.load(Ordering::SeqCst);
         if let (Some(img), Some(tray)) =
-            (render(pct), app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>())
+            (render(pct, charging), app.try_state::<tauri::tray::TrayIcon<tauri::Wry>>())
         {
             let _ = tray.set_icon(Some(img));
         }
@@ -212,7 +297,7 @@ mod tests {
 
     #[test]
     fn full_battery_is_thin_strip_only() {
-        let img = render(100).expect("embedded tray.png");
+        let img = render(100, false).expect("embedded tray.png");
         let w = img.width() as usize;
         let px = img.rgba();
         // Row 1 lies inside the 2 px strip: background is green now.
@@ -225,7 +310,7 @@ mod tests {
 
     #[test]
     fn half_battery_recolors_bg_and_keeps_glyph() {
-        let img = render(50).expect("embedded tray.png");
+        let img = render(50, false).expect("embedded tray.png");
         let w = img.width() as usize;
         let px = img.rgba();
         let at = |x: usize, y: usize| &px[(y * w + x) * 4..(y * w + x) * 4 + 4];
@@ -240,8 +325,8 @@ mod tests {
 
     #[test]
     fn alert_badge_marks_top_right() {
-        let img = render_alert(100).expect("render_alert");
-        let normal = render(100).expect("render");
+        let img = render_alert(100, false).expect("render_alert");
+        let normal = render(100, false).expect("render");
         // Same dimensions as the normal icon.
         assert_eq!((img.width(), img.height()), (normal.width(), normal.height()));
         let w = img.width() as usize;
@@ -254,5 +339,35 @@ mod tests {
         let i = (cy * w + cx) * 4;
         assert_eq!(&px[i..i + 3], &ORANGE[..]);
         assert_eq!(px[i + 3], 255);
+    }
+
+    /// The charging variant adds a yellow bolt in the bottom-right corner;
+    /// the normal icon has no bolt-yellow pixels anywhere (the orange strip
+    /// at 50 % is excluded by the green channel: 158 < 180).
+    #[test]
+    fn charging_bolt_appears_bottom_right_only() {
+        let normal = render(50, false).expect("render");
+        let charging = render(50, true).expect("render");
+        let w = charging.width() as usize;
+        let h = charging.height() as usize;
+        let is_bolt = |p: &[u8]| p[0] > 230 && p[1] > 180 && p[2] < 90;
+        let px = charging.rgba();
+        let mut bolt_px = 0;
+        for y in 0..h {
+            for x in 0..w {
+                let i = (y * w + x) * 4;
+                if is_bolt(&px[i..i + 4]) {
+                    bolt_px += 1;
+                    // The bolt must stay inside the bottom-right quadrant.
+                    assert!((x as i32 + 1) * 2 >= w as i32);
+                    assert!((y as i32 + 1) * 2 >= h as i32);
+                }
+            }
+        }
+        assert!(bolt_px > 20, "charging icon should contain a visible bolt");
+        let npx = normal.rgba();
+        for i in (0..npx.len()).step_by(4) {
+            assert!(!is_bolt(&npx[i..i + 4]), "normal icon must not contain the bolt");
+        }
     }
 }

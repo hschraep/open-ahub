@@ -218,6 +218,9 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
     // Last battery level drawn into the tray icon (tray_icon.rs) — only
     // re-render when the level actually changes.
     let mut last_tray_pct: Option<u8> = None;
+    // Last charging state: the tray icon re-renders on change; the charging
+    // OSD fires on real transitions only (first report = baseline, no OSD).
+    let mut last_charging: Option<bool> = None;
     // Last active profile (osd.rs trigger): the first report after
     // connect/reconnect only establishes the baseline — no OSD for it.
     let mut last_profile: Option<u8> = None;
@@ -238,11 +241,24 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                     .lock()
                     .unwrap()
                     .on_report(s.battery_percent, crate::battery::now_secs());
-                // Tray icon battery strip: re-render on level change only.
-                if last_tray_pct != Some(s.battery_percent) {
+                // Tray icon battery strip + charging bolt: re-render when
+                // the level or the charging state changes.
+                if last_tray_pct != Some(s.battery_percent)
+                    || last_charging != Some(s.charging)
+                {
                     last_tray_pct = Some(s.battery_percent);
-                    crate::tray_icon::update(&app, s.battery_percent);
+                    crate::tray_icon::update(&app, s.battery_percent, s.charging);
                 }
+                // Charging OSD (⚡): fires on real dock on/off transitions —
+                // the first report only establishes the baseline (no OSD).
+                if let Some(prev) = last_charging {
+                    if prev != s.charging {
+                        let theme =
+                            crate::theme::resolve(&crate::theme::load_config(), s.active_profile);
+                        crate::osd::show_charge(&app, s.charging, s.battery_percent, &theme);
+                    }
+                }
+                last_charging = Some(s.charging);
                 if lost_sent {
                     lost_sent = false;
                     let _ = app.emit("device-found", ());

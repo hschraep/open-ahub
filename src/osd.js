@@ -1,5 +1,6 @@
-// Profile OSD page (osd.html): renders the "profile-osd" event the backend
-// emits when the active profile changed. The window itself is owned by the
+// OSD page (osd.html): renders the "profile-osd" event the backend emits
+// when the active profile changed, and the "charge-osd" event when the
+// mouse goes on / off the charging dock. The window itself is owned by the
 // backend (position, show, auto-hide) — this script only fills the card and
 // restarts the one-shot CSS animation.
 
@@ -8,10 +9,18 @@ import { listen } from "@tauri-apps/api/event";
 import panEliteUrl from "./assets/pan-elite.png";
 
 const card = document.getElementById("card");
+const labelEl = document.getElementById("osdLabel");
 const nameEl = document.getElementById("osdName");
 const metaEl = document.getElementById("osdMeta");
 const panImg = document.querySelector(".osd-pan-img");
 if (panImg) panImg.src = panEliteUrl;
+
+// Restart the animation: drop the class, force reflow, re-add it.
+function restartAnimation() {
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+}
 
 function render(payload) {
   const profile = Number(payload?.profile ?? 0);
@@ -22,15 +31,30 @@ function render(payload) {
   // osd.html and simply fall back to the default look.
   const theme = String(payload?.theme ?? "").trim();
   document.documentElement.dataset.theme = theme || "default";
+  document.documentElement.dataset.charge = "off";
+  labelEl.textContent = "Profile";
   nameEl.textContent = name;
   metaEl.textContent = `${idx + 1} / 8`;
-  // Restart the animation: drop the class, force reflow, re-add it.
-  card.classList.remove("show");
-  void card.offsetWidth;
-  card.classList.add("show");
+  restartAnimation();
+}
+
+// Charging OSD: ⚡ bolt card when the mouse goes on / off the charging dock
+// (status-loop transition in live.rs). Same window + theme as the profile
+// OSD; data-charge="on" swaps the card icon to the bolt (osd.html).
+function renderCharge(payload) {
+  const charging = !!payload?.charging;
+  const pct = Math.max(0, Math.min(100, Number(payload?.pct ?? 0)));
+  const theme = String(payload?.theme ?? "").trim();
+  document.documentElement.dataset.theme = theme || "default";
+  document.documentElement.dataset.charge = charging ? "on" : "off";
+  labelEl.textContent = "Battery";
+  nameEl.textContent = charging ? "Charging" : "Charging stopped";
+  metaEl.textContent = `${pct} %`;
+  restartAnimation();
 }
 
 // Desktop only: pure web (WebHID) mode has no OSD window.
 if (window.__TAURI_INTERNALS__) {
   listen("profile-osd", (e) => render(e.payload)).catch(() => {});
+  listen("charge-osd", (e) => renderCharge(e.payload)).catch(() => {});
 }

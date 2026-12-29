@@ -247,6 +247,8 @@ function renderBatteryLive(st) {
   const link = $("#batteryLink");
   const rssi = $("#batteryRssi");
   const hb = $("#batteryHeartbeat");
+  const bolt = $("#batteryBolt");
+  const chargeRow = $("#batteryCharging");
   if (!st) {
     pctEl.textContent = "Battery —";
     fill.style.width = "0%";
@@ -256,6 +258,8 @@ function renderBatteryLive(st) {
     if (link) link.textContent = connected ? "Waiting for status report…" : "Not connected";
     if (rssi) rssi.textContent = "RSSI —";
     if (hb) hb.textContent = connected ? "waiting…" : "—";
+    if (bolt) bolt.style.display = "none";
+    if (chargeRow) chargeRow.textContent = "—";
     return;
   }
   const p = Math.max(0, Math.min(100, st.battery_percent));
@@ -275,6 +279,8 @@ function renderBatteryLive(st) {
   }
   if (rssi) rssi.textContent = st.connection === 0 ? `RSSI ${st.rf_rssi}` : "RSSI — (USB)";
   if (hb) hb.textContent = `Last report ${new Date().toLocaleTimeString()}`;
+  if (bolt) bolt.style.display = st.charging ? "" : "none";
+  if (chargeRow) chargeRow.textContent = st.charging ? "Charging" : "Not charging";
 }
 
 // Dashboard: 8 profile buttons with quick selection.
@@ -1881,7 +1887,7 @@ $("#demoBtn").addEventListener("click", () => {
   renderProfileLive();
   renderBatteryLive({
     connection: 0, rf_connected: true, rf_rssi: 42,
-    battery_percent: 87, active_profile: currentProfile,
+    battery_percent: 87, active_profile: currentProfile, charging: false,
   });
   toast("Demo data loaded — no hardware access possible", "info");
 });

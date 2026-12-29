@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
-// Profile OSD (G HUB style): a small always-on-top overlay in the top-right
-// corner of the screen that briefly shows the newly active profile whenever
-// it changes (device button, auto-switch or app command). Created hidden in
+// Profile & charging OSD (G HUB style): a small always-on-top overlay in the
+// top-right corner of the screen that briefly shows the newly active profile
+// whenever it changes (device button, auto-switch or app command) — and the
+// charging state when the mouse goes on / off the dock. Created hidden in
 // setup; the status loop (live.rs) triggers show(). The window never steals
 // focus (WS_EX_NOACTIVATE via focusable(false)) and never intercepts clicks
 // (WS_EX_TRANSPARENT via set_ignore_cursor_events) — safe during gaming.
@@ -49,19 +50,16 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Positions the OSD at the top-right of the monitor the cursor is on
-/// (fallback: primary monitor), emits "profile-osd" with the profile index,
-/// name and the theme id active for that profile, shows it, and hides it
-/// again after OSD_VISIBLE_MS.
-pub fn show(app: &AppHandle, profile: u8, name: &str, theme: &str) {
+/// Positions the window at the top-right of the monitor the cursor is on
+/// (fallback: primary monitor), emits `event` with `payload`, shows it, and
+/// hides it again after OSD_VISIBLE_MS — unless a newer OSD superseded it
+/// in the meantime (rapid consecutive events).
+fn present(app: &AppHandle, event: &str, payload: serde_json::Value) {
     let Some(win) = app.get_webview_window("osd") else {
         return;
     };
     place(&win);
-    let _ = win.emit(
-        "profile-osd",
-        serde_json::json!({ "profile": profile, "name": name, "theme": theme }),
-    );
+    let _ = win.emit(event, payload);
     let _ = win.show();
     // Click-through: the overlay must never intercept mouse input. Applied
     // after show() so the window is realized on all platforms (see create()).
@@ -75,6 +73,27 @@ pub fn show(app: &AppHandle, profile: u8, name: &str, theme: &str) {
             let _ = win2.hide();
         }
     });
+}
+
+/// Profile OSD: emits "profile-osd" with the profile index, name and the
+/// theme id active for that profile.
+pub fn show(app: &AppHandle, profile: u8, name: &str, theme: &str) {
+    present(
+        app,
+        "profile-osd",
+        serde_json::json!({ "profile": profile, "name": name, "theme": theme }),
+    );
+}
+
+/// Charging OSD (⚡): emits "charge-osd" when the mouse goes on / off the
+/// charging dock (dock on/off transition detected by the status loop,
+/// live.rs). Same window, placement and auto-hide as the profile OSD.
+pub fn show_charge(app: &AppHandle, charging: bool, pct: u8, theme: &str) {
+    present(
+        app,
+        "charge-osd",
+        serde_json::json!({ "charging": charging, "pct": pct, "theme": theme }),
+    );
 }
 
 /// Moves the window to the top-right corner of the monitor to use.

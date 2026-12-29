@@ -88,9 +88,10 @@
               <span class="chip-dot"></span>
               <span id="profileChipText">Profile —</span>
             </div>
-            <div class="device-chip" id="batteryChip" title="Battery – live from status report (~3 s)">
+            <div class="device-chip" id="batteryChip" title="Battery – live from status report (~3 s). The lightning bolt shows the mouse is charging (on the dock).">
               <span class="chip-dot"></span>
               <span id="batteryChipText">Battery —</span>
+              <svg class="charge-bolt" id="batteryBolt" style="display:none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 L5 13 H10 L8 22 L19 9 H13 Z" /></svg>
               <span class="mini-bar"><span class="mini-fill" id="batteryFill"></span></span>
             </div>
             <div class="device-chip" id="deviceChip">
@@ -188,6 +189,7 @@
                     </div>
                   </div>
                   <div class="info-row"><span>Status report</span><strong id="batteryHeartbeat">waiting…</strong></div>
+                  <div class="info-row"><span>Charging</span><strong id="batteryCharging">—</strong></div>
                   <div class="info-row"><span>Tracking since</span><strong id="batteryTrackSince">—</strong></div>
                   <div class="info-row"><span>Level unchanged since</span><strong id="batteryUnchanged">—</strong></div>
                   <div class="info-row"><span>Awake time (tracked)</span><strong id="batteryAwake">—</strong></div>

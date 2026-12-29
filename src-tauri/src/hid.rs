@@ -435,11 +435,46 @@ pub struct StatusInfo {
     pub dpi_x: u16,
     pub dpi_y: u16,
     pub battery_percent: u8,
+    /// true = mouse is charging (on the charging dock or cable). Source:
+    /// status report byte 7 bit 1 — verified 12/2026 on VT3 Gen 2 + P5
+    /// dock, see parse_status().
+    pub charging: bool,
     pub rf_connected: bool,
     pub rf_rssi: u8,
     pub polling_code: u8,
     pub active_profile: u8,
     pub sensor_mode: u8,
+}
+
+/// Parses a raw 0x07 status report (report-ID byte + payload, ≥ 19 bytes).
+/// Pure function so the byte layout is unit-testable against captured
+/// frames (see tests below).
+///
+/// Charging = byte 7 bit 1 (`0x02`) — hardware-verified 12/2026 on VT3
+/// Gen 2 + P5 dock: captured reports toggle byte 7 exactly with docking
+/// (0x01 idle ↔ 0x02 charging; a short 0x00 burst right after undocking is
+/// a wake-up transient, not charging). The VT3S reference protocol
+/// additionally lists a charging flag in byte 9 (0x01/0x02); on this model
+/// byte 9 was 0x00 in every captured frame, but the check is kept for
+/// cable-charging compatibility.
+pub fn parse_status(raw: &[u8]) -> Option<StatusInfo> {
+    if raw.len() < 19 || raw[0] != 0x07 {
+        return None;
+    }
+    let b = &raw[1..];
+    Some(StatusInfo {
+        connection: b[0] & 0x0F,
+        dpi_stage: b[1],
+        dpi_x: u16::from_le_bytes([b[2], b[3]]),
+        dpi_y: u16::from_le_bytes([b[4], b[5]]),
+        battery_percent: b[7],
+        charging: b[6] & 0x02 != 0 || b[8] & 0x03 != 0,
+        rf_connected: b[17] & 0x80 != 0,
+        rf_rssi: b[17] & 0x7F,
+        polling_code: b[10],
+        active_profile: b[11],
+        sensor_mode: b[16],
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -881,22 +916,7 @@ impl RapooDevice {
 
     /// Waits (up to ~800 ms) for the next status report (ID 7).
     pub fn read_status(&self) -> Option<StatusInfo> {
-        self.read_status_raw_timeout(800)
-            .map(|raw| {
-                let b = &raw[1..];
-                StatusInfo {
-                    connection: b[0] & 0x0F,
-                    dpi_stage: b[1],
-                    dpi_x: u16::from_le_bytes([b[2], b[3]]),
-                    dpi_y: u16::from_le_bytes([b[4], b[5]]),
-                    battery_percent: b[7],
-                    rf_connected: b[17] & 0x80 != 0,
-                    rf_rssi: b[17] & 0x7F,
-                    polling_code: b[10],
-                    active_profile: b[11],
-                    sensor_mode: b[16],
-                }
-            })
+        self.read_status_raw_timeout(800).as_deref().and_then(parse_status)
     }
 
     /// Like read_status, but with a longer wait – returns the raw
@@ -1103,6 +1123,44 @@ pub fn allowed_sensor_modes(polling_code: u8) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Byte layout of the 0x07 status report, pinned to frames captured
+    /// 12/2026 from /dev/hidraw5 (VT3 Gen 2, ~3 s heartbeat, P5 dock).
+    #[test]
+    fn parse_status_layout_and_charging_bit() {
+        // Wireless, NOT on the dock (baseline before docking):
+        let idle: Vec<u8> = vec![
+            0x07, 0x10, 0x03, 0x40, 0x06, 0x40, 0x06, 0x01, 0x40, 0x00, 0x03,
+            0x01, 0x00, 0x12, 0x46, 0x01, 0x02, 0x02, 0xC3,
+        ];
+        let s = parse_status(&idle).expect("idle frame");
+        assert!(!s.charging, "byte 7 = 0x01 → not charging");
+        assert_eq!(s.battery_percent, 0x40);
+        assert_eq!(s.connection, 0x10 & 0x0F);
+        assert_eq!((s.dpi_x, s.dpi_y), (1600, 1600));
+        assert!(s.rf_connected);
+        assert_eq!(s.rf_rssi, 0x43);
+        assert_eq!(s.polling_code, 0x01);
+        assert_eq!(s.active_profile, 0x00);
+        // On the P5 dock (charging): byte 7 toggles 0x01 → 0x02, battery
+        // climbing (64 → 67 % within minutes of contact charging).
+        let docked: Vec<u8> = vec![
+            0x07, 0x10, 0x03, 0x40, 0x06, 0x40, 0x06, 0x02, 0x43, 0x00, 0x03,
+            0x01, 0x00, 0x12, 0x46, 0x01, 0x02, 0x02, 0xAA,
+        ];
+        let c = parse_status(&docked).expect("docked frame");
+        assert!(c.charging, "byte 7 = 0x02 → charging");
+        assert_eq!(c.battery_percent, 67);
+        // Wake-up transient right after undocking (byte 7 = 0x00 burst):
+        // not charging either.
+        let mut transient = docked.clone();
+        transient[7] = 0x00;
+        transient[8] = 0x46;
+        assert!(!parse_status(&transient).expect("transient frame").charging);
+        // Malformed frames are rejected.
+        assert!(parse_status(&idle[..18]).is_none());
+        assert!(parse_status(&[0x0A, 0x00]).is_none());
+    }
 
     #[test]
     fn key_action_serde_shapes() {

@@ -1400,7 +1400,9 @@ fn main() {
                 let state = app.state::<AppState>();
                 let snap = state.shared.battery.lock().unwrap().snapshot(battery::now_secs());
                 if snap.first_seen != 0 {
-                    tray_icon::update(app.handle(), snap.last_pct);
+                    // Charging state is unknown at startup — the first status
+                    // report (~3 s) corrects the tray icon.
+                    tray_icon::update(app.handle(), snap.last_pct, false);
                 }
             }
 

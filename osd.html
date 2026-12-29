@@ -178,6 +178,18 @@
       html[data-theme="pubg-elite"] .osd-mouse,
       html[data-theme="pubg-elite"] .osd-pan { display: none; }
       html[data-theme="pubg-elite"] .osd-pan-img { display: block; mix-blend-mode: screen; }
+      /* Charging OSD (html[data-charge="on"], set by osd.js from the
+         "charge-osd" payload): the bolt replaces the profile icon and burns
+         charging-yellow regardless of the active theme. */
+      .osd-bolt { display: none; }
+      html[data-charge="on"] .osd-mouse,
+      html[data-charge="on"] .osd-pan,
+      html[data-charge="on"] .osd-pan-img { display: none; }
+      html[data-charge="on"] .osd-bolt {
+        display: block;
+        color: #facc15;
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.55));
+      }
     </style>
   </head>
   <body>
@@ -194,8 +206,11 @@
         <path d="M18.2 2.6 L21.4 5.8"/>
       </svg>
       <img class="osd-icon osd-pan-img" alt="" />
+      <svg class="osd-icon osd-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M13 2 L5 13 H10 L8 22 L19 9 H13 Z"/>
+      </svg>
       <div class="osd-text">
-        <div class="osd-label">Profile</div>
+        <div class="osd-label" id="osdLabel">Profile</div>
         <div class="osd-name" id="osdName"></div>
       </div>
       <div class="osd-meta" id="osdMeta"></div>

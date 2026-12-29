@@ -358,6 +358,9 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .device-chip.connected .chip-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .device-chip.connected { color: var(--text); }
 
+/* Charging bolt (battery chip) — visible while the mouse charges on the dock. */
+.charge-bolt { width: 13px; height: 13px; fill: #facc15; filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.55)); flex: none; }
+
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
 .btn {

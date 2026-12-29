@@ -98,6 +98,9 @@ function parseStatus(d) {
     dpi_x: d[2] | (d[3] << 8),
     dpi_y: d[4] | (d[5] << 8),
     battery_percent: d[7],
+    // Charging: byte 7 bit 1 / byte 9 flags — same layout as parse_status()
+    // in src-tauri/src/hid.rs (verified on VT3 Gen 2 + P5 dock, 12/2026).
+    charging: (d[6] & 0x02) !== 0 || (d[8] & 0x03) !== 0,
     rf_connected: (d[17] & 0x80) !== 0,
     rf_rssi: d[17] & 0x7f,
     polling_code: d[10],
