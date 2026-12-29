@@ -4,10 +4,14 @@
 // restarts the one-shot CSS animation.
 
 import { listen } from "@tauri-apps/api/event";
+// Generated pan badge for the PUBG Elite theme (vite bundles this in builds).
+import panEliteUrl from "./assets/pan-elite.png";
 
 const card = document.getElementById("card");
 const nameEl = document.getElementById("osdName");
 const metaEl = document.getElementById("osdMeta");
+const panImg = document.querySelector(".osd-pan-img");
+if (panImg) panImg.src = panEliteUrl;
 
 function render(payload) {
   const profile = Number(payload?.profile ?? 0);

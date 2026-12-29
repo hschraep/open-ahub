@@ -71,6 +71,40 @@ html[data-theme="pubg"] {
   --map-b: #120e07;
 }
 
+/* PUBG Elite: deep gunmetal + gold accents, paired with AI-generated
+   battle-royale art (src/assets/pubg-elite-*.png) under heavy dark
+   overlays so text stays readable. Palette family of the PUBG theme,
+   pushed darker and gold instead of amber. */
+html[data-theme="pubg-elite"] {
+  --bg: #0c0a06;
+  --sidebar: #100d08;
+  --card: #171309;
+  --card-hover: #1f1a0d;
+  --border: #2e2614;
+  --border-light: #3f351d;
+  --text: #f3ecd9;
+  --text-dim: #b3a884;
+  --text-muted: #7d7458;
+  --cyan: #ffc531;
+  --cyan-dim: rgba(255, 197, 49, 0.12);
+  --purple: #d4a94e;
+  --purple-dim: rgba(212, 169, 78, 0.12);
+  --accent-rgb: 255, 197, 49;
+  --bg-rgb: 12, 10, 6;
+  --accent-2: #e09a26;
+  --accent-3: #c77f1a;
+  --inset: #0a0805;
+  --inset-deep: #060503;
+  --on-accent: #1a1204;
+  --hero-bg: linear-gradient(135deg, #1c160a 0%, #120e07 60%, #191307 100%);
+  --illus-a: #2b2312;
+  --illus-b: #120e07;
+  --illus-edge: #3f351d;
+  --illus-deep: #060503;
+  --map-a: #241d0e;
+  --map-b: #100c06;
+}
+
 /* Synthwave: neon pink on deep purple. */
 html[data-theme="synthwave"] {
   --bg: #0d0217;
@@ -639,6 +673,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 /* Display font per theme; body text stays on the default UI font. */
 :root { --font-display: 'Inter', sans-serif; }
 html[data-theme="pubg"] { --font-display: 'Oswald', 'Inter', sans-serif; }
+html[data-theme="pubg-elite"] { --font-display: 'Oswald', 'Inter', sans-serif; }
 html[data-theme="matrix"] { --font-display: 'JetBrains Mono', monospace; }
 html[data-theme="retro"] { --font-display: 'JetBrains Mono', monospace; }
 
@@ -648,6 +683,9 @@ html[data-theme="retro"] { --font-display: 'JetBrains Mono', monospace; }
 html[data-theme="pubg"] .topbar-left h1,
 html[data-theme="pubg"] .hero-card h2,
 html[data-theme="pubg"] .brand-text strong,
+html[data-theme="pubg-elite"] .topbar-left h1,
+html[data-theme="pubg-elite"] .hero-card h2,
+html[data-theme="pubg-elite"] .brand-text strong,
 html[data-theme="matrix"] .topbar-left h1,
 html[data-theme="matrix"] .hero-card h2,
 html[data-theme="matrix"] .brand-text strong,
@@ -656,6 +694,7 @@ html[data-theme="retro"] .hero-card h2,
 html[data-theme="retro"] .brand-text strong { text-transform: uppercase; letter-spacing: 1px; }
 /* Display fonts + uppercase are wider than Inter — keep the hero title on one line. */
 html[data-theme="pubg"] .hero-card h2,
+html[data-theme="pubg-elite"] .hero-card h2,
 html[data-theme="matrix"] .hero-card h2,
 html[data-theme="retro"] .hero-card h2 { white-space: nowrap; }
 
@@ -709,10 +748,37 @@ html[data-theme="pubg"] .hero-card {
   background-position: center, center;
   background-size: cover, cover;
 }
+/* PUBG Elite: generated raster art (SDXL) instead of SVG line art. The
+   gradient overlay keeps the left side dark enough for the hero text;
+   the ambient body layer is tiled under a near-opaque wash. */
+html[data-theme="pubg-elite"] body {
+  background-color: var(--bg);
+  background-image: linear-gradient(rgba(var(--bg-rgb), 0.88), rgba(var(--bg-rgb), 0.94)), url('./assets/pubg-elite-bg.png');
+  background-repeat: repeat, no-repeat;
+  background-position: center;
+  background-size: auto, cover;
+  background-attachment: scroll, fixed;
+}
+html[data-theme="pubg-elite"] .hero-card {
+  background-image: linear-gradient(90deg, rgba(var(--bg-rgb), 0.94) 0%, rgba(var(--bg-rgb), 0.62) 52%, rgba(var(--bg-rgb), 0.3) 100%), url('./assets/pubg-elite-hero.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+}
 /* Brand icon: frying pan instead of mouse while PUBG is active. */
 .brand-icon .bi-pan { display: none; }
 html[data-theme="pubg"] .brand-icon .bi-mouse { display: none; }
 html[data-theme="pubg"] .brand-icon .bi-pan { display: block; }
+/* PUBG Elite: the generated pan art (src/assets/pan-elite.png) replaces
+   both glyphs — the icon box becomes a dark badge tile with the golden
+   pan, matching the theme's generated hero/body art. */
+html[data-theme="pubg-elite"] .brand-icon .bi-mouse,
+html[data-theme="pubg-elite"] .brand-icon .bi-pan { display: none; }
+html[data-theme="pubg-elite"] .brand-icon {
+  background-image: url('./assets/pan-elite.png');
+  background-size: cover;
+  background-position: center;
+}
 
 /* ---------- Matrix / Retro LCD / Solarized: backdrops ---------- */
 /* Matrix: code-rain streaks (src/assets/matrix-bg.svg) under faint CRT

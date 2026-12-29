@@ -19,6 +19,12 @@ export const THEMES = [
     swatch: ["#131009", "#ffa31a"],
   },
   {
+    id: "pubg-elite",
+    name: "PUBG Elite",
+    desc: "Gold on gunmetal with generated battle-royale art",
+    swatch: ["#0c0a06", "#ffc531"],
+  },
+  {
     id: "synthwave",
     name: "Synthwave",
     desc: "Neon pink on deep purple",

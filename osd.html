@@ -34,6 +34,18 @@
         --osd-meta: #b0a688;
         --osd-font: "Oswald", "Segoe UI", system-ui, sans-serif;
       }
+      html[data-theme="pubg-elite"] {
+        --osd-bg1: rgba(23, 19, 9, 0.96);
+        --osd-bg2: rgba(12, 10, 6, 0.96);
+        --osd-edge: rgba(255, 197, 49, 0.35);
+        --osd-text: #f3ecd9;
+        --osd-accent: #ffc531;
+        --osd-accent-soft: rgba(255, 197, 49, 0.12);
+        --osd-accent-edge: rgba(255, 197, 49, 0.3);
+        --osd-glow: rgba(255, 197, 49, 0.45);
+        --osd-meta: #b3a884;
+        --osd-font: "Oswald", "Segoe UI", system-ui, sans-serif;
+      }
       html[data-theme="synthwave"] {
         --osd-bg1: rgba(26, 11, 46, 0.96);
         --osd-bg2: rgba(13, 2, 23, 0.96);
@@ -156,10 +168,16 @@
         border-radius: 999px;
         padding: 3px 10px;
       }
-      /* PUBG theme: frying pan instead of mouse icon */
+      /* PUBG themes: frying pan instead of mouse icon. Elite uses the
+         generated pan art (img, screen-blended so its near-black field
+         vanishes into the dark card). */
       .osd-pan { display: none; }
       html[data-theme="pubg"] .osd-mouse { display: none; }
       html[data-theme="pubg"] .osd-pan { display: block; }
+      .osd-pan-img { display: none; filter: none; }
+      html[data-theme="pubg-elite"] .osd-mouse,
+      html[data-theme="pubg-elite"] .osd-pan { display: none; }
+      html[data-theme="pubg-elite"] .osd-pan-img { display: block; mix-blend-mode: screen; }
     </style>
   </head>
   <body>
@@ -175,6 +193,7 @@
         <path d="M14.4 9.6 L19.8 4.2"/>
         <path d="M18.2 2.6 L21.4 5.8"/>
       </svg>
+      <img class="osd-icon osd-pan-img" alt="" />
       <div class="osd-text">
         <div class="osd-label">Profile</div>
         <div class="osd-name" id="osdName"></div>
