@@ -16,11 +16,46 @@ Native desktop configurator for Rapoo VT-series gaming mice — **82 models auto
 
 ## Screenshots
 
-![Dashboard](docs/screenshots/dashboard.png)
+All shots taken in demo mode (no hardware required); serial numbers are pixelated.
 
-![DPI stages editor](docs/screenshots/dpi-stages.png)
+### App views
 
-![RGB charging dock](docs/screenshots/rgb-light.png)
+![Dashboard — device overview, battery tracking, quick settings](docs/screenshots/dashboard.png)
+*Dashboard — device overview, battery tracking, quick settings*
+
+![Performance — polling & scan rate, sensor presets, lift-off distance, debounce](docs/screenshots/performance.png)
+*Performance — polling & scan rate, sensor presets, lift-off distance, debounce*
+
+![DPI Stages — 7-stage editor with chart](docs/screenshots/dpi-stages.png)
+*DPI Stages — 7-stage editor with chart*
+
+![Buttons — per-profile mapping, combo editor, global macro slots](docs/screenshots/buttons.png)
+*Buttons — per-profile mapping (10 slots), combo editor, 12 global macro slots*
+
+![RGB Light — charging dock effects, brightness, speed, color](docs/screenshots/rgb-light.png)
+*RGB Light — charging dock (P5 Plus): effects, brightness, speed, color*
+
+![Profiles — 8 on-device profiles and per-profile theme selection](docs/screenshots/profiles.png)
+*Profiles — 8 on-device profiles with per-profile theme selection*
+
+![Advanced — EEPROM backup/restore and raw register access](docs/screenshots/advanced.png)
+*Advanced — EEPROM backup/restore and raw register access*
+
+### Multi-model support & OSD
+
+![Unverified model (VT9 MAX): reads unrestricted, writes gated behind expert mode](docs/screenshots/model-banner.png)
+*Unverified model (VT9 MAX): reads are unrestricted, writes ask for expert-mode confirmation*
+
+![Profile OSD overlay — default theme](docs/screenshots/osd-default.png)
+![Profile OSD overlay — PUBG theme](docs/screenshots/osd-pubg.png)
+*Profile OSD — the on-screen overlay on every profile switch (default + PUBG theme)*
+
+### Themes (6 palettes)
+
+![PUBG theme](docs/screenshots/theme-pubg.png)
+![Matrix theme](docs/screenshots/theme-matrix.png)
+![Solarized theme](docs/screenshots/theme-solarized.png)
+*Theme examples: PUBG, Matrix, Solarized — six palettes total, per profile*
 
 ## License
 

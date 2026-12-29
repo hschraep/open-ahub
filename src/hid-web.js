@@ -704,6 +704,7 @@ export async function invoke(cmd, args = {}) {
       if (!device) throw new Error("No device connected");
       return { vid: "0x24AE", pid: pidHex(device.productId), firmware: "0x0105", serial: device.serialNumber ?? "", manufacturer: "Rapoo", product: device.productName ?? "", connected: true, ...modelDto(currentModel) };
     case "models_list": return deviceModels.models;
+    case "app_version": return __APP_VERSION__;
     case "set_expert_writes": expertWrites = !!args.enabled; return expertWrites;
     case "read_all_settings": return readSettings(args.profile);
     case "set_setting": await applySetting(args.profile, args.value); return readSettings(args.profile);

@@ -386,7 +386,7 @@ function renderSettings() {
   setToggle("#flagLowBatt", s.low_battery_led);
   setToggle("#flagRf", s.rf_strategy === 1);
 
-  $("#perfProfile").textContent = s.profile;
+  $("#perfProfile").textContent = s.profile + 1;
   $("#pollingValue").textContent = `${s.polling_hz} Hz`;
   $("#scanValue").textContent = `${s.scan_hz} Hz`;
   $("#modeValue").textContent = s.sensor_mode ?? "—";
@@ -768,7 +768,7 @@ async function loadButtonMapping() {
       kbLayout = null;
     }
     keyData = await invoke("read_buttons", { profile: currentProfile });
-    $("#btnProfileBadge").textContent = `PROFILE ${currentProfile + 1}`;
+    $("#btnProfileBadge").textContent = String(currentProfile + 1);
     // Macro names are global (shared by all profiles) — load once per refresh,
     // non-fatal: buttons still work if the macro area is unreadable.
     try {
@@ -2172,7 +2172,11 @@ if (DEBUG_FAKE_UPDATE) applyDebugFakeUpdate();
 if (isTauri) {
   initUpdater().catch((e) => console.error("updater init failed", e));
 } else {
-  $("#appVersion").textContent = "—";
+  // Browser mode: no updater, but the sidebar shows the build version
+  // (Vite define __APP_VERSION__ <- package.json, served by hid-web.js).
+  invoke("app_version")
+    .then((v) => { $("#appVersion").textContent = v; })
+    .catch(() => { $("#appVersion").textContent = "—"; });
 }
 
 // ---------- CPU: pause endless animations while the window is
