@@ -129,7 +129,10 @@ if (isWindows) {
   updaterAsset = nsisExe;
 } else {
   // Linux bundle names carry the arch/version, so discover them instead of
-  // hardcoding. The updater target is the AppImage (Tauri's in-app updater
+  // hardcoding — but filter by the CURRENT version: the bundle dir can hold
+  // artifacts from older test builds, and uploading those into this release
+  // would ship mismatched bundles (happened with 0.6.0 rpm/deb in v0.7.0).
+  // The updater target is the AppImage (Tauri's in-app updater
   // only supports AppImage on Linux); rpm/deb are uploaded for package
   // managers but do not feed latest.json.
   const inBundle = (dir, test) => {
@@ -141,9 +144,9 @@ if (isWindows) {
       .map((f) => path.join(d, f))
       .sort();
   };
-  const rpms = inBundle("rpm", (f) => f.endsWith(".rpm"));
-  const debs = inBundle("deb", (f) => f.endsWith(".deb"));
-  const images = inBundle("appimage", (f) => /\.AppImage(\.tar\.gz)?$/.test(f));
+  const rpms = inBundle("rpm", (f) => f.endsWith(".rpm") && f.includes(`open-ahub-${version}`));
+  const debs = inBundle("deb", (f) => f.endsWith(".deb") && f.includes(`open-ahub_${version}`));
+  const images = inBundle("appimage", (f) => /\.AppImage(\.tar\.gz)?$/.test(f) && f.includes(`open-ahub_${version}`));
   if (!images.length) fail("missing build artifact: AppImage (the Linux updater target)");
   // Prefer the .tar.gz the updater downloads; fall back to a signed bare one.
   const signed = images.filter((f) => fs.existsSync(`${f}.sig`));
