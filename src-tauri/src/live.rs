@@ -75,10 +75,18 @@ impl Default for AutoSwitchConfig {
     }
 }
 
-/// App data directory (%APPDATA%\VT3Gen2Hub) — shared by autoswitch.json
-/// and battery_history.json.
+/// App data directory — %APPDATA%\VT3Gen2Hub on Windows,
+/// $XDG_CONFIG_HOME/VT3Gen2Hub (fallback ~/.config/VT3Gen2Hub) elsewhere.
+/// Shared by autoswitch.json, battery_history.json and theme.json.
 pub fn data_dir() -> std::path::PathBuf {
+    #[cfg(windows)]
     let base = std::env::var("APPDATA").unwrap_or_else(|_| ".".to_string());
+    #[cfg(not(windows))]
+    let base = std::env::var("XDG_CONFIG_HOME").unwrap_or_else(|_| {
+        std::env::var("HOME")
+            .map(|h| format!("{h}/.config"))
+            .unwrap_or_else(|_| ".".to_string())
+    });
     std::path::Path::new(&base).join("VT3Gen2Hub")
 }
 
@@ -272,7 +280,7 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
             None => {
                 misses += 1;
                 // After ~13 s without reports: distinguish sleep mode
-                // (device still enumerated in Windows — keep the connection!)
+                // (device still enumerated — keep the connection!)
                 // from a real disconnect (receiver removed / mouse off).
                 if misses >= 12 {
                     // Mouse stopped reporting: close the awake interval.

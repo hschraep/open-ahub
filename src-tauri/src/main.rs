@@ -3,6 +3,7 @@
 mod battery;
 mod dock;
 mod hid;
+mod hidtopo;
 mod kbdlayout;
 mod live;
 mod models;
@@ -312,6 +313,20 @@ async fn steam_scan() -> Result<Vec<steam::SteamGame>, String> {
 mod tests {
     use super::*;
 
+    /// Open the live device for a probe test, or SKIP the test when no
+    /// device is available (not plugged in, or the hidraw node cannot be
+    /// opened — e.g. missing udev rule on Linux). The probes are live-device
+    /// tools; `cargo test` should stay green on machines without the mouse.
+    fn open_live_device() -> Option<RapooDevice> {
+        match RapooDevice::open() {
+            Ok(dev) => Some(dev),
+            Err(e) => {
+                println!("SKIP: no live device ({e})");
+                None
+            }
+        }
+    }
+
     /// End-to-end macro write on the live device: exercises the fixed
     /// write_macro (kick read -> packets without per-packet verify ->
     /// activate -> settle -> full verify with retries) incl. name, then
@@ -320,7 +335,7 @@ mod tests {
     #[test]
     fn probe_macro_e2e() {
         use crate::hid::{MacroStepDto, MACRO_COUNT};
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         let hex = |b: &[u8]| b.iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" ");
         assert!(MACRO_COUNT == 12);
 
@@ -363,7 +378,7 @@ mod tests {
 
     #[test]
     fn probe_unknown_regions() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
 
         println!("=== BUTTON MAP (profile 0, 0x600-0x63F) ===");
         for off in (0x0600..0x0640).step_by(16) {
@@ -393,13 +408,25 @@ mod tests {
             .filter(|d| d.vendor_id() == 0x24AE && d.product_id() == 0x1412)
             .cloned().collect();
 
+        // Platform-aware collection lookup (hidtopo.rs): Windows reads
+        // hidapi's usage fields, Linux parses the sysfs report descriptor.
         for info in &devices {
-            println!("--- {} | page={:04X} usage={:04X} iface={}",
-                info.path().to_string_lossy(), info.usage_page(), info.usage(),
+            let cols = crate::hidtopo::device_collections(info);
+            println!("--- {} | collections={:04X}:{:04X} iface={}",
+                info.path().to_string_lossy(),
+                cols.first().map(|c| c.0).unwrap_or(0),
+                cols.first().map(|c| c.1).unwrap_or(0),
                 info.interface_number());
+            for (p, u) in &cols {
+                println!("      {:04X}:{:04X}", p, u);
+            }
         }
 
-        for info in devices.iter().filter(|d| d.usage_page() == 0xFF00) {
+        for info in devices.iter().filter(|d| {
+            crate::hidtopo::device_collections(d)
+                .iter()
+                .any(|&(p, _)| p == 0xFF00)
+        }) {
             let h = match info.open_device(&api) {
                 Ok(h) => h,
                 Err(e) => { println!("  open err: {}", e); continue; }
@@ -407,17 +434,17 @@ mod tests {
             let mut buf = [0u8; 64];
             match h.read_timeout(&mut buf, 3500) {
                 Ok(n) => {
-                    println!("  usage={:04X} READ len={} data={}", info.usage(), n,
+                    println!("  READ len={} data={}", n,
                         buf[..n.min(64)].iter().map(|x| format!("{:02X}", x)).collect::<Vec<_>>().join(" "));
                 }
-                Err(e) => println!("  usage={:04X} read err: {}", info.usage(), e),
+                Err(e) => println!("  read err: {}", e),
             }
         }
     }
 
     #[test]
     fn probe_status_report() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
 
         println!("=== get_input_report on out ===");
         let mut b = [0u8; 33];
@@ -452,7 +479,7 @@ mod tests {
 
     #[test]
     fn probe_ack_debug() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         println!("OPEN ok");
 
         // Read request: profile 0 polling (0x0880, 4 bytes)
@@ -512,7 +539,7 @@ mod tests {
 
     #[test]
     fn probe_live_device() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         println!("INFO: {:?}", dev.info_dto());
         let s = read_settings(&dev, 0).expect("Failed to read settings");
         println!("POLLING: {} Hz (code {})", s.polling_hz, s.polling_code);
@@ -532,7 +559,7 @@ mod tests {
     fn probe_profile_switch() {
         use super::hid::{profile_base, OFF_DPI_X};
 
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
 
         // DPI references from the profiles (DPI_X, 7 u16 LE).
         let dpi = |prof: u8| -> Vec<u16> {
@@ -596,7 +623,7 @@ mod tests {
     /// "ACKed but ignored".
     #[test]
     fn probe_bank_pointer() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
 
         let show = |dev: &RapooDevice, label: &str| {
             // Reports arrive ~every 3 s — with a 3.5 s timeout we surely catch one.
@@ -658,7 +685,7 @@ mod tests {
     /// pointer register 0x010C (switch + restore).
     #[test]
     fn test_profile_switch_e2e() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         let orig = dev.get_current_profile().expect("get current");
         println!("Active profile: {}", orig);
 
@@ -684,7 +711,7 @@ mod tests {
     /// → safe probe slot. Restored to the original value at the end.
     #[test]
     fn probe_keyboard_key() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         let profile = dev.get_current_profile().expect("current profile");
         println!("Active profile: {}", profile);
 
@@ -732,7 +759,7 @@ mod tests {
     /// physical test!).
     #[test]
     fn probe_combo_write() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         let profile = dev.get_current_profile().expect("current profile");
         println!("Active profile: {}", profile);
 
@@ -767,7 +794,7 @@ mod tests {
     /// Restore slot 6 (Back) after probe_combo_write.
     #[test]
     fn probe_combo_restore() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         let path = std::env::temp_dir().join("combo_restore.txt");
         let content = std::fs::read_to_string(&path).expect("restore file missing");
         let mut parts = content.split_whitespace();
@@ -784,9 +811,20 @@ mod tests {
     }
 
     /// Steam scanner live: libraries, app manifests, .exe candidates (PUBG).
+    /// Skipped when no Steam installation / games exist on this machine.
     #[test]
     fn test_steam_scan() {
-        let games = steam::scan_steam().expect("Steam scan");
+        let games = match steam::scan_steam() {
+            Ok(g) => g,
+            Err(e) => {
+                println!("SKIP: {e}");
+                return;
+            }
+        };
+        if games.is_empty() {
+            println!("SKIP: Steam installed but no games found");
+            return;
+        }
         println!("Found {} Steam games:", games.len());
         for g in &games {
             println!("  [{}] {} — {}", g.appid, g.name, g.library);
@@ -794,7 +832,6 @@ mod tests {
                 println!("       {:>5} MB  {}", e.size_mb, e.name);
             }
         }
-        assert!(!games.is_empty(), "no Steam games found");
         if let Some(pubg) = games.iter().find(|g| g.appid == 578080) {
             let exe = pubg
                 .exes
@@ -810,7 +847,7 @@ mod tests {
 
     #[test]
     fn probe_new_features() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
 
         println!("=== PROFILE NAMES ===");
         let names = dev.get_profile_names().expect("names");
@@ -870,7 +907,7 @@ mod tests {
     /// Runs alongside the running app (HID shared open on Windows).
     #[test]
     fn probe_status_readonly() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         println!("Status handle present: {}", dev.status.is_some());
         for i in 0..8 {
             match dev.read_status_raw_timeout(3500) {
@@ -893,7 +930,7 @@ mod tests {
     /// (button-mapping diagnostics — what is ACTUALLY stored, no writes).
     #[test]
     fn probe_keymap_dump() {
-        let dev = RapooDevice::open().expect("Device not found");
+        let Some(dev) = open_live_device() else { return };
         println!("Current profile: {:?}", dev.get_current_profile());
         for p in 0..8u8 {
             let keys = dev.read_key_map(p).expect("read keymap");
@@ -918,7 +955,8 @@ mod tests {
     /// (Reading the device's keyboard collections directly yields NOTHING on
     /// Windows — the system keyboard driver consumes those input reports,
     /// verified 27.12.2026 with probe_keyboard_sniff: 0 reports captured.)
-    /// Read-only.
+    /// Read-only. Windows-only (Win32 GetAsyncKeyState).
+    #[cfg(windows)]
     #[test]
     fn probe_key_events() {
         use std::time::{Duration, Instant};
@@ -991,23 +1029,32 @@ mod tests {
     ///   OPENAHUB_WRITE_BYTES=00001c00 cargo test probe_write_key_slot -- --nocapture
     #[test]
     fn probe_write_key_slot() {
-        let profile: u8 = std::env::var("OPENAHUB_WRITE_PROFILE")
-            .expect("OPENAHUB_WRITE_PROFILE missing (0-7)")
-            .parse()
-            .expect("profile must be a number 0-7");
-        let slot: u8 = std::env::var("OPENAHUB_WRITE_SLOT")
-            .expect("OPENAHUB_WRITE_SLOT missing (0-14)")
-            .parse()
-            .expect("slot must be a number 0-14");
-        let hex =
-            std::env::var("OPENAHUB_WRITE_BYTES").expect("OPENAHUB_WRITE_BYTES missing (8 hex chars)");
-        let bytes: Vec<u8> = hex
-            .as_bytes()
-            .chunks(2)
-            .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
-            .collect();
-        assert_eq!(bytes.len(), 4, "OPENAHUB_WRITE_BYTES must be exactly 8 hex chars");
-        let dev = RapooDevice::open().expect("Device not found");
+        // Env-driven on purpose: without all three variables the probe is
+        // skipped — it mutates the device, so it runs only when configured.
+        let (profile, slot, bytes) = match (
+            std::env::var("OPENAHUB_WRITE_PROFILE"),
+            std::env::var("OPENAHUB_WRITE_SLOT"),
+            std::env::var("OPENAHUB_WRITE_BYTES"),
+        ) {
+            (Ok(p), Ok(s), Ok(hex)) => {
+                let profile: u8 = p.parse().expect("profile must be a number 0-7");
+                let slot: u8 = s.parse().expect("slot must be a number 0-14");
+                let bytes: Vec<u8> = hex
+                    .as_bytes()
+                    .chunks(2)
+                    .map(|pair| {
+                        u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()
+                    })
+                    .collect();
+                assert_eq!(bytes.len(), 4, "OPENAHUB_WRITE_BYTES must be exactly 8 hex chars");
+                (profile, slot, bytes)
+            }
+            _ => {
+                println!("SKIP: set OPENAHUB_WRITE_PROFILE / _SLOT / _BYTES to run this probe");
+                return;
+            }
+        };
+        let Some(dev) = open_live_device() else { return };
         let dto = dev
             .write_key(
                 profile,
@@ -1024,7 +1071,7 @@ mod tests {
 }
 
 // ---------------------------------------------------------------------------
-// Autostart (at Windows start) — set from the tray menu and the UI
+// Autostart (at desktop login) — set from the tray menu and the UI
 // ---------------------------------------------------------------------------
 
 /// Argument the autostart entry passes to the exe. When present, the app
@@ -1046,7 +1093,7 @@ fn build_tray_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
     let autostart_item = CheckMenuItem::with_id(
         app,
         "autostart",
-        "Start at Windows login",
+        "Start at login",
         true,
         autostart_on,
         None::<&str>,
@@ -1243,6 +1290,17 @@ fn show_main_window(app: &AppHandle) {
 }
 
 fn main() {
+    // Wayland: the compositor owns toplevel placement — GTK move requests
+    // (the profile OSD's top-right corner) are ignored there, and
+    // always-on-top has no effect. Route the app through XWayland so window
+    // positioning behaves like on Windows. An explicitly set GDK_BACKEND
+    // wins (GDK_BACKEND=wayland keeps native Wayland; the OSD then lands
+    // centered). No-op on Windows and plain X11 sessions.
+    #[cfg(not(windows))]
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() && std::env::var_os("GDK_BACKEND").is_none() {
+        std::env::set_var("GDK_BACKEND", "x11");
+    }
+
     let shared = Shared {
         device: Arc::new(Mutex::new(None)),
         last_status: Arc::new(Mutex::new(None)),

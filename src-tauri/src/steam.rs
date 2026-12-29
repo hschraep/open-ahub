@@ -80,29 +80,48 @@ fn push_root(p: PathBuf, roots: &mut Vec<PathBuf>) {
     }
 }
 
-/// All Steam installations (registry + common paths), deduplicated.
+/// All Steam installations (registry + common paths on Windows; home-dir
+/// installs on Linux), deduplicated.
 pub fn steam_roots() -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = Vec::new();
     #[cfg(windows)]
-    for key in [
-        r"HKLM\SOFTWARE\WOW6432Node\Valve\Steam",
-        r"HKLM\SOFTWARE\Valve\Steam",
-        r"HKCU\SOFTWARE\Valve\Steam",
-    ] {
-        if let Some(p) = reg_install_path(key) {
-            push_root(p, &mut roots);
+    {
+        for key in [
+            r"HKLM\SOFTWARE\WOW6432Node\Valve\Steam",
+            r"HKLM\SOFTWARE\Valve\Steam",
+            r"HKCU\SOFTWARE\Valve\Steam",
+        ] {
+            if let Some(p) = reg_install_path(key) {
+                push_root(p, &mut roots);
+            }
+        }
+        // Fallback: on this machine the registry key is empty — hence the paths.
+        for p in [
+            r"C:\Program Files (x86)\Steam",
+            r"C:\Program Files\Steam",
+            r"D:\Steam",
+            r"E:\Steam",
+            r"D:\SteamLibrary",
+            r"E:\SteamLibrary",
+        ] {
+            push_root(PathBuf::from(p), &mut roots);
         }
     }
-    // Fallback: on this machine the registry key is empty — hence the paths.
-    for p in [
-        r"C:\Program Files (x86)\Steam",
-        r"C:\Program Files\Steam",
-        r"D:\Steam",
-        r"E:\Steam",
-        r"D:\SteamLibrary",
-        r"E:\SteamLibrary",
-    ] {
-        push_root(PathBuf::from(p), &mut roots);
+    #[cfg(not(windows))]
+    {
+        // Linux / SteamOS: native installs in the home directory, plus the
+        // Flatpak sandbox path. (Game executables are ELF binaries, not
+        // .exe — scan_exes yields empty lists; auto-switch has no Linux
+        // foreground detection yet anyway, see live.rs fg module.)
+        if let Ok(home) = std::env::var("HOME") {
+            for p in [
+                format!("{home}/.steam/steam"),
+                format!("{home}/.local/share/Steam"),
+                format!("{home}/.var/app/com.valvesoftware.Steam/data/Steam"),
+            ] {
+                push_root(PathBuf::from(p), &mut roots);
+            }
+        }
     }
     roots
 }

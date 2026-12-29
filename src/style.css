@@ -39,6 +39,28 @@
   --map-b: #0d121c;
 }
 
+/* ---------- Select controls (webkit2gtk fix) ---------- */
+/* webkit2gtk renders native <select> widgets with the system GTK theme and
+   ignores the page palette: on light GTK themes (e.g. Adwaita) the closed
+   control shows the light page text on a white background — unreadable
+   until the dropdown is opened (the popup is a separate GTK menu). With
+   appearance:none webkit2gtk renders selects as regular elements so the
+   page CSS applies; the native arrow is replaced by an inline SVG. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--inset);
+  color: var(--text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a94a6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+select option {
+  background-color: var(--card);
+  color: var(--text);
+}
+
 /* ---------- Themes (registry: src/themes.js) ---------- */
 /* PUBG: warm tactical dark + amber accent, modeled after the in-game UI. */
 html[data-theme="pubg"] {
@@ -547,7 +569,8 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .action-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
 .backup-info { font-size: 11px; color: var(--green); font-family: 'JetBrains Mono', monospace; margin-top: 12px; }
 .raw-controls { display: flex; gap: 10px; margin-bottom: 16px; }
-.raw-controls input, .raw-controls select { background: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; outline: none; }
+.raw-controls input, .raw-controls select { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; outline: none; }
+.raw-controls select { padding-right: 28px; }
 .raw-controls input:focus, .raw-controls select:focus { border-color: var(--cyan); }
 .raw-output { background: var(--inset-deep); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--cyan); min-height: 80px; white-space: pre-wrap; word-break: break-all; }
 
@@ -572,7 +595,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .key-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 12px; flex-wrap: wrap; }
 .key-row .key-label { width: 170px; color: var(--text-dim); font-size: 12px; }
 .key-row .key-label em { font-style: normal; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 10px; margin-left: 4px; }
-.key-select { background: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; min-width: 200px; flex: 1; }
+.key-select { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; padding-right: 28px; font-size: 12px; outline: none; min-width: 200px; flex: 1; }
 .key-select:focus { border-color: var(--cyan); }
 .key-raw { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); margin-left: auto; }
 .key-combo-panel { display: none; width: 100%; margin-top: 8px; background: var(--inset-deep); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
@@ -599,11 +622,11 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .macro-steps { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .macro-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--inset); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
 .macro-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-.macro-add select, .macro-add input { background: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; }
+.macro-add select, .macro-add input { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; }
 .macro-add select:focus, .macro-add input:focus { border-color: var(--cyan); }
 .macro-add input[type="number"] { width: 80px; }
 .macro-add .macro-move-in { width: 70px; }
-.macro-add select { max-width: 180px; }
+.macro-add select { max-width: 180px; padding-right: 28px; }
 
 /* Profile names & auto-switch */
 .profile-card .profile-rename { position: absolute; top: 10px; right: 10px; background: transparent; border: none; color: var(--text-muted); font-size: 13px; cursor: pointer; padding: 2px 6px; }
@@ -615,14 +638,15 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .profile-card .profile-name-edit input:focus { border-color: var(--cyan); }
 
 .as-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 12px; color: var(--text-dim); }
-.as-row select, .as-mapping select, .as-mapping input { background: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; font-family: 'JetBrains Mono', monospace; }
+.as-row select, .as-mapping select, .as-mapping input { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; font-family: 'JetBrains Mono', monospace; }
+.as-row select, .as-mapping select { padding-right: 28px; }
 .as-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; font-size: 11px; color: var(--text-dim); }
 .as-mapping { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .as-mapping input { flex: 1; min-width: 0; }
 .as-mapping select { width: 190px; }
 .as-steam { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
 .as-steam[hidden] { display: none; }
-.as-steam select { flex: 1; min-width: 130px; background: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; font-family: 'JetBrains Mono', monospace; }
+.as-steam select { flex: 1; min-width: 130px; background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; padding-right: 28px; font-size: 12px; outline: none; font-family: 'JetBrains Mono', monospace; }
 
 /* Dashboard: Profil-Auswahl & Akku-Live */
 .mini-bar { display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: var(--inset); border: 1px solid var(--border-light); overflow: hidden; }
@@ -720,8 +744,8 @@ html[data-theme="retro"] .hero-card h2 { white-space: nowrap; }
 .theme-prof-row.current { border-color: var(--cyan); }
 .theme-prof-row.current .tp-name { color: var(--cyan); }
 .theme-prof-row select {
-  background: var(--inset-deep); border: 1px solid var(--border-light); color: var(--text);
-  border-radius: 6px; padding: 5px 8px; font-size: 11px; outline: none;
+  background-color: var(--inset-deep); border: 1px solid var(--border-light); color: var(--text);
+  border-radius: 6px; padding: 5px 8px; padding-right: 26px; font-size: 11px; outline: none;
   font-family: 'JetBrains Mono', monospace; max-width: 160px;
 }
 .theme-prof-row select:focus { border-color: var(--cyan); }

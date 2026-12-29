@@ -17,6 +17,8 @@
 use hidapi::{HidApi, HidDevice};
 use serde::Serialize;
 
+use crate::hidtopo::{find_on_page, find_with_collection};
+
 pub const DOCK_VID: u16 = 0x24AE;
 pub const P5_PLUS_PID: u16 = 0x4827;
 pub const P6_PLUS_PID: u16 = 0x4825;
@@ -90,11 +92,11 @@ impl DockDevice {
                     .into(),
             );
         }
-        // Manifest filter: usagePage 0xFF00 / usage 0x0E = command interface.
-        let info = devices
-            .iter()
-            .find(|d| d.usage_page() == USAGE_PAGE_CMD && d.usage() == USAGE_CMD)
-            .or_else(|| devices.iter().find(|d| d.usage_page() == USAGE_PAGE_CMD))
+        // Manifest filter: usagePage 0xFF00 / usage 0x0E = command interface
+        // (platform-aware lookup — see hidtopo.rs; Linux has no hidapi
+        // usage fields, the descriptor is parsed from sysfs instead).
+        let info = find_with_collection(&devices, USAGE_PAGE_CMD, USAGE_CMD)
+            .or_else(|| find_on_page(&devices, USAGE_PAGE_CMD))
             .ok_or("No command interface (0xFF00:000E) found on the dock")?;
         let dev = info
             .open_device(&api)

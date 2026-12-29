@@ -1,12 +1,12 @@
 # VT3 Gen2 Hub
 
-Native desktop configurator for Rapoo VT-series gaming mice — **82 models auto-detected** (VT0–VT9S family; fully verified: VT3 Gen-2 True 8K Wireless) plus the **Rapoo P5 PLUS / P6 PLUS RGB charging dock** — without official drivers, directly over HID (A-HUB protocol). Runs as a Windows desktop app (Tauri 2 + Rust) or entirely in the browser (WebHID).
+Native desktop configurator for Rapoo VT-series gaming mice — **82 models auto-detected** (VT0–VT9S family; fully verified: VT3 Gen-2 True 8K Wireless) plus the **Rapoo P5 PLUS / P6 PLUS RGB charging dock** — without official drivers, directly over HID (A-HUB protocol). Runs as a Windows or Linux desktop app (Tauri 2 + Rust) or entirely in the browser (WebHID).
 
 ## Highlights
 
 - **Multi-model support** — one app, 82 Rapoo mice (VT0–VT9S, all generations): automatic detection by USB PID. The VT3 Gen-2 is fully verified; the other models work read-safe, writes behind an expert-mode confirmation
 - **True 8K wireless** — up to 8000 Hz polling rate and 26,000 DPI (PAW3398 sensor), no official driver needed
-- **Runs in the browser** — full Windows desktop app or straight in Chrome/Edge via WebHID, same UI
+- **Runs in the browser** — full Windows/Linux desktop app or straight in Chrome/Edge via WebHID, same UI
 - **Auto-profile switching** — detects the foreground app/game (incl. Steam) and switches to the matching profile, then back when the game ends
 - **Themes per profile** — the whole app restyles with the active profile: ship a dark default, a tactical PUBG and a neon synthwave look (or add your own), assigned per profile and applied automatically on every profile switch (incl. the on-screen profile overlay)
 - **Deep button mapping** — 15 slots per profile: keys, combos, media, DPI and wheel actions
@@ -155,6 +155,64 @@ Tips:
 
 - Close running app instances before building (otherwise EXE lock → `os error 32`).
 - The release EXE runs standalone — the frontend is embedded, no dev server needed.
+
+## Build from source (Linux)
+
+### Prerequisites
+
+- Linux x64 with GTK 3 + WebKitGTK 4.1 (Fedora: `sudo dnf install webkit2gtk4.1-devel gtk3-devel libsoup3-devel`; Debian/Ubuntu: `libwebkit2gtk-4.1-dev build-essential libgtk-3-dev libsoup-3.0-dev libudev-dev`; Arch: `webkit2gtk-4.1` etc.)
+- [Node.js](https://nodejs.org) 18+ and [Rust](https://rustup.rs) (stable)
+
+### Device access (udev rule)
+
+`/dev/hidraw*` is root-only on most distros. Install the bundled rule so the
+app can talk to the mouse (VID 24AE) as a normal user:
+
+```bash
+sudo cp scripts/udev/99-open-ahub.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=hidraw   # or unplug/replug the mouse
+```
+
+### Build
+
+```bash
+npm install
+
+# Development (hot reload):
+npm run tauri dev
+
+# Release bundles (RPM + DEB + AppImage):
+npm run build:linux
+```
+
+The Windows bundle targets (`msi`/`nsis` in `tauri.conf.json`) stay untouched —
+`build:linux` overrides them with `--bundles rpm,deb,appimage` on the command
+line. The `.deb` and AppImage bundles are produced by Tauri's own bundler and
+build on **any** distribution — no Debian/Ubuntu system or tooling required.
+
+### Linux notes
+
+- Scroll/pointer speed panels are hidden: they are Windows system settings
+  with no portable equivalent.
+- On Wayland sessions the app routes itself through XWayland automatically:
+  compositers own toplevel placement there, so window positioning (the
+  profile OSD's top-right corner) and always-on-top only work under XWayland.
+  Force native Wayland with `GDK_BACKEND=wayland` (the OSD then lands
+  centered).
+- Auto-profile switching has no Linux foreground-app detection yet (the
+  Steam scanner finds native installs, but the switch trigger is a no-op).
+- The tray icon needs the AppIndicator extension on GNOME.
+- `build:linux` produces updater artifacts (signatures for the in-app
+  updater), which requires the minisign key (`~/.tauri/open-ahub.key`, see
+  below) — or disable `createUpdaterArtifacts` in `tauri.conf.json` for local
+  test builds.
+- App auto-update: Tauri's in-app updater supports **AppImage** on Linux (it
+  replaces the AppImage in place), so run the AppImage build for automatic
+  updates; RPM/DEB installs update via the system package manager instead.
+  The release pipeline (`scripts/release.mjs`) is Windows-only for now, so
+  Linux releases are not published automatically yet — the startup check
+  simply finds no update until Linux assets are published.
 
 ## Releases & auto-update
 

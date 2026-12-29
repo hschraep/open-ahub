@@ -19,12 +19,18 @@
 // module in live.rs).
 // ---------------------------------------------------------------------------
 
+#[cfg(windows)]
 use std::ffi::c_void;
 
+#[cfg(windows)]
 const SPI_GETWHEELSCROLLLINES: u32 = 104;
+#[cfg(windows)]
 const SPI_SETWHEELSCROLLLINES: u32 = 105;
+#[cfg(windows)]
 const SPIF_UPDATEINIFILE: u32 = 0x01;
+#[cfg(windows)]
 const SPIF_SENDCHANGE: u32 = 0x02;
+#[cfg(windows)]
 const WHEEL_PAGESCROLL: u32 = u32::MAX;
 
 #[cfg(windows)]

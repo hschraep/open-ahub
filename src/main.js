@@ -1907,7 +1907,7 @@ if (isTauri) {
       const on = await invoke("autostart_set", { enabled: next });
       toggle.dataset.on = String(!!on);
       toast(
-        on ? "Autostart enabled — app starts with Windows" : "Autostart disabled",
+        on ? "Autostart enabled — app starts at login" : "Autostart disabled",
         "info"
       );
     } catch (e) {
@@ -1918,10 +1918,12 @@ if (isTauri) {
   onAutostartChanged((on) => { toggle.dataset.on = String(!!on); });
 }
 
-// ---------- Scroll speed (desktop mode only — Windows host setting) ----------
+// ---------- Scroll speed (desktop mode, Windows hosts only) ----------
 // The wheel speed is a Windows system parameter (SPI_SETWHEELSCROLLLINES),
-// not a device register — same approach as the official AHUB 2.0.
-if (isTauri) {
+// not a device register — same approach as the official AHUB 2.0. On other
+// OSes there is no portable equivalent, so the panel stays hidden.
+const isWindowsHost = /win/i.test(navigator.platform || "");
+if (isTauri && isWindowsHost) {
   const panel = $("#wheelPanel");
   const slider = $("#wheelSlider");
   const valueBadge = $("#wheelValue");
@@ -1963,11 +1965,11 @@ if (isTauri) {
   );
 }
 
-// ---------- Pointer speed (desktop mode only — Windows host setting) ----------
+// ---------- Pointer speed (desktop mode, Windows hosts only) ----------
 // Same family as the scroll speed: a Windows system parameter
 // (SPI_SETMOUSESPEED, 1..20, default 10), not a device register — the
 // official AHUB 2.0 exposes the same slider as "Windows Pointer Speed".
-if (isTauri) {
+if (isTauri && isWindowsHost) {
   const panel = $("#pointerPanel");
   const slider = $("#pointerSlider");
   const valueBadge = $("#pointerValue");
@@ -2153,7 +2155,8 @@ async function initUpdater() {
             break;
         }
       });
-      // On Windows the app exits here and the installer takes over.
+      // The app exits here; the platform installer (or the new AppImage
+      // binary on Linux) takes over.
     } catch (e) {
       progressText.textContent = `Install failed: ${e}`;
       installBtn.disabled = false;

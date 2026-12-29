@@ -11,11 +11,16 @@
 //   SET: the integer goes INTO the pvParam slot itself (scalar cast,
 //        uiParam = 0); passing a pointer to it fails (returns 0).
 
+#[cfg(windows)]
 const SPI_GETMOUSESPEED: u32 = 112; // 0x0070
+#[cfg(windows)]
 const SPI_SETMOUSESPEED: u32 = 113; // 0x0071
+#[cfg(windows)]
 const SPIF_UPDATEINIFILE: u32 = 0x01;
+#[cfg(windows)]
 const SPIF_SENDCHANGE: u32 = 0x02;
 
+#[cfg(windows)]
 extern "system" {
     fn SystemParametersInfoW(
         uiAction: u32,
@@ -26,6 +31,7 @@ extern "system" {
 }
 
 /// Current system pointer speed (1..=20, default 10).
+#[cfg(windows)]
 pub fn get_pointer_speed() -> Result<i32, String> {
     let mut value: i32 = 0;
     let ok = unsafe {
@@ -44,6 +50,7 @@ pub fn get_pointer_speed() -> Result<i32, String> {
 
 /// Set the system pointer speed, clamped to the Windows range 1..=20.
 /// Returns the value actually applied.
+#[cfg(windows)]
 pub fn set_pointer_speed(speed: i32) -> Result<i32, String> {
     let value = speed.clamp(1, 20);
     // Scalar in the pvParam slot — NOT a pointer to it (probe-verified).
@@ -61,7 +68,20 @@ pub fn set_pointer_speed(speed: i32) -> Result<i32, String> {
     Ok(value)
 }
 
-#[cfg(test)]
+// Non-Windows: the pointer speed is a Windows system parameter (the desktop
+// environment owns it); there is no portable equivalent — same pattern as
+// wheel.rs. The frontend hides the panel on non-Windows hosts.
+#[cfg(not(windows))]
+pub fn get_pointer_speed() -> Result<i32, String> {
+    Err("Pointer speed is a Windows system setting".into())
+}
+
+#[cfg(not(windows))]
+pub fn set_pointer_speed(_speed: i32) -> Result<i32, String> {
+    Err("Pointer speed is a Windows system setting".into())
+}
+
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

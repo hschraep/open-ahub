@@ -26,7 +26,7 @@ static SHOW_ID: AtomicU32 = AtomicU32::new(0);
 
 /// Creates the hidden, click-through OSD window. Call once during setup.
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let win = tauri::WebviewWindowBuilder::new(
+    tauri::WebviewWindowBuilder::new(
         app,
         "osd",
         tauri::WebviewUrl::App("osd.html".into()),
@@ -43,8 +43,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     .visible(false)
     .inner_size(OSD_W, OSD_H)
     .build()?;
-    // Click-through: the overlay must never intercept mouse input.
-    let _ = win.set_ignore_cursor_events(true);
+    // NOTE: click-through (set_ignore_cursor_events) is applied in show(),
+    // not here: on Linux the tao backend only has a realized (mapped) GDK
+    // window at that point — setting it on a never-shown window panics.
     Ok(())
 }
 
@@ -62,6 +63,9 @@ pub fn show(app: &AppHandle, profile: u8, name: &str, theme: &str) {
         serde_json::json!({ "profile": profile, "name": name, "theme": theme }),
     );
     let _ = win.show();
+    // Click-through: the overlay must never intercept mouse input. Applied
+    // after show() so the window is realized on all platforms (see create()).
+    let _ = win.set_ignore_cursor_events(true);
 
     let id = SHOW_ID.fetch_add(1, Ordering::SeqCst) + 1;
     let win2 = win.clone();

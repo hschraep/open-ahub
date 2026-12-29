@@ -1,6 +1,7 @@
 use hidapi::{DeviceInfo, HidApi, HidDevice};
 use serde::{Deserialize, Serialize};
 
+use crate::hidtopo::{find_on_page, find_with_collection};
 use crate::models;
 
 pub const VID: u16 = 0x24AE;
@@ -486,16 +487,17 @@ impl RapooDevice {
             return Err("No supported Rapoo device found (24AE family — see device-models.json).".into());
         }
 
-        let out_info = devices
-            .iter()
-            .find(|d| d.usage_page() == 0xFF00 && d.usage() == USAGE_OUT)
-            .or_else(|| devices.iter().find(|d| d.usage_page() == 0xFF00))
+        // Collection lookup is platform-aware (hidtopo.rs): Windows reads
+        // hidapi's usage fields, Linux parses the report descriptor from
+        // sysfs (hidapi reports usage 0 there). On the VT3 Gen-2 all three
+        // vendor collections share one hidraw node — opening it three times
+        // is fine (input reports are delivered to every open handle).
+        let out_info = find_with_collection(&devices, 0xFF00, USAGE_OUT)
+            .or_else(|| find_on_page(&devices, 0xFF00))
             .ok_or("No output collection found")?;
 
-        let feat_info = devices
-            .iter()
-            .find(|d| d.usage_page() == 0xFF00 && d.usage() == USAGE_FEAT)
-            .or_else(|| devices.iter().find(|d| d.usage_page() == 0xFF00))
+        let feat_info = find_with_collection(&devices, 0xFF00, USAGE_FEAT)
+            .or_else(|| find_on_page(&devices, 0xFF00))
             .ok_or("No feature collection found")?;
 
         let out = out_info
@@ -505,9 +507,7 @@ impl RapooDevice {
             .open_device(&api)
             .map_err(|e| format!("Feature-Handle failed: {}", e))?;
 
-        let status_info = devices
-            .iter()
-            .find(|d| d.usage_page() == 0xFF00 && d.usage() == STATUS_USAGE);
+        let status_info = find_with_collection(&devices, 0xFF00, STATUS_USAGE);
         let status = match status_info {
             Some(si) => Some(
                 si.open_device(&api)
@@ -901,14 +901,36 @@ impl RapooDevice {
 
     /// Like read_status, but with a longer wait – returns the raw
     /// bytes (including the 0x07 header), e.g. for probes.
+    ///
+    /// Linux: the vendor status collection shares its hidraw node with the
+    /// mouse and keyboard collections, so this handle receives their input
+    /// reports too — movement/button noise floods in whenever the mouse is
+    /// moved (especially at high polling rates). Anything that is not a
+    /// 0x07 status report is therefore skipped and the wait continues
+    /// until the deadline. On Windows the status device delivers only 0x07
+    /// reports, so the behavior there is unchanged.
     pub fn read_status_raw_timeout(&self, timeout_ms: i32) -> Option<Vec<u8>> {
         let status = self.status.as_ref()?;
         let mut buf = [0u8; 32];
-        let n = status.read_timeout(&mut buf, timeout_ms).ok()?;
-        if n < 19 || buf[0] != 0x07 {
-            return None;
+        let deadline =
+            std::time::Instant::now() + std::time::Duration::from_millis(timeout_ms.max(0) as u64);
+        loop {
+            let now = std::time::Instant::now();
+            if now >= deadline {
+                return None;
+            }
+            let remaining = (deadline - now).as_millis().max(1) as i32;
+            let n = match status.read_timeout(&mut buf, remaining) {
+                Ok(n) if n > 0 => n,
+                Ok(_) => continue, // poll timeout — the deadline check exits
+                Err(_) => return None, // device error (disconnected)
+            };
+            if n >= 19 && buf[0] == 0x07 {
+                return Some(buf[..n].to_vec());
+            }
+            // Non-status report (mouse/keyboard share the hidraw node on
+            // Linux) — skip it and keep waiting for the 0x07 heartbeat.
         }
-        Some(buf[..n].to_vec())
     }
 
     /// Read the MCU firmware version (Nordic main MCU, command 0xA3 arg 1).
@@ -953,7 +975,7 @@ impl RapooDevice {
     }
 }
 
-/// Is the mouse (VID/PID) currently enumerated in Windows?
+/// Is the mouse (VID/PID) currently enumerated on the system?
 /// Distinguishes sleep mode (device still present — connection kept) from
 /// a real disconnect (receiver removed / mouse off).
 pub fn device_enumerated() -> bool {

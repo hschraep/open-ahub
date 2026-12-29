@@ -24,6 +24,10 @@ use serde::Serialize;
 /// Layout-INDEPENDENT keys (F1–F12, arrows, Esc, Tab, Enter, Space, numpad,
 /// …) are intentionally NOT listed: they produce the same character on every
 /// common layout and keep their static US labels in the UI.
+///
+/// Compiled on Windows and in test builds (the table sanity test runs
+/// everywhere); the layout mapping itself is Windows-only.
+#[cfg(any(windows, test))]
 const LAYOUT_KEYS: &[(u8, u8)] = &[
     // Letters — usage = US character name, scan = position of that character
     // on a US keyboard (top row q..p, home row a..l, bottom row z..m).
@@ -79,6 +83,7 @@ const LAYOUT_KEYS: &[(u8, u8)] = &[
     (0x38, 0x35), // /
 ];
 
+#[cfg(windows)]
 const MAPVK_VSC_TO_VK_EX: u32 = 3;
 
 /// One catalog usage as it behaves on the user's CURRENT keyboard layout.
@@ -94,6 +99,7 @@ pub struct LayoutKeyDto {
     pub ch: Option<char>,
 }
 
+#[cfg(windows)]
 extern "system" {
     fn GetForegroundWindow() -> *mut std::ffi::c_void;
     fn GetWindowThreadProcessId(hwnd: *mut std::ffi::c_void, lpdwProcessId: *mut u32) -> u32;
@@ -118,6 +124,11 @@ extern "system" {
 /// Compute usage → (VK, character) for the user's CURRENT keyboard layout.
 /// Prefers the foreground window's input language (what games see), falls
 /// back to this process's layout.
+///
+/// Windows only: the mapping comes from Win32 (MapVirtualKeyExW +
+/// ToUnicodeEx). On other platforms an empty list is returned — the UI
+/// then falls back to its static US labels (same as a failed lookup there).
+#[cfg(windows)]
 pub fn layout_key_map() -> Result<Vec<LayoutKeyDto>, String> {
     let hkl = unsafe {
         let mut pid = 0u32;
@@ -163,10 +174,16 @@ pub fn layout_key_map() -> Result<Vec<LayoutKeyDto>, String> {
     Ok(out)
 }
 
+#[cfg(not(windows))]
+pub fn layout_key_map() -> Result<Vec<LayoutKeyDto>, String> {
+    Ok(Vec::new())
+}
+
 /// Locale name of the active layout (e.g. "00000407" = German), for logs.
 /// Note: the observed return value was unreliable (n=1 although 8 characters
 /// were written — 27.12.2026), so the NUL-terminated buffer contents are the
 /// source of truth; an all-zero buffer means the call failed.
+#[cfg(windows)]
 #[allow(dead_code)]
 pub fn layout_name() -> String {
     let mut buf = [0u16; 16];
@@ -212,6 +229,7 @@ mod tests {
     /// Live probe: print the computed map for the current layout. No device
     /// needed — pure Win32 API. On a German system expect usage 0x1C -> 'z'
     /// and 0x1D -> 'y' (the diagnosed QWERTZ swap).
+    #[cfg(windows)]
     #[test]
     fn probe_keyboard_layout() {
         println!("layout: {}", layout_name());

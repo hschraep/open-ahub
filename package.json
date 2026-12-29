@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "build:linux": "tauri build --bundles rpm,deb,appimage",
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {

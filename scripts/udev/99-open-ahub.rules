@@ -1,0 +1,15 @@
+# open-ahub: access to Rapoo HID devices without root.
+#
+# Covers the VT-series gaming mice and the P5 PLUS / P6 PLUS RGB docks
+# (all VID 24AE). On most distros /dev/hidraw* is root-only (0600), so
+# without this rule the app cannot open the mouse.
+#
+# Install:
+#   sudo cp scripts/udev/99-open-ahub.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger --subsystem-match=hidraw   (or unplug/replug)
+#
+# Stricter alternative (grants access only to the actively logged-in
+# desktop user via POSIX ACLs, via logind/uaccess):
+#   SUBSYSTEM=="hidraw", ATTRS{idVendor}=="24ae", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="24ae", MODE="0666"
