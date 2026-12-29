@@ -317,6 +317,9 @@ mod tests {
     /// device is available (not plugged in, or the hidraw node cannot be
     /// opened — e.g. missing udev rule on Linux). The probes are live-device
     /// tools; `cargo test` should stay green on machines without the mouse.
+    /// All probe tests are #[ignore]'d: a mouse that is present but asleep or
+    /// sitting on the charging dock ACK-timeouts and would fail the suite, so
+    /// they run explicitly via `cargo test -- --ignored`.
     fn open_live_device() -> Option<RapooDevice> {
         match RapooDevice::open() {
             Ok(dev) => Some(dev),
@@ -333,6 +336,7 @@ mod tests {
     /// deletes the slot again. Measured fw 0x0105 quirks: first write after
     /// open can be swallowed; payload only readable after activation.
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_macro_e2e() {
         use crate::hid::{MacroStepDto, MACRO_COUNT};
         let Some(dev) = open_live_device() else { return };
@@ -377,6 +381,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_unknown_regions() {
         let Some(dev) = open_live_device() else { return };
 
@@ -402,6 +407,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_all_collections() {
         let api = hidapi::HidApi::new().unwrap();
         let devices: Vec<_> = api.device_list()
@@ -443,6 +449,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_status_report() {
         let Some(dev) = open_live_device() else { return };
 
@@ -478,6 +485,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_ack_debug() {
         let Some(dev) = open_live_device() else { return };
         println!("OPEN ok");
@@ -538,6 +546,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_live_device() {
         let Some(dev) = open_live_device() else { return };
         println!("INFO: {:?}", dev.info_dto());
@@ -556,6 +565,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_profile_switch() {
         use super::hid::{profile_base, OFF_DPI_X};
 
@@ -622,6 +632,7 @@ mod tests {
     /// attempts (addr 12/32/44) all wrote to bank 0x00 (COMM) — hence
     /// "ACKed but ignored".
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_bank_pointer() {
         let Some(dev) = open_live_device() else { return };
 
@@ -684,6 +695,7 @@ mod tests {
     /// E2E via the real API functions: set/get_current_profile through the
     /// pointer register 0x010C (switch + restore).
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn test_profile_switch_e2e() {
         let Some(dev) = open_live_device() else { return };
         let orig = dev.get_current_profile().expect("get current");
@@ -710,6 +722,7 @@ mod tests {
     /// Slot 7 = unused in the VT3 layout (physical keys: 0-6, 9, 10, 13)
     /// → safe probe slot. Restored to the original value at the end.
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_keyboard_key() {
         let Some(dev) = open_live_device() else { return };
         let profile = dev.get_current_profile().expect("current profile");
@@ -758,6 +771,7 @@ mod tests {
     /// original value is saved for probe_combo_restore (run that after the
     /// physical test!).
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_combo_write() {
         let Some(dev) = open_live_device() else { return };
         let profile = dev.get_current_profile().expect("current profile");
@@ -793,6 +807,7 @@ mod tests {
 
     /// Restore slot 6 (Back) after probe_combo_write.
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_combo_restore() {
         let Some(dev) = open_live_device() else { return };
         let path = std::env::temp_dir().join("combo_restore.txt");
@@ -846,6 +861,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_new_features() {
         let Some(dev) = open_live_device() else { return };
 
@@ -906,6 +922,7 @@ mod tests {
     /// Read-only probe: live status reports (raw + parsed), NO writes.
     /// Runs alongside the running app (HID shared open on Windows).
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_status_readonly() {
         let Some(dev) = open_live_device() else { return };
         println!("Status handle present: {}", dev.status.is_some());
@@ -929,6 +946,7 @@ mod tests {
     /// Read-only: dump the raw 4-byte keymap entries of all 8 profiles
     /// (button-mapping diagnostics — what is ACTUALLY stored, no writes).
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_keymap_dump() {
         let Some(dev) = open_live_device() else { return };
         println!("Current profile: {:?}", dev.get_current_profile());
@@ -958,6 +976,7 @@ mod tests {
     /// Read-only. Windows-only (Win32 GetAsyncKeyState).
     #[cfg(windows)]
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_key_events() {
         use std::time::{Duration, Instant};
 
@@ -1028,6 +1047,7 @@ mod tests {
     ///   OPENAHUB_WRITE_PROFILE=1 OPENAHUB_WRITE_SLOT=5 \
     ///   OPENAHUB_WRITE_BYTES=00001c00 cargo test probe_write_key_slot -- --nocapture
     #[test]
+    #[ignore = "live-device probe; run with: cargo test -- --ignored"]
     fn probe_write_key_slot() {
         // Env-driven on purpose: without all three variables the probe is
         // skipped — it mutates the device, so it runs only when configured.
