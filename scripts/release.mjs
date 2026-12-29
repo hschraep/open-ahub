@@ -6,6 +6,12 @@
 //   3. git tag v<version> + push (master + tag)
 //   4. GitHub release with all artifacts (gh CLI → GITHUB_TOKEN → manual hint)
 //
+// The bundles are host-OS specific: Windows produces msi/nsis/portable-exe,
+// Linux produces rpm/deb/appimage. Run this once per OS for the same version
+// and it links into the *same* GitHub release — the published latest.json is
+// fetched and merged, so a single release ends up serving both platforms
+// (the updater reads one manifest with a `platforms` entry per OS).
+//
 // Usage:
 //   node scripts/release.mjs [--no-build] [--no-tag] [--no-publish] [--notes "..."]
 //
@@ -39,6 +45,16 @@ function fail(msg) {
   process.exit(1);
 }
 
+// ---------------------------------------------------------------- platform
+const isWindows = process.platform === "win32";
+const isLinux = process.platform === "linux";
+if (!isWindows && !isLinux) {
+  fail(`unsupported host OS for a release: ${process.platform} (run on Windows or Linux)`);
+}
+// Key used in latest.json `platforms` — the updater matches it against the
+// running OS (`${arch}` is x86_64 on every supported target).
+const platformKey = isWindows ? "windows-x86_64" : "linux-x86_64";
+
 // ---------------------------------------------------------------- version
 // tauri.conf.json drives the artifact names — package.json and Cargo.toml
 // must stay in sync with it (a mismatch produces ENOENT on the .sig files).
@@ -55,7 +71,7 @@ if (cargoVersion && cargoVersion[1] !== version) {
   fail(`version mismatch: Cargo.toml ${cargoVersion[1]} != tauri.conf.json ${version}`);
 }
 const tag = `v${version}`;
-console.log(`open-ahub release ${version} (tag ${tag})`);
+console.log(`open-ahub release ${version} (tag ${tag}, platform ${platformKey})`);
 
 // ---------------------------------------------------------------- repo
 const remote = git("remote", "get-url", "origin");
@@ -80,24 +96,64 @@ if (!has("--no-build")) {
     ...process.env,
     TAURI_SIGNING_PRIVATE_KEY: fs.readFileSync(keyFile, "utf8"),
   };
-  const r = spawnSync("npx", ["tauri", "build"], {
+  // On Linux the configured targets (msi/nsis) do not apply, so the bundle
+  // set is passed explicitly — same list as `npm run build:linux`.
+  const buildArgs = isWindows
+    ? ["tauri", "build"]
+    : ["tauri", "build", "--bundles", "rpm,deb,appimage"];
+  const r = spawnSync("npx", buildArgs, {
     cwd: root,
     env,
     stdio: "inherit",
-    shell: process.platform === "win32",
+    shell: isWindows,
   });
   if (r.status !== 0) fail("tauri build failed");
 }
 
 // ---------------------------------------------------------------- artifacts
 const bundleDir = path.join(root, "src-tauri", "target", "release", "bundle");
-const nsisExe = path.join(bundleDir, "nsis", `open-ahub_${version}_x64-setup.exe`);
-const msiFile = path.join(bundleDir, "msi", `open-ahub_${version}_x64_en-US.msi`);
-const portableExe = path.join(root, "src-tauri", "target", "release", "open-ahub.exe");
-for (const f of [nsisExe, msiFile, portableExe]) {
-  if (!fs.existsSync(f)) fail(`missing build artifact: ${f}`);
+
+// Collects the files to upload plus the one artifact whose .sig signs the
+// updater entry (NSIS setup on Windows, AppImage on Linux).
+const assets = [];
+let updaterAsset = null;
+
+if (isWindows) {
+  const nsisExe = path.join(bundleDir, "nsis", `open-ahub_${version}_x64-setup.exe`);
+  const msiFile = path.join(bundleDir, "msi", `open-ahub_${version}_x64_en-US.msi`);
+  const portableExe = path.join(root, "src-tauri", "target", "release", "open-ahub.exe");
+  for (const f of [nsisExe, msiFile, portableExe]) {
+    if (!fs.existsSync(f)) fail(`missing build artifact: ${f}`);
+  }
+  assets.push(nsisExe, msiFile, portableExe);
+  updaterAsset = nsisExe;
+} else {
+  // Linux bundle names carry the arch/version, so discover them instead of
+  // hardcoding. The updater target is the AppImage (Tauri's in-app updater
+  // only supports AppImage on Linux); rpm/deb are uploaded for package
+  // managers but do not feed latest.json.
+  const inBundle = (dir, test) => {
+    const d = path.join(bundleDir, dir);
+    if (!fs.existsSync(d)) return [];
+    return fs
+      .readdirSync(d)
+      .filter((f) => test(f) && !f.endsWith(".sig"))
+      .map((f) => path.join(d, f))
+      .sort();
+  };
+  const rpms = inBundle("rpm", (f) => f.endsWith(".rpm"));
+  const debs = inBundle("deb", (f) => f.endsWith(".deb"));
+  const images = inBundle("appimage", (f) => /\.AppImage(\.tar\.gz)?$/.test(f));
+  if (!images.length) fail("missing build artifact: AppImage (the Linux updater target)");
+  // Prefer the .tar.gz the updater downloads; fall back to a signed bare one.
+  const signed = images.filter((f) => fs.existsSync(`${f}.sig`));
+  if (!signed.length) fail("no AppImage with a .sig found — is createUpdaterArtifacts enabled?");
+  updaterAsset =
+    signed.find((f) => f.endsWith(".AppImage.tar.gz")) || signed[0];
+  assets.push(...rpms, ...debs, ...images);
 }
-const nsisSig = fs.readFileSync(`${nsisExe}.sig`, "utf8").trim();
+
+const updaterSig = fs.readFileSync(`${updaterAsset}.sig`, "utf8").trim();
 
 // ---------------------------------------------------------------- latest.json
 let notes = argVal("--notes");
@@ -109,48 +165,85 @@ if (!notes) {
     notes = git("log", "-10", "--no-merges", "--pretty=format:- %s");
   }
 }
+
+// If this version was already released for the other OS, merge the published
+// manifest so one release serves both platforms. The asset URL is public, so
+// this works without any GitHub auth.
+const platforms = {
+  [platformKey]: {
+    signature: updaterSig,
+    url: `${releaseBase}/releases/download/${tag}/${path.basename(updaterAsset)}`,
+  },
+};
+let mergedFrom = null;
+try {
+  const res = await fetch(`${releaseBase}/releases/download/${tag}/latest.json`);
+  if (res.ok) {
+    const existing = await res.json();
+    if (existing && existing.platforms) {
+      Object.assign(platforms, existing.platforms);
+      mergedFrom = Object.keys(existing.platforms).join(", ");
+    }
+  }
+} catch {
+  /* no release for this tag yet — first platform */
+}
 const manifest = {
   version,
   notes,
   pub_date: new Date().toISOString(),
-  platforms: {
-    "windows-x86_64": {
-      signature: nsisSig,
-      url: `${releaseBase}/releases/download/${tag}/${path.basename(nsisExe)}`,
-    },
-  },
+  platforms,
 };
 const manifestPath = path.join(bundleDir, "latest.json");
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-console.log(`wrote ${manifestPath}`);
+console.log(
+  `wrote ${manifestPath} (platforms: ${Object.keys(platforms).join(", ")}${
+    mergedFrom ? `, merged from existing: ${mergedFrom}` : ""
+  })`
+);
 
-const assets = [nsisExe, msiFile, portableExe, manifestPath];
+assets.push(manifestPath);
 
 // ---------------------------------------------------------------- tag + push
+const tagExists = !!git("tag", "--list", tag);
 if (!has("--no-tag")) {
   if (git("status", "--porcelain", "--untracked-files=no")) {
     fail("working tree not clean — commit everything before releasing");
   }
-  const existing = git("tag", "--list", tag);
-  if (existing) fail(`tag ${tag} already exists`);
-  git("tag", tag);
-  git("push", "origin", "master");
-  git("push", "origin", tag);
-  console.log(`tagged ${tag} and pushed master + tag`);
+  if (tagExists) {
+    console.log(`tag ${tag} already exists — adding to the existing release`);
+  } else {
+    git("tag", tag);
+    git("push", "origin", "master");
+    git("push", "origin", tag);
+    console.log(`tagged ${tag} and pushed master + tag`);
+  }
 }
 
 // ---------------------------------------------------------------- publish
-const filesArg = assets.map((f) => JSON.stringify(f)).join(" ");
+const hasGh = spawnSync("gh", ["--version"], { stdio: "ignore", shell: isWindows }).status === 0;
+
 if (has("--no-publish")) {
   console.log(`\nnot published (--no-publish). Artifacts ready:`);
   assets.forEach((f) => console.log(`  ${f}`));
-} else if (spawnSync("gh", ["--version"], { stdio: "ignore" }).status === 0) {
-  const r = spawnSync(
-    "gh",
-    ["release", "create", tag, ...assets, "--title", `open-ahub ${version}`, "--notes", notes],
-    { cwd: root, stdio: "inherit", shell: process.platform === "win32" }
-  );
-  if (r.status !== 0) fail("gh release create failed");
+} else if (hasGh) {
+  // gh sees whether the release already exists; if so we upload (and
+  // --clobber replaces latest.json) instead of creating a second release.
+  const releaseExists =
+    spawnSync("gh", ["release", "view", tag, "--json", "id"], {
+      cwd: root,
+      stdio: "ignore",
+      shell: isWindows,
+    }).status === 0;
+  const ghArgs = releaseExists
+    ? ["release", "upload", tag, ...assets, "--clobber"]
+    : ["release", "create", tag, ...assets, "--title", `open-ahub ${version}`, "--notes", notes];
+  const r = spawnSync("gh", ghArgs, {
+    cwd: root,
+    stdio: "inherit",
+    shell: isWindows,
+  });
+  if (r.status !== 0) fail(`gh ${releaseExists ? "release upload" : "release create"} failed`);
 } else if (process.env.GITHUB_TOKEN) {
   await publishViaApi();
 } else {
@@ -169,30 +262,52 @@ async function publishViaApi() {
     Accept: "application/vnd.github+json",
     "User-Agent": "open-ahub-release",
   };
-  const res = await fetch(`https://api.github.com/repos/${ownerRepo}/releases`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      tag_name: tag,
-      name: `open-ahub ${version}`,
-      body: notes,
-      draft: false,
-      prerelease: false,
-    }),
-  });
-  const release = await res.json();
-  if (!res.ok) fail(`release create failed: ${res.status} ${JSON.stringify(release)}`);
+  const apiBase = `https://api.github.com/repos/${ownerRepo}`;
+
+  // Reuse an existing release for this tag (second platform of a version),
+  // otherwise create it.
+  let release = null;
+  const getRes = await fetch(`${apiBase}/releases/tags/${tag}`, { headers });
+  if (getRes.ok) release = await getRes.json();
+  if (!release) {
+    const res = await fetch(`${apiBase}/releases`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        tag_name: tag,
+        name: `open-ahub ${version}`,
+        body: notes,
+        draft: false,
+        prerelease: false,
+      }),
+    });
+    release = await res.json();
+    if (!res.ok) fail(`release create failed: ${res.status} ${JSON.stringify(release)}`);
+  }
+
+  const existingAssets = new Map((release.assets || []).map((a) => [a.name, a.id]));
   for (const file of assets) {
+    const name = path.basename(file);
+    if (existingAssets.has(name)) {
+      // Replace (latest.json of the other platform run lives here).
+      const del = await fetch(`${apiBase}/releases/assets/${existingAssets.get(name)}`, {
+        method: "DELETE",
+        headers,
+      });
+      if (!del.ok && del.status !== 404) {
+        fail(`asset delete failed (${name}): ${del.status}`);
+      }
+    }
     const up = await fetch(
-      `https://uploads.github.com/repos/${ownerRepo}/releases/${release.id}/assets?name=${encodeURIComponent(path.basename(file))}`,
+      `https://uploads.github.com/repos/${ownerRepo}/releases/${release.id}/assets?name=${encodeURIComponent(name)}`,
       {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/octet-stream" },
         body: fs.readFileSync(file),
       }
     );
-    if (!up.ok) fail(`asset upload failed (${path.basename(file)}): ${up.status}`);
-    console.log(`uploaded ${path.basename(file)}`);
+    if (!up.ok) fail(`asset upload failed (${name}): ${up.status}`);
+    console.log(`uploaded ${name}`);
   }
   console.log(`\npublished: ${release.html_url}`);
 }

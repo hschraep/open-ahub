@@ -210,13 +210,14 @@ build on **any** distribution — no Debian/Ubuntu system or tooling required.
 - App auto-update: Tauri's in-app updater supports **AppImage** on Linux (it
   replaces the AppImage in place), so run the AppImage build for automatic
   updates; RPM/DEB installs update via the system package manager instead.
-  The release pipeline (`scripts/release.mjs`) is Windows-only for now, so
-  Linux releases are not published automatically yet — the startup check
-  simply finds no update until Linux assets are published.
+  `scripts/release.mjs` builds and publishes the Linux bundles too — see
+  [Releases](#releases--auto-update) for the cross-platform flow.
 
 ## Releases & auto-update
 
-The app checks GitHub Releases for a newer version at startup and via **Advanced → App Update** (manual). Updates are downloaded signature-verified (minisign) and installed by the NSIS installer, which restarts the app afterwards.
+The app checks GitHub Releases for a newer version at startup and via **Advanced → App Update** (manual). Updates are downloaded signature-verified (minisign). On Windows the NSIS installer applies the update and restarts the app; on Linux the in-app updater replaces the **AppImage** in place (RPM/DEB installs update via the system package manager instead).
+
+**Bundles are host-OS specific.** Tauri cannot cross-build installers: the Windows release (`.msi`/`.nsis`/portable `.exe`) is built on Windows, the Linux release (`.rpm`/`.deb`/`.AppImage`) on Linux. You do **not** have to maintain two separate releases, though — `scripts/release.mjs` links into the *same* GitHub release: run it once per OS for the same version and it fetches the already-published `latest.json`, merges its own platform entry in, and re-uploads. One release then serves both platforms (the updater reads a single manifest with a `platforms` entry per OS).
 
 **Signing key** (one-time, keep it safe — without it no update can ever be signed again):
 
@@ -224,15 +225,15 @@ The app checks GitHub Releases for a newer version at startup and via **Advanced
 npx tauri signer generate --ci -w ~/.tauri/open-ahub.key
 ```
 
-The private key lives outside the repo (`~/.tauri/open-ahub.key`, override with `TAURI_KEY_FILE`); only the public key is embedded in `tauri.conf.json`. **Back it up.**
+The private key lives outside the repo (`~/.tauri/open-ahub.key`, override with `TAURI_KEY_FILE`); only the public key is embedded in `tauri.conf.json`. **Back it up.** If you ever rotate the key, update the embedded `pubkey` in `tauri.conf.json` too — existing installs verify updates against the key that was embedded when they were installed.
 
-**Releasing** — bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, commit, then:
+**Releasing** — bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, commit, then run on **each** platform you want to ship:
 
 ```bash
 npm run release            # build (signed) + latest.json + git tag/push + GitHub release
 ```
 
-The script (`scripts/release.mjs`) needs GitHub auth for the release upload: a logged-in `gh` CLI or `GITHUB_TOKEN` in the environment; without either it prints manual upload instructions. `latest.json` must always be uploaded as a release asset — the updater endpoint is `releases/latest/download/latest.json`. Flags: `--no-build`, `--no-tag`, `--no-publish`, `--notes "..."`.
+The first run creates the tag and the release; later runs (other OS, same version) detect the existing tag/release and merge into it. The script needs GitHub auth for the release upload: a logged-in `gh` CLI or `GITHUB_TOKEN` in the environment; without either it prints manual upload instructions. `latest.json` must always be uploaded as a release asset — the updater endpoint is `releases/latest/download/latest.json`. Flags: `--no-build`, `--no-tag`, `--no-publish`, `--notes "..."`.
 
 ## Development
 
