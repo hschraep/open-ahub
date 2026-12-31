@@ -1,0 +1,4 @@
+# Packaging inputs are copied byte-for-byte into deb/rpm packages — the
+# maintainer scripts must stay LF (a CRLF shebang breaks postinst execution).
+scripts/udev/*.sh text eol=lf
+scripts/udev/*.rules text eol=lf

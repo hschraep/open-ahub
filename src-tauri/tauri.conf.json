@@ -44,6 +44,22 @@
     "copyright": "open-ahub",
     "category": "Utility",
     "shortDescription": "Configurator for VT3 Gen-2 mice",
-    "longDescription": "Native desktop configurator for VT3 Gen-2 gaming mouse via A-HUB HID protocol."
+    "longDescription": "Native desktop configurator for VT3 Gen-2 gaming mouse via A-HUB HID protocol.",
+    "linux": {
+      "deb": {
+        "files": {
+          "/lib/udev/rules.d/99-open-ahub.rules": "../scripts/udev/99-open-ahub.rules"
+        },
+        "postInstallScript": "../scripts/udev/deb-postinst.sh",
+        "postRemoveScript": "../scripts/udev/deb-postrm.sh"
+      },
+      "rpm": {
+        "files": {
+          "/lib/udev/rules.d/99-open-ahub.rules": "../scripts/udev/99-open-ahub.rules"
+        },
+        "postInstallScript": "../scripts/udev/rpm-post.sh",
+        "postRemoveScript": "../scripts/udev/rpm-postun.sh"
+      }
+    }
   }
 }

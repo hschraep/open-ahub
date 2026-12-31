@@ -4,7 +4,11 @@
 # (all VID 24AE). On most distros /dev/hidraw* is root-only (0600), so
 # without this rule the app cannot open the mouse.
 #
-# Install:
+# The .deb and .rpm packages install this rule automatically (to
+# /lib/udev/rules.d/) and run `udevadm control --reload-rules` +
+# `udevadm trigger` from their post-install scripts — no manual step.
+#
+# Manual install (AppImage / building from source):
 #   sudo cp scripts/udev/99-open-ahub.rules /etc/udev/rules.d/
 #   sudo udevadm control --reload-rules
 #   sudo udevadm trigger --subsystem-match=hidraw   (or unplug/replug)

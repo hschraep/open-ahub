@@ -165,8 +165,16 @@ Tips:
 
 ### Device access (udev rule)
 
-`/dev/hidraw*` is root-only on most distros. Install the bundled rule so the
-app can talk to the mouse (VID 24AE) as a normal user:
+`/dev/hidraw*` is root-only on most distros — the app needs a udev rule for
+VID 24AE to talk to the mouse as a normal user.
+
+The **.deb and .rpm packages handle this automatically**: the rule ships in
+`/lib/udev/rules.d/99-open-ahub.rules` and the post-install scripts run
+`udevadm control --reload-rules` + `udevadm trigger` — a connected mouse works
+right after `dpkg -i` / `rpm -i`, no replug needed. Uninstalling reloads the
+rules again, restoring the default root-only access.
+
+For **AppImage or source builds**, install the bundled rule manually:
 
 ```bash
 sudo cp scripts/udev/99-open-ahub.rules /etc/udev/rules.d/
