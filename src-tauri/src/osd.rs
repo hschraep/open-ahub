@@ -96,6 +96,17 @@ pub fn show_charge(app: &AppHandle, charging: bool, pct: u8, theme: &str) {
     );
 }
 
+/// Low-battery OSD: emits "battery-osd" with the current level when the
+/// battery drops to <= 20 % while not charging (status loop, live.rs —
+/// once per discharge cycle). Prompts the user to charge the mouse.
+pub fn show_low_battery(app: &AppHandle, pct: u8, theme: &str) {
+    present(
+        app,
+        "battery-osd",
+        serde_json::json!({ "pct": pct, "theme": theme }),
+    );
+}
+
 /// Moves the window to the top-right corner of the monitor to use.
 fn place(win: &WebviewWindow) {
     let place_on = |m: &tauri::Monitor| {

@@ -187,6 +187,22 @@
         color: #facc15;
         filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.55));
       }
+      /* Low-battery OSD (html[data-batt="low"], "battery-osd" payload):
+         warning-red recolor of every accent token (independent of the
+         active theme, like the charging variant) + battery glyph. */
+      html[data-batt="low"] {
+        --osd-edge: rgba(239, 68, 68, 0.4);
+        --osd-accent: #ef4444;
+        --osd-accent-soft: rgba(239, 68, 68, 0.12);
+        --osd-accent-edge: rgba(239, 68, 68, 0.32);
+        --osd-glow: rgba(239, 68, 68, 0.5);
+      }
+      .osd-batt { display: none; }
+      html[data-batt="low"] .osd-mouse,
+      html[data-batt="low"] .osd-pan,
+      html[data-batt="low"] .osd-pan-img,
+      html[data-batt="low"] .osd-bolt { display: none; }
+      html[data-batt="low"] .osd-batt { display: block; }
     </style>
   </head>
   <body>
@@ -205,6 +221,11 @@
       <img class="osd-icon osd-pan-img" alt="" />
       <svg class="osd-icon osd-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M13 2 L5 13 H10 L8 22 L19 9 H13 Z"/>
+      </svg>
+      <svg class="osd-icon osd-batt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <rect x="2" y="7" width="17" height="10" rx="2.5"/>
+        <path d="M21.5 10.5 v3" stroke-linecap="round"/>
+        <rect x="4.2" y="9.2" width="3.4" height="5.6" rx="1" fill="currentColor" stroke="none"/>
       </svg>
       <div class="osd-text">
         <div class="osd-label" id="osdLabel">Profile</div>

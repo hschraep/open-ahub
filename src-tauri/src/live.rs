@@ -224,6 +224,10 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
     // Last active profile (osd.rs trigger): the first report after
     // connect/reconnect only establishes the baseline — no OSD for it.
     let mut last_profile: Option<u8> = None;
+    // Low-battery warning state (<= 20 % while not charging): OSD hint +
+    // red tray badge blink. Fires once per discharge cycle; re-arms when
+    // charging starts or the level recovers above 25 % (hysteresis).
+    let mut lowbat_fired = false;
 
     while shared.running.load(Ordering::SeqCst) && shared.generation.load(Ordering::SeqCst) == gen {
         let st = {
@@ -259,6 +263,26 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                     }
                 }
                 last_charging = Some(s.charging);
+                // Low-battery warning (<= 20 %): OSD prompt ("charge the
+                // mouse") + red tray badge blink — once per discharge
+                // cycle. Re-arms when charging starts or the level
+                // recovers above 25 % (hysteresis against flapping).
+                if s.charging {
+                    if lowbat_fired {
+                        lowbat_fired = false;
+                        crate::tray_icon::set_lowbat_blink(&app, false);
+                    }
+                } else if s.battery_percent <= 20 {
+                    if !lowbat_fired {
+                        lowbat_fired = true;
+                        crate::tray_icon::set_lowbat_blink(&app, true);
+                        let theme =
+                            crate::theme::resolve(&crate::theme::load_config(), s.active_profile);
+                        crate::osd::show_low_battery(&app, s.battery_percent, &theme);
+                    }
+                } else if s.battery_percent > 25 {
+                    lowbat_fired = false;
+                }
                 if lost_sent {
                     lost_sent = false;
                     let _ = app.emit("device-found", ());

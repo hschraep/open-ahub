@@ -34,12 +34,21 @@ static CURRENT_PCT: AtomicU8 = AtomicU8::new(100);
 /// Current charging state (mouse on dock / cable) — same source-of-truth
 /// role as CURRENT_PCT for the blink thread.
 static CURRENT_CHARGING: AtomicBool = AtomicBool::new(false);
-/// True while the "update available" blink is active.
-static BLINK_ACTIVE: AtomicBool = AtomicBool::new(false);
+/// True while the "update available" blink is active (orange badge).
+static BLINK_UPDATE: AtomicBool = AtomicBool::new(false);
+/// True while the "low battery" blink is active (red badge, fired by the
+/// status loop in live.rs at <= 20 %). Takes precedence over the update
+/// badge while both are somehow active.
+static BLINK_LOWBAT: AtomicBool = AtomicBool::new(false);
 /// Guard ensuring exactly one blink thread runs at a time.
 static BLINK_THREAD_RUNNING: Mutex<bool> = Mutex::new(false);
 /// Pause between blink toggles (ms).
 const BLINK_INTERVAL_MS: u64 = 1200;
+
+/// True while any blink variant is active.
+fn any_blink_active() -> bool {
+    BLINK_UPDATE.load(Ordering::SeqCst) || BLINK_LOWBAT.load(Ordering::SeqCst)
+}
 
 /// Decoded base icon (RGBA, row-major), decoded once.
 fn base_icon() -> Option<&'static (Vec<u8>, u32, u32)> {
@@ -173,9 +182,10 @@ pub fn render(pct: u8, charging: bool) -> Option<Image<'static>> {
     Some(Image::new_owned(rgba, *w, *h))
 }
 
-/// Normal icon plus an orange notification badge (top-right, white ring) —
-/// the "update available" alert variant the blink toggles to.
-pub fn render_alert(pct: u8, charging: bool) -> Option<Image<'static>> {
+/// Normal icon plus a notification badge (top-right, white ring) — the
+/// blink variant toggled to. `badge` is orange for "update available"
+/// and red for the low-battery warning.
+pub fn render_alert(pct: u8, charging: bool, badge: [u8; 3]) -> Option<Image<'static>> {
     let img = render(pct, charging)?;
     let w = img.width() as usize;
     let h = img.height() as usize;
@@ -195,9 +205,9 @@ pub fn render_alert(pct: u8, charging: bool) -> Option<Image<'static>> {
             }
             let i = (y * w + x) * 4;
             if d2 <= inner_r2 {
-                rgba[i] = ORANGE[0];
-                rgba[i + 1] = ORANGE[1];
-                rgba[i + 2] = ORANGE[2];
+                rgba[i] = badge[0];
+                rgba[i + 1] = badge[1];
+                rgba[i + 2] = badge[2];
             } else {
                 rgba[i] = 255;
                 rgba[i + 1] = 255;
@@ -211,12 +221,12 @@ pub fn render_alert(pct: u8, charging: bool) -> Option<Image<'static>> {
 
 /// Push a battery-level icon to the managed tray (no-op without tray or
 /// base icon). Safe from background threads: TrayIcon::set_icon dispatches
-/// to the main thread internally. While the update blink is active the
+/// to the main thread internally. While any blink is active the
 /// blink thread owns the icon; this only records the new state.
 pub fn update(app: &AppHandle, pct: u8, charging: bool) {
     CURRENT_PCT.store(pct, Ordering::SeqCst);
     CURRENT_CHARGING.store(charging, Ordering::SeqCst);
-    if BLINK_ACTIVE.load(Ordering::SeqCst) {
+    if any_blink_active() {
         return;
     }
     let Some(img) = render(pct, charging) else { return };
@@ -225,15 +235,30 @@ pub fn update(app: &AppHandle, pct: u8, charging: bool) {
     }
 }
 
-/// Start or stop the "update available" tray blink. When active, a
-/// background thread toggles the tray icon between the normal battery icon
-/// and the orange-badge alert variant every BLINK_INTERVAL_MS; when
-/// inactive the normal icon is restored. Idempotent — safe to call on
-/// every check.
+/// Start or stop the "update available" tray blink (orange badge).
+/// The frontend calls this after it detects a mouse-firmware or app
+/// update (and with `false` once none is pending anymore).
 pub fn set_blink(app: &AppHandle, active: bool) {
-    BLINK_ACTIVE.store(active, Ordering::SeqCst);
-    if !active {
-        return; // a running thread restores the icon and exits
+    BLINK_UPDATE.store(active, Ordering::SeqCst);
+    ensure_blink_thread(app);
+}
+
+/// Start or stop the "low battery" tray blink (red badge). Driven by the
+/// status loop in live.rs: on when the level drops to <= 20 % while not
+/// charging, off again once charging starts or the level recovers.
+pub fn set_lowbat_blink(app: &AppHandle, active: bool) {
+    BLINK_LOWBAT.store(active, Ordering::SeqCst);
+    ensure_blink_thread(app);
+}
+
+/// Starts the blink thread if one is not already running. The thread
+/// toggles the tray icon between the normal battery icon and the alert
+/// variant (badge color: red while the low-battery blink is active,
+/// orange for the update blink) every BLINK_INTERVAL_MS; when no blink
+/// is active anymore it restores the normal icon and exits.
+fn ensure_blink_thread(app: &AppHandle) {
+    if !any_blink_active() {
+        return; // nothing to blink — do not spawn a thread
     }
     let mut running = BLINK_THREAD_RUNNING.lock().unwrap();
     if *running {
@@ -245,12 +270,13 @@ pub fn set_blink(app: &AppHandle, active: bool) {
     let app = app.clone();
     std::thread::spawn(move || {
         let mut alert = false;
-        while BLINK_ACTIVE.load(Ordering::SeqCst) {
+        while any_blink_active() {
             alert = !alert;
             let pct = CURRENT_PCT.load(Ordering::SeqCst);
             let charging = CURRENT_CHARGING.load(Ordering::SeqCst);
+            let lowbat = BLINK_LOWBAT.load(Ordering::SeqCst);
             let img = if alert {
-                render_alert(pct, charging)
+                render_alert(pct, charging, if lowbat { RED } else { ORANGE })
             } else {
                 render(pct, charging)
             };
@@ -269,7 +295,14 @@ pub fn set_blink(app: &AppHandle, active: bool) {
         {
             let _ = tray.set_icon(Some(img));
         }
+        // Release the guard, then re-check: a blink may have been enabled
+        // in the window between the loop exit and here — restart in that
+        // case instead of silently dropping it.
+        let restart = any_blink_active();
         *BLINK_THREAD_RUNNING.lock().unwrap() = false;
+        if restart {
+            ensure_blink_thread(&app);
+        }
     });
 }
 
@@ -325,7 +358,7 @@ mod tests {
 
     #[test]
     fn alert_badge_marks_top_right() {
-        let img = render_alert(100, false).expect("render_alert");
+        let img = render_alert(100, false, ORANGE).expect("render_alert");
         let normal = render(100, false).expect("render");
         // Same dimensions as the normal icon.
         assert_eq!((img.width(), img.height()), (normal.width(), normal.height()));
@@ -338,6 +371,20 @@ mod tests {
         let cy = (radius + 1) as usize;
         let i = (cy * w + cx) * 4;
         assert_eq!(&px[i..i + 3], &ORANGE[..]);
+        assert_eq!(px[i + 3], 255);
+    }
+
+    /// The low-battery blink uses the same badge geometry but a red fill.
+    #[test]
+    fn alert_badge_color_is_parameterized() {
+        let img = render_alert(15, false, RED).expect("render_alert");
+        let w = img.width() as usize;
+        let px = img.rgba();
+        let radius = ((w.min(img.height() as usize) as f32) * 0.26).round() as isize;
+        let cx = (w as isize - radius - 1) as usize;
+        let cy = (radius + 1) as usize;
+        let i = (cy * w + cx) * 4;
+        assert_eq!(&px[i..i + 3], &RED[..]);
         assert_eq!(px[i + 3], 255);
     }
 

@@ -36,6 +36,7 @@ function render(payload) {
   const theme = String(payload?.theme ?? "").trim();
   document.documentElement.dataset.theme = theme || "default";
   document.documentElement.dataset.charge = "off";
+  document.documentElement.dataset.batt = "off";
   labelEl.textContent = "Profile";
   nameEl.textContent = name;
   metaEl.textContent = `${idx + 1} / 8`;
@@ -51,8 +52,23 @@ function renderCharge(payload) {
   const theme = String(payload?.theme ?? "").trim();
   document.documentElement.dataset.theme = theme || "default";
   document.documentElement.dataset.charge = charging ? "on" : "off";
+  document.documentElement.dataset.batt = "off";
   labelEl.textContent = "Battery";
   nameEl.textContent = charging ? "Charging" : "Charging stopped";
+  metaEl.textContent = `${pct} %`;
+  restartAnimation();
+}
+
+// Low-battery OSD: red warning card when the battery drops to <= 20 %
+// (status-loop trigger in live.rs, once per discharge cycle). Same window
+// + theme; data-batt="low" swaps the card icon to the battery glyph.
+function renderBattery(payload) {
+  const pct = Math.max(0, Math.min(100, Number(payload?.pct ?? 0)));
+  const theme = String(payload?.theme ?? "").trim();
+  document.documentElement.dataset.theme = theme || "default";
+  document.documentElement.dataset.batt = "low";
+  labelEl.textContent = "Battery low";
+  nameEl.textContent = "Charge the mouse";
   metaEl.textContent = `${pct} %`;
   restartAnimation();
 }
@@ -61,4 +77,5 @@ function renderCharge(payload) {
 if (window.__TAURI_INTERNALS__) {
   listen("profile-osd", (e) => render(e.payload)).catch(() => {});
   listen("charge-osd", (e) => renderCharge(e.payload)).catch(() => {});
+  listen("battery-osd", (e) => renderBattery(e.payload)).catch(() => {});
 }
