@@ -203,6 +203,24 @@
       html[data-batt="low"] .osd-pan-img,
       html[data-batt="low"] .osd-bolt { display: none; }
       html[data-batt="low"] .osd-batt { display: block; }
+      /* Charge-complete OSD (data-batt="full", "battery-osd" with
+         full:true): charging-yellow variant with the bolt icon — the
+         ">= 90 %, you can unplug" reminder. */
+      html[data-batt="full"] {
+        --osd-edge: rgba(250, 204, 21, 0.4);
+        --osd-accent: #facc15;
+        --osd-accent-soft: rgba(250, 204, 21, 0.12);
+        --osd-accent-edge: rgba(250, 204, 21, 0.32);
+        --osd-glow: rgba(250, 204, 21, 0.5);
+      }
+      html[data-batt="full"] .osd-mouse,
+      html[data-batt="full"] .osd-pan,
+      html[data-batt="full"] .osd-pan-img { display: none; }
+      html[data-batt="full"] .osd-bolt {
+        display: block;
+        color: #facc15;
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.55));
+      }
     </style>
   </head>
   <body>

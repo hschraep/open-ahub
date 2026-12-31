@@ -62,13 +62,16 @@ function renderCharge(payload) {
 // Low-battery OSD: red warning card when the battery drops to <= 20 %
 // (status-loop trigger in live.rs, once per discharge cycle). Same window
 // + theme; data-batt="low" swaps the card icon to the battery glyph.
+// payload.full (>= 90 % while charging): "you can unplug" variant in
+// charging-yellow with the bolt icon instead.
 function renderBattery(payload) {
   const pct = Math.max(0, Math.min(100, Number(payload?.pct ?? 0)));
   const theme = String(payload?.theme ?? "").trim();
+  const full = !!payload?.full;
   document.documentElement.dataset.theme = theme || "default";
-  document.documentElement.dataset.batt = "low";
-  labelEl.textContent = "Battery low";
-  nameEl.textContent = "Charge the mouse";
+  document.documentElement.dataset.batt = full ? "full" : "low";
+  labelEl.textContent = full ? "Battery" : "Battery low";
+  nameEl.textContent = full ? "You can unplug now" : "Charge the mouse";
   metaEl.textContent = `${pct} %`;
   restartAnimation();
 }

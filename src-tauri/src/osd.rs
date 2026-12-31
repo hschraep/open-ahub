@@ -107,6 +107,18 @@ pub fn show_low_battery(app: &AppHandle, pct: u8, theme: &str) {
     );
 }
 
+/// Charge-complete OSD: emits "battery-osd" with `full: true` when the
+/// level reaches >= 90 % while charging (status loop, live.rs — once per
+/// charge cycle). The VT3 has no software charge control, so this is the
+/// "you can unplug now" reminder standing in for charge limiting.
+pub fn show_charge_done(app: &AppHandle, pct: u8, theme: &str) {
+    present(
+        app,
+        "battery-osd",
+        serde_json::json!({ "pct": pct, "theme": theme, "full": true }),
+    );
+}
+
 /// Moves the window to the top-right corner of the monitor to use.
 fn place(win: &WebviewWindow) {
     let place_on = |m: &tauri::Monitor| {

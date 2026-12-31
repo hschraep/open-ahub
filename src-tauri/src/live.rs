@@ -228,6 +228,12 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
     // red tray badge blink. Fires once per discharge cycle; re-arms when
     // charging starts or the level recovers above 25 % (hysteresis).
     let mut lowbat_fired = false;
+    // "Charged — you can unplug" reminder (>= 90 % while charging): once
+    // per charge cycle. Re-arms when charging stops or the level drops
+    // below 85 % (hysteresis). The VT3 has no software charge control —
+    // charging is pure hardware — so this reminder is the closest thing
+    // to battery-care charge limiting the device supports.
+    let mut fullbat_notified = false;
 
     while shared.running.load(Ordering::SeqCst) && shared.generation.load(Ordering::SeqCst) == gen {
         let st = {
@@ -263,25 +269,44 @@ fn status_loop(app: AppHandle, shared: Shared, gen: u64) {
                     }
                 }
                 last_charging = Some(s.charging);
-                // Low-battery warning (<= 20 %): OSD prompt ("charge the
-                // mouse") + red tray badge blink — once per discharge
-                // cycle. Re-arms when charging starts or the level
-                // recovers above 25 % (hysteresis against flapping).
+                // Battery reminders, once per cycle each:
+                // - Low battery (<= 20 %, not charging): OSD prompt
+                //   ("charge the mouse") + red tray badge blink; re-arms
+                //   when charging starts or the level recovers above 25 %
+                //   (hysteresis against flapping).
+                // - Charge complete (>= 90 %, charging): "you can unplug"
+                //   OSD; re-arms when charging stops or drops below 85 %.
+                //   The VT3 has no software charge control (charging is
+                //   pure hardware), so this reminder is the closest thing
+                //   to battery-care charge limiting the device supports.
                 if s.charging {
                     if lowbat_fired {
                         lowbat_fired = false;
                         crate::tray_icon::set_lowbat_blink(&app, false);
                     }
-                } else if s.battery_percent <= 20 {
-                    if !lowbat_fired {
-                        lowbat_fired = true;
-                        crate::tray_icon::set_lowbat_blink(&app, true);
-                        let theme =
-                            crate::theme::resolve(&crate::theme::load_config(), s.active_profile);
-                        crate::osd::show_low_battery(&app, s.battery_percent, &theme);
+                    if s.battery_percent >= 90 {
+                        if !fullbat_notified {
+                            fullbat_notified = true;
+                            let theme =
+                                crate::theme::resolve(&crate::theme::load_config(), s.active_profile);
+                            crate::osd::show_charge_done(&app, s.battery_percent, &theme);
+                        }
+                    } else if s.battery_percent < 85 {
+                        fullbat_notified = false;
                     }
-                } else if s.battery_percent > 25 {
-                    lowbat_fired = false;
+                } else {
+                    fullbat_notified = false;
+                    if s.battery_percent <= 20 {
+                        if !lowbat_fired {
+                            lowbat_fired = true;
+                            crate::tray_icon::set_lowbat_blink(&app, true);
+                            let theme =
+                                crate::theme::resolve(&crate::theme::load_config(), s.active_profile);
+                            crate::osd::show_low_battery(&app, s.battery_percent, &theme);
+                        }
+                    } else if s.battery_percent > 25 {
+                        lowbat_fired = false;
+                    }
                 }
                 if lost_sent {
                     lost_sent = false;
