@@ -10,7 +10,9 @@
 // Linux produces rpm/deb/appimage. Run this once per OS for the same version
 // and it links into the *same* GitHub release — the published latest.json is
 // fetched and merged, so a single release ends up serving both platforms
-// (the updater reads one manifest with a `platforms` entry per OS).
+// (the updater reads one manifest with a `platforms` entry per OS — on Linux
+// one per bundle type: `linux-x86_64` for AppImage plus `-deb`/`-rpm`, see
+// the artifacts section).
 //
 // Usage:
 //   node scripts/release.mjs [--no-build] [--no-tag] [--no-publish] [--notes "..."]
@@ -51,8 +53,9 @@ const isLinux = process.platform === "linux";
 if (!isWindows && !isLinux) {
   fail(`unsupported host OS for a release: ${process.platform} (run on Windows or Linux)`);
 }
-// Key used in latest.json `platforms` — the updater matches it against the
-// running OS (`${arch}` is x86_64 on every supported target).
+// Base key in latest.json `platforms` — the updater matches it against the
+// running OS (`${arch}` is x86_64 on every supported target). On Linux the
+// installer-specific keys (`-deb`, `-rpm`) are added on top of it below.
 const platformKey = isWindows ? "windows-x86_64" : "linux-x86_64";
 
 // ---------------------------------------------------------------- version
@@ -113,10 +116,10 @@ if (!has("--no-build")) {
 // ---------------------------------------------------------------- artifacts
 const bundleDir = path.join(root, "src-tauri", "target", "release", "bundle");
 
-// Collects the files to upload plus the one artifact whose .sig signs the
-// updater entry (NSIS setup on Windows, AppImage on Linux).
+// Collects the files to upload plus the { key, asset } pairs that feed the
+// latest.json `platforms` entries produced by this run.
 const assets = [];
-let updaterAsset = null;
+let updaterEntries = [];
 
 if (isWindows) {
   const nsisExe = path.join(bundleDir, "nsis", `open-ahub_${version}_x64-setup.exe`);
@@ -126,15 +129,12 @@ if (isWindows) {
     if (!fs.existsSync(f)) fail(`missing build artifact: ${f}`);
   }
   assets.push(nsisExe, msiFile, portableExe);
-  updaterAsset = nsisExe;
+  updaterEntries = [{ key: platformKey, asset: nsisExe }];
 } else {
   // Linux bundle names carry the arch/version, so discover them instead of
   // hardcoding — but filter by the CURRENT version: the bundle dir can hold
   // artifacts from older test builds, and uploading those into this release
   // would ship mismatched bundles (happened with 0.6.0 rpm/deb in v0.7.0).
-  // The updater target is the AppImage (Tauri's in-app updater
-  // only supports AppImage on Linux); rpm/deb are uploaded for package
-  // managers but do not feed latest.json.
   const inBundle = (dir, test) => {
     const d = path.join(bundleDir, dir);
     if (!fs.existsSync(d)) return [];
@@ -149,14 +149,32 @@ if (isWindows) {
   const images = inBundle("appimage", (f) => /\.AppImage(\.tar\.gz)?$/.test(f) && f.includes(`open-ahub_${version}`));
   if (!images.length) fail("missing build artifact: AppImage (the Linux updater target)");
   // Prefer the .tar.gz the updater downloads; fall back to a signed bare one.
-  const signed = images.filter((f) => fs.existsSync(`${f}.sig`));
-  if (!signed.length) fail("no AppImage with a .sig found — is createUpdaterArtifacts enabled?");
-  updaterAsset =
-    signed.find((f) => f.endsWith(".AppImage.tar.gz")) || signed[0];
+  const signedImages = images.filter((f) => fs.existsSync(`${f}.sig`));
+  if (!signedImages.length) fail("no AppImage with a .sig found — is createUpdaterArtifacts enabled?");
+  const appImage =
+    signedImages.find((f) => f.endsWith(".AppImage.tar.gz")) || signedImages[0];
   assets.push(...rpms, ...debs, ...images);
-}
 
-const updaterSig = fs.readFileSync(`${updaterAsset}.sig`, "utf8").trim();
+  // The updater plugin validates the downloaded payload against the bundle
+  // type the running app was installed from (the bundler patches it into the
+  // binary) and looks up `{os}-{arch}-{installer}` BEFORE falling back to the
+  // generic `{os}-{arch}` key. A deb/rpm install offered the AppImage
+  // therefore dies with "invalid updater binary format" — so every bundle
+  // type needs its own signed entry. The bundler writes a .sig for each of
+  // them when createUpdaterArtifacts is enabled.
+  const signedOf = (files, what) => {
+    const f = files.find((x) => fs.existsSync(`${x}.sig`));
+    if (!f) fail(`no ${what} with a .sig found — is createUpdaterArtifacts enabled?`);
+    return f;
+  };
+  updaterEntries = [
+    // Generic key = AppImage installs (they fall back to it); the suffixed
+    // keys are what deb/rpm installs look up first.
+    { key: platformKey, asset: appImage },
+    { key: `${platformKey}-deb`, asset: signedOf(debs, ".deb") },
+    { key: `${platformKey}-rpm`, asset: signedOf(rpms, ".rpm") },
+  ];
+}
 
 // ---------------------------------------------------------------- latest.json
 let notes = argVal("--notes");
@@ -169,22 +187,29 @@ if (!notes) {
   }
 }
 
+// Entries this run produces. Entries from this run replace same-key entries
+// already published (a re-release must not keep stale signatures).
+const freshPlatforms = Object.fromEntries(
+  updaterEntries.map(({ key, asset }) => [
+    key,
+    {
+      signature: fs.readFileSync(`${asset}.sig`, "utf8").trim(),
+      url: `${releaseBase}/releases/download/${tag}/${path.basename(asset)}`,
+    },
+  ])
+);
+
 // If this version was already released for the other OS, merge the published
 // manifest so one release serves both platforms. The asset URL is public, so
 // this works without any GitHub auth.
-const platforms = {
-  [platformKey]: {
-    signature: updaterSig,
-    url: `${releaseBase}/releases/download/${tag}/${path.basename(updaterAsset)}`,
-  },
-};
+let platforms = freshPlatforms;
 let mergedFrom = null;
 try {
   const res = await fetch(`${releaseBase}/releases/download/${tag}/latest.json`);
   if (res.ok) {
     const existing = await res.json();
     if (existing && existing.platforms) {
-      Object.assign(platforms, existing.platforms);
+      platforms = { ...existing.platforms, ...freshPlatforms };
       mergedFrom = Object.keys(existing.platforms).join(", ");
     }
   }
