@@ -178,6 +178,12 @@ if (isWindows) {
 
 // ---------------------------------------------------------------- latest.json
 let notes = argVal("--notes");
+if (notes && fs.existsSync(notes)) {
+  // --notes takes inline text OR a path to a notes file (the release
+  // wrapper passes a file) — read the file contents in the latter case,
+  // otherwise the path itself would end up in the release body/latest.json.
+  notes = fs.readFileSync(notes, "utf8");
+}
 if (!notes) {
   try {
     const prev = git("describe", "--tags", "--abbrev=0", "--match", "v*");
