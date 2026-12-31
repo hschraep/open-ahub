@@ -84,6 +84,11 @@ fn write_raw(
     address: u32,
     data: Vec<u8>,
 ) -> Result<Vec<u8>, String> {
+    // Raw EEPROM writes are diagnostic-only: require expert mode so a
+    // compromised frontend context cannot write arbitrary addresses.
+    if !models::expert_writes() {
+        return Err("Expert mode required for raw EEPROM writes".into());
+    }
     let guard = state.shared.device.lock().unwrap();
     let dev = guard.as_ref().ok_or("No device connected")?;
     dev.write_eeprom(address, &data)?;

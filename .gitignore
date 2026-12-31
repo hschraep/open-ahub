@@ -4,3 +4,6 @@ src-tauri/target/
 *.log
 .DS_Store
 .hermes/
+# Signing keys must never end up in the repo (release keys live in ~/.tauri/)
+*.key
+*.pem

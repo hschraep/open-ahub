@@ -17,6 +17,9 @@
     "vite": "^6"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
+    "@fontsource-variable/oswald": "^6.0.2",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-updater": "^2.14.1"
   }

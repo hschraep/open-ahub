@@ -5,6 +5,10 @@
 // restarts the one-shot CSS animation.
 
 import { listen } from "@tauri-apps/api/event";
+// Self-hosted fonts (@fontsource variable) — no external font CDN (privacy + offline).
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/oswald";
 // Generated pan badge for the PUBG Elite theme (vite bundles this in builds).
 import panEliteUrl from "./assets/pan-elite.png";
 

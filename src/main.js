@@ -1,4 +1,8 @@
 import "./style.css";
+// Self-hosted fonts (@fontsource variable) — no external font CDN (privacy + offline).
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/oswald";
 import {
   invoke,
   isTauri,
@@ -37,7 +41,7 @@ function toast(msg, type = "info") {
   const el = document.createElement("div");
   el.className = `toast ${type}`;
   const icons = { success: "✓", error: "✕", info: "ℹ" };
-  el.innerHTML = `<span style="color:var(--${type === 'success' ? 'green' : type === 'error' ? 'red' : 'cyan'})">${icons[type]}</span><span>${msg}</span>`;
+  el.innerHTML = `<span style="color:var(--${type === 'success' ? 'green' : type === 'error' ? 'red' : 'cyan'})">${icons[type]}</span><span>${escHtml(msg)}</span>`;
   $("#toasts").appendChild(el);
   setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateX(30px)"; }, 3500);
   setTimeout(() => el.remove(), 3900);
@@ -128,7 +132,7 @@ function updateConnectionUI() {
   if (heroName) {
     const m = deviceInfo?.model || "";
     if (!deviceInfo || m === "VT3") heroName.innerHTML = "Rapoo VT3 <span>Gen-2</span>";
-    else if (m) heroName.innerHTML = `Rapoo <span>${m}</span>`;
+    else if (m) heroName.innerHTML = `Rapoo <span>${escHtml(m)}</span>`;
     else heroName.textContent = `${deviceInfo.manufacturer} ${deviceInfo.product}`.trim() || "Rapoo Device";
   }
   const heroTagline = $("#heroTagline");
@@ -785,7 +789,7 @@ async function loadButtonMapping() {
     renderButtonEditor();
     renderMacroGrid();
   } catch (e) {
-    wrap.innerHTML = `<p class="hint">Load failed: ${e}</p>`;
+    wrap.innerHTML = `<p class="hint">Load failed: ${escHtml(e)}</p>`;
   }
 }
 
@@ -1413,7 +1417,7 @@ function renderAsList() {
     const row = document.createElement("div");
     row.className = "as-mapping";
     row.innerHTML = `
-      <input class="as-proc" value="${(m.process || "").replace(/"/g, "&quot;")}" placeholder="e.g. pubg or chrome.exe" maxlength="40" data-ipt="${i}">
+      <input class="as-proc" value="${escHtml(m.process || "")}" placeholder="e.g. pubg or chrome.exe" maxlength="40" data-ipt="${i}">
       <select class="as-prof">${profOptions(m.profile)}</select>
       <button class="mini-btn as-del" title="Remove" data-del="${i}">✕</button>`;
     row.querySelector(".as-proc").addEventListener("change", (e) => {

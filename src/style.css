@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap');
+/* Fonts are bundled via @fontsource-variable (imported in main.js/osd.js). */
 
 :root {
   /* --cyan is the THEME ACCENT (name kept for history): every palette below
@@ -274,7 +274,7 @@ html[data-theme="solarized"] {
 [hidden] { display: none !important; }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
@@ -424,7 +424,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .hero-specs { display: flex; gap: 32px; margin-top: 28px; }
 .hero-specs > div { display: flex; flex-direction: column; gap: 4px; }
 .hero-specs small { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; }
-.hero-specs strong { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+.hero-specs strong { font-family: 'JetBrains Mono Variable', monospace; font-size: 13px; font-weight: 600; }
 
 .hero-visual { position: relative; z-index: 1; width: 200px; height: 180px; display: flex; align-items: center; justify-content: center; }
 .mouse-shape { width: 110px; height: 160px; border-radius: 55px 55px 48px 48px; background: linear-gradient(160deg, var(--illus-a), var(--illus-b)); border: 1px solid var(--illus-edge); position: relative; box-shadow: inset 0 2px 20px rgba(255,255,255,0.03), 0 20px 40px rgba(0,0,0,0.5); }
@@ -463,11 +463,11 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .info-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
 .info-row:last-child { border: none; }
 .info-row span { color: var(--text-dim); }
-.info-row strong { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--text); }
+.info-row strong { font-family: 'JetBrains Mono Variable', monospace; font-weight: 500; color: var(--text); }
 
 /* Segmented control */
 .segmented { display: inline-flex; background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
-.segmented button { border: none; background: transparent; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 5px; cursor: pointer; transition: all 0.15s ease; }
+.segmented button { border: none; background: transparent; color: var(--text-dim); font-family: 'JetBrains Mono Variable', monospace; font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 5px; cursor: pointer; transition: all 0.15s ease; }
 .segmented button:hover { color: var(--text); background: var(--card-hover); }
 .segmented button.active { background: var(--cyan); color: var(--on-accent); box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.3); }
 .segmented.large button { padding: 8px 16px; font-size: 12px; }
@@ -482,14 +482,14 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .stepper { display: inline-flex; align-items: center; gap: 10px; }
 .stepper button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border-light); background: var(--card); color: var(--text); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
 .stepper button:hover { border-color: var(--cyan); color: var(--cyan); }
-.stepper span { font-family: 'JetBrains Mono', monospace; font-size: 14px; min-width: 20px; text-align: center; }
+.stepper span { font-family: 'JetBrains Mono Variable', monospace; font-size: 14px; min-width: 20px; text-align: center; }
 
 /* Fields */
 .field { margin-bottom: 26px; }
 .field:last-child { margin-bottom: 0; }
 .field-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .field-head label { font-size: 13px; font-weight: 500; color: var(--text-dim); }
-.value-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--cyan); background: var(--cyan-dim); padding: 4px 10px; border-radius: 4px; }
+.value-badge { font-family: 'JetBrains Mono Variable', monospace; font-size: 11px; color: var(--cyan); background: var(--cyan-dim); padding: 4px 10px; border-radius: 4px; }
 .hint { font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
 .hint.warn { color: var(--orange); }
 
@@ -527,7 +527,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .dpi-stage { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; transition: all 0.15s ease; }
 .dpi-stage.active { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan-dim); }
 .dpi-stage small { display: block; font-size: 9px; color: var(--text-muted); margin-bottom: 6px; }
-.dpi-stage input { width: 100%; background: transparent; border: none; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 600; text-align: center; outline: none; }
+.dpi-stage input { width: 100%; background: transparent; border: none; color: var(--text); font-family: 'JetBrains Mono Variable', monospace; font-size: 16px; font-weight: 600; text-align: center; outline: none; }
 .dpi-stage input:focus { color: var(--cyan); }
 .dpi-stage button { margin-top: 6px; background: transparent; border: 1px solid var(--border-light); color: var(--text-muted); border-radius: 4px; font-size: 10px; padding: 3px 8px; cursor: pointer; }
 .dpi-stage button:hover { border-color: var(--red); color: var(--red); }
@@ -549,7 +549,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .button-list { flex: 1; }
 .button-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
 .button-row span { color: var(--text-dim); }
-.button-row strong { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.button-row strong { font-family: 'JetBrains Mono Variable', monospace; font-size: 11px; }
 
 /* Empty state */
 .empty-state { text-align: center; padding: 60px 20px; }
@@ -570,12 +570,12 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 
 /* Advanced */
 .action-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
-.backup-info { font-size: 11px; color: var(--green); font-family: 'JetBrains Mono', monospace; margin-top: 12px; }
+.backup-info { font-size: 11px; color: var(--green); font-family: 'JetBrains Mono Variable', monospace; margin-top: 12px; }
 .raw-controls { display: flex; gap: 10px; margin-bottom: 16px; }
-.raw-controls input, .raw-controls select { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; outline: none; }
+.raw-controls input, .raw-controls select { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 8px 12px; font-family: 'JetBrains Mono Variable', monospace; font-size: 12px; outline: none; }
 .raw-controls select { padding-right: 28px; }
 .raw-controls input:focus, .raw-controls select:focus { border-color: var(--cyan); }
-.raw-output { background: var(--inset-deep); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--cyan); min-height: 80px; white-space: pre-wrap; word-break: break-all; }
+.raw-output { background: var(--inset-deep); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: 'JetBrains Mono Variable', monospace; font-size: 12px; color: var(--cyan); min-height: 80px; white-space: pre-wrap; word-break: break-all; }
 
 /* Toast */
 .toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 1000; }
@@ -593,14 +593,14 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .loading-overlay span { font-size: 13px; color: var(--text-dim); }
 
 /* Key mapping editor */
-.mini-btn { background: var(--inset); border: 1px solid var(--border-light); color: var(--text-dim); border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; font-family: 'JetBrains Mono', monospace; }
+.mini-btn { background: var(--inset); border: 1px solid var(--border-light); color: var(--text-dim); border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; font-family: 'JetBrains Mono Variable', monospace; }
 .mini-btn:hover { border-color: var(--cyan); color: var(--cyan); }
 .key-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 12px; flex-wrap: wrap; }
 .key-row .key-label { width: 170px; color: var(--text-dim); font-size: 12px; }
-.key-row .key-label em { font-style: normal; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 10px; margin-left: 4px; }
+.key-row .key-label em { font-style: normal; color: var(--text-muted); font-family: 'JetBrains Mono Variable', monospace; font-size: 10px; margin-left: 4px; }
 .key-select { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; padding-right: 28px; font-size: 12px; outline: none; min-width: 200px; flex: 1; }
 .key-select:focus { border-color: var(--cyan); }
-.key-raw { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); margin-left: auto; }
+.key-raw { font-family: 'JetBrains Mono Variable', monospace; font-size: 10px; color: var(--text-muted); margin-left: auto; }
 .key-combo-panel { display: none; width: 100%; margin-top: 8px; background: var(--inset-deep); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
 .key-combo-panel.show { display: block; }
 .key-combo-title { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
@@ -613,7 +613,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .macro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .macro-slot { display: flex; align-items: center; gap: 8px; background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 11px; }
 .macro-slot.used { border-color: var(--border-light); }
-.macro-slot strong { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--cyan); }
+.macro-slot strong { font-family: 'JetBrains Mono Variable', monospace; font-size: 10px; color: var(--cyan); }
 .macro-slot span { flex: 1; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .macro-slot:not(.used) span { color: var(--text-muted); }
 .macro-editor { margin-top: 14px; background: var(--inset-deep); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
@@ -623,7 +623,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .macro-loop { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); }
 .macro-loop input { width: 90px; }
 .macro-steps { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-.macro-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--inset); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
+.macro-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--inset); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono Variable', monospace; }
 .macro-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .macro-add select, .macro-add input { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; }
 .macro-add select:focus, .macro-add input:focus { border-color: var(--cyan); }
@@ -641,7 +641,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .profile-card .profile-name-edit input:focus { border-color: var(--cyan); }
 
 .as-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 12px; color: var(--text-dim); }
-.as-row select, .as-mapping select, .as-mapping input { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; font-family: 'JetBrains Mono', monospace; }
+.as-row select, .as-mapping select, .as-mapping input { background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; font-family: 'JetBrains Mono Variable', monospace; }
 .as-row select, .as-mapping select { padding-right: 28px; }
 .as-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; font-size: 11px; color: var(--text-dim); }
 .as-mapping { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -649,7 +649,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .as-mapping select { width: 190px; }
 .as-steam { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
 .as-steam[hidden] { display: none; }
-.as-steam select { flex: 1; min-width: 130px; background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; padding-right: 28px; font-size: 12px; outline: none; font-family: 'JetBrains Mono', monospace; }
+.as-steam select { flex: 1; min-width: 130px; background-color: var(--inset); border: 1px solid var(--border-light); color: var(--text); border-radius: 6px; padding: 7px 10px; padding-right: 28px; font-size: 12px; outline: none; font-family: 'JetBrains Mono Variable', monospace; }
 
 /* Dashboard: Profil-Auswahl & Akku-Live */
 .mini-bar { display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: var(--inset); border: 1px solid var(--border-light); overflow: hidden; }
@@ -658,7 +658,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .mini-fill.crit { background: var(--red); }
 .update-progress { position: relative; height: 20px; border-radius: 10px; background: var(--inset); border: 1px solid var(--border-light); overflow: hidden; margin: 12px 0 4px; }
 .update-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--purple)); transition: width 0.2s ease; }
-.update-progress-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-family: "JetBrains Mono", monospace; color: var(--text); }
+.update-progress-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-family: "JetBrains Mono Variable", monospace; color: var(--text); }
 
 .dash-profile-name { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--text); }
 .dash-profile-name small { display: block; font-size: 11px; font-weight: 400; color: var(--text-dim); margin-top: 2px; }
@@ -667,7 +667,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 10px 6px; border-radius: 8px; cursor: pointer;
   background: var(--inset); border: 1px solid var(--border-light); color: var(--text-dim);
-  font-family: 'JetBrains Mono', monospace; font-size: 11px; transition: all 0.15s ease;
+  font-family: 'JetBrains Mono Variable', monospace; font-size: 11px; transition: all 0.15s ease;
 }
 .dash-profile-btn:hover { border-color: var(--cyan); color: var(--text); }
 .dash-profile-btn.active { border-color: var(--cyan); background: var(--cyan-dim); color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan-dim); }
@@ -685,7 +685,7 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 .battery-icon span.warn { background: var(--orange); }
 .battery-icon span.crit { background: var(--red); }
 .battery-readout { display: flex; flex-direction: column; gap: 3px; }
-.battery-readout strong { font-size: 30px; font-family: 'JetBrains Mono', monospace; color: var(--text); line-height: 1; }
+.battery-readout strong { font-size: 30px; font-family: 'JetBrains Mono Variable', monospace; color: var(--text); line-height: 1; }
 .battery-readout small { font-size: 11px; color: var(--text-dim); }
 
 /* Responsive */
@@ -698,11 +698,11 @@ body.animations-paused *, body.animations-paused *::before, body.animations-paus
 
 /* ---------- Themes (registry: src/themes.js) ---------- */
 /* Display font per theme; body text stays on the default UI font. */
-:root { --font-display: 'Inter', sans-serif; }
-html[data-theme="pubg"] { --font-display: 'Oswald', 'Inter', sans-serif; }
-html[data-theme="pubg-elite"] { --font-display: 'Oswald', 'Inter', sans-serif; }
-html[data-theme="matrix"] { --font-display: 'JetBrains Mono', monospace; }
-html[data-theme="retro"] { --font-display: 'JetBrains Mono', monospace; }
+:root { --font-display: 'Inter Variable', sans-serif; }
+html[data-theme="pubg"] { --font-display: 'Oswald Variable', 'Inter Variable', sans-serif; }
+html[data-theme="pubg-elite"] { --font-display: 'Oswald Variable', 'Inter Variable', sans-serif; }
+html[data-theme="matrix"] { --font-display: 'JetBrains Mono Variable', monospace; }
+html[data-theme="retro"] { --font-display: 'JetBrains Mono Variable', monospace; }
 
 .brand-text strong, .topbar-left h1, .hero-card h2, .panel-header h3 {
   font-family: var(--font-display);
@@ -749,7 +749,7 @@ html[data-theme="retro"] .hero-card h2 { white-space: nowrap; }
 .theme-prof-row select {
   background-color: var(--inset-deep); border: 1px solid var(--border-light); color: var(--text);
   border-radius: 6px; padding: 5px 8px; padding-right: 26px; font-size: 11px; outline: none;
-  font-family: 'JetBrains Mono', monospace; max-width: 160px;
+  font-family: 'JetBrains Mono Variable', monospace; max-width: 160px;
 }
 .theme-prof-row select:focus { border-color: var(--cyan); }
 @media (max-width: 1000px) {
