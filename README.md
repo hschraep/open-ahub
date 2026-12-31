@@ -248,7 +248,7 @@ Browser mode (without Rust toolchain, WebHID in Chrome/Edge):
 npm run dev              # http://localhost:1420
 ```
 
-There the app automatically detects browser mode and uses the WebHID API (device permission when clicking "Connect"). The "Demo" button shows the UI without hardware.
+There the app automatically detects browser mode and uses the WebHID API (device permission when clicking "Connect"). The "Demo" button shows the UI without hardware. Port 1420 belongs to the Vite dev server for this mode only — the packaged app embeds the frontend and opens no network port.
 
 ## Protocol (summary)
 
