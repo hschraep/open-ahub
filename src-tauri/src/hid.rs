@@ -784,6 +784,7 @@ impl RapooDevice {
             if n.len() > 16 {
                 return Err("Macro name too long (max. 16 bytes)".into());
             }
+            validate_name_chars(n)?;
         }
         let payload = encode_macro_payload(loop_count, steps);
         let addr = macro_pkg_addr(index);
@@ -869,6 +870,7 @@ impl RapooDevice {
         if bytes.len() > 16 {
             return Err("Name too long (max. 16 bytes)".into());
         }
+        validate_name_chars(name)?;
         bytes.resize(16, 0);
         let addr = profile_base(index) + NAME_OFFSET;
         self.write_eeprom(addr, &bytes)?;
@@ -1042,6 +1044,22 @@ pub fn profile_base(index: u8) -> u32 {
     PROFILE_BASE + index as u32 * PROFILE_STEP
 }
 
+/// Device names are rendered into the UI from EEPROM content, so only
+/// allow printable ASCII that is inert in HTML/markup contexts: space to
+/// tilde, minus < > & " ' (those five would let a stored name break out
+/// of the element/attribute it is interpolated into).
+pub fn validate_name_chars(name: &str) -> Result<(), String> {
+    if name
+        .bytes()
+        .any(|b| !(0x20..=0x7e).contains(&b) || matches!(b, b'<' | b'>' | b'&' | b'"' | b'\''))
+    {
+        return Err(
+            "Name may only contain printable characters (no < > & \" ' or control characters)".into(),
+        );
+    }
+    Ok(())
+}
+
 fn decode_name(raw: &[u8]) -> String {
     if raw.first() == Some(&0xFF) || raw.first() == Some(&0) {
         return String::new();
@@ -1123,6 +1141,15 @@ pub fn allowed_sensor_modes(polling_code: u8) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn name_chars_reject_markup_breakers() {
+        assert!(validate_name_chars("PUBG 2026").is_ok());
+        assert!(validate_name_chars("").is_ok());
+        for bad in ["<script>", "a>b", "a&b", "a\"b", "a'b", "tab\there", "del\u{7f}", "uml\u{e4}"] {
+            assert!(validate_name_chars(bad).is_err(), "should reject {bad:?}");
+        }
+    }
 
     /// Byte layout of the 0x07 status report, pinned to frames captured
     /// 12/2026 from /dev/hidraw5 (VT3 Gen 2, ~3 s heartbeat, P5 dock).

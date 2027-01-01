@@ -66,6 +66,12 @@ fn backup_eeprom(state: State<'_, AppState>) -> Result<Vec<u8>, String> {
 
 #[tauri::command]
 fn restore_eeprom(state: State<'_, AppState>, data: Vec<u8>) -> Result<(), String> {
+    // Full-profile EEPROM restore overwrites every profile at once: require
+    // expert mode (same gate as raw writes) so a compromised frontend
+    // context cannot brick the device configuration unprompted.
+    if !models::expert_writes() {
+        return Err("Expert mode required for EEPROM restore".into());
+    }
     let guard = state.shared.device.lock().unwrap();
     let dev = guard.as_ref().ok_or("No device connected")?;
     dev.restore(&data)

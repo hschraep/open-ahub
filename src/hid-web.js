@@ -386,6 +386,7 @@ async function readMacro(index) {
 async function writeMacro(index, name, loopCount, steps) {
   if (index < 0 || index >= MACRO_COUNT) throw new Error("Macro index must be 0-11");
   const nameBytes = name ? new TextEncoder().encode(name) : new Uint8Array(0);
+  if (name) validateNameChars(name);
   if (nameBytes.length > 16) throw new Error("Macro name too long (max. 16 bytes)");
   const payload = encodeMacroPayload(loopCount || 0, steps ?? []);
   const addr = MACRO_PKG_BASE + MACRO_PKG_STEP * index;
@@ -440,8 +441,17 @@ async function getProfileNames() {
   return names;
 }
 
+function validateNameChars(name) {
+  // Mirrors the backend validate_name_chars: names land in the UI via
+  // innerHTML, so reject markup-breaking characters on write.
+  if (/[^ -~]|[<>&"']/.test(name)) {
+    throw new Error("Name may only contain printable characters (no < > & \" ' or control characters)");
+  }
+}
+
 async function setProfileName(index, name) {
   if (index < 0 || index > 7) throw new Error("Index must be 0-7");
+  validateNameChars(name);
   const bytes = new TextEncoder().encode(name);
   if (bytes.length > 16) throw new Error("Name too long (max. 16 bytes)");
   const buf = new Uint8Array(16);

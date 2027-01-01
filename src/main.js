@@ -1197,9 +1197,9 @@ function renderProfiles() {
     el.className = "profile-card" + (i === currentProfile ? " active" : "");
     el.innerHTML = `
       <div class="num">${String(i + 1).padStart(2, "0")}<span> / 08</span></div>
-      <div class="desc" data-desc="${i}">${profileNames[i] || `Profile ${i + 1}`}</div>
+      <div class="desc" data-desc="${i}">${escHtml(profileNames[i] || `Profile ${i + 1}`)}</div>
       <div class="profile-name-edit" data-edit="${i}">
-        <input type="text" maxlength="12" placeholder="Name (max. 12)" value="${(profileNames[i] || "").replace(/"/g, "&quot;")}" data-ipt="${i}">
+        <input type="text" maxlength="12" placeholder="Name (max. 12)" value="${escHtml(profileNames[i] || "")}" data-ipt="${i}">
         <button class="mini-btn" data-save="${i}">OK</button>
       </div>
       <span class="tag">${i === currentProfile ? "ACTIVE" : "AVAILABLE"}</span>
@@ -1487,7 +1487,19 @@ $("#restoreFile").addEventListener("change", async (e) => {
   try {
     const buf = await file.arrayBuffer();
     const data = Array.from(new Uint8Array(buf));
-    await invoke("restore_eeprom", { data });
+    try {
+      await invoke("restore_eeprom", { data });
+    } catch (err) {
+      // Desktop backend gates full restores behind expert mode: ask once,
+      // then enable it and retry (mirrors the UNVERIFIED_MODEL flow).
+      if (!String(err).includes("Expert mode required")) throw err;
+      if (!confirm("EEPROM restore overwrites all profiles. Enable expert mode and continue?")) {
+        e.target.value = "";
+        return;
+      }
+      await invoke("set_expert_writes", { enabled: true });
+      await invoke("restore_eeprom", { data });
+    }
     $("#backupInfo").textContent = `✓ Restore complete: ${data.length} bytes written`;
     toast("EEPROM restored", "success");
     await loadSettings();
